@@ -1,0 +1,8 @@
+# Dependencies and build output
+node_modules/
+dist/
+
+# Scratch: prototypes, screenshots, browser profiles, review requests. Never evidence on
+# its own: what a decision rests on is copied into architecture.md or the owning plan.
+.tmp/
+shots/
