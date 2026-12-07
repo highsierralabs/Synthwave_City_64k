@@ -1,7 +1,7 @@
 ---
 id: T06-buildings
 title: Neon towers
-status: ready
+status: done
 depends_on: [T00, T02, T03]
 owns: [src/buildings/**, tests/buildings/**, plans/T06-buildings.md]
 reads: [architecture.md, AGENTS.md, src/contracts.ts, src/common.glsl, src/gl.ts, src/engine.ts, src/plan/index.ts, docs/original/picture.md]
@@ -85,23 +85,24 @@ band and sprite band, both mirrored), `addSet` (three sets), `drawSet`, `setCoun
 `detail` (the original's `sc_line`, `sc_pulse`, `sc_detail`), `sprite`, `minSize`, `rec(n)`, `quad`.
 
 Provides: `init()` in `src/buildings/index.ts` (the stub's signature). Square and round boxes are
-two sets with the layout below, its offsets exported `const`s in `src/buildings/spec.ts`; aviation
-lights are a third set of 2 texels (x, y, z, size; palette, `floor(seed * 4096)`, 0, 0).
+two sets with the layout below (`TPR_SQUARE` 18 texels, `TPR_ROUND` 9, in `src/buildings/spec.ts`,
+whose header is the reference); aviation lights are a third set of 2 texels (x, y, z, size; palette,
+`floor(seed * 4096)`, 0, 0). As built (2026-12-06, D1): every face-dependent value is finished on
+the CPU, so the vertex stage only fetches and selects.
 
 | Texel | x | y | z | w |
 |---|---|---|---|---|
-| 0 | centre x | base y | centre z | flags |
+| 0 | centre x | base y | centre z | flags + 16 x window colour pair (0..3) |
 | 1 | size x | size y | size z | style |
 | 2 | `xq` | `bq` | building roof height, spires excluded | variant (`hd.z`) |
-| 3 | window cell u, nominal | cell v | glazed share u | glazed share v |
-| 4 | lit share | zone u (m, nominal) | zone v (cells) | accent share |
-| 5 | band spacing (0 none) | fin spacing, nominal (0 none) | trim half-width | trim gain |
-| 6 | palette A | palette B | window colour pair 0..3 | shop band height (0 none) |
-| 7+2f | side face f: panel u0 | v0 | width (0 none) | height |
-| 8+2f | kind + 16 whole + 32 idxA + 256 idxB | LED size (m) | shop bay width | sign height |
+| 3 | window cell height (whole cells) | glazed share u | glazed share v | shop band height (0 none) |
+| 4 | lit share | zone height (cells) | accent share | band spacing (0 none) |
+| 5 | trim half-width | trim gain | palette A | palette B |
+| 6+3f | side face f: window cell width (whole cells) | zone width (cells) | fin spacing (0 none) | shop bay width |
+| 7+3f | panel u0 | v0 | width (0 none) | height |
+| 8+3f | kind + 16 whole + 32 idxA + 256 idxB | LED pitch u | LED pitch v | shop sign height |
 
-What depends on the face width (cell u, zone u, fin spacing in whole cells, LED pitch) is finished
-in the vertex stage with the original's one-line formulas.
+A round box has one face (its unrolled wall, face 0, width `pi * size x`).
 
 **Needs from T00**, additive, before this plan is `ready`: (1) `prog` compiles one source with
 `FAR` or `MIRROR` defined; (2) a set's near radius writable each frame from an update, and a near
@@ -112,6 +113,16 @@ and horizon, fog cool colour, sun direction, glow, reduced-motion factor, beat p
 its whole static list; (6) about 256k texels of instance store for this layer within a
 `MAX_TEXTURE_SIZE` of 2048; (7) the ten `FEAT_BLD_*` switches; (8) `shot.mjs --param k=v` passed
 to the harness. **Needs from T02:** the building-seed hash exported.
+
+**As built** (checked 2026-12-06 against the files; the files win, Decision log D2): (1) yes,
+`prog(src, defs)`; (2) yes: `addSet(records, texelsPerRecord, cellOf, nearRadius, reach, top,
+divisor, capacity)` and `setNearRadius(s, r)`, near ids first; (3) all in `F`, under this build's
+names: pulse `uTime.w` (the original's `uBeat.x`), beat step `uBeat.y` (its `uBeat.z`), time
+`uTime.x`, glow `uLevel.z`, motion `uLook.z`, sun `uSun`, tangents `uRight.w`, `uUp.w`; (4) yes;
+(5) `shot.mjs --whole 1` (the engine's `whole`), not a layer parameter; (6) a set's texture is
+`64 x tpr` texels wide, so 18 texels make 1,152 x 263 for the square boxes; (7) yes, in
+`src/features.ts`; (8) yes. The building-seed hash is not exported by T02; `spec.ts` computes it
+with `hashUnit(seed, building, 0x5b)` from `src/rand.ts`, so no change was needed.
 
 ## 5. Plan of work
 
@@ -228,35 +239,35 @@ calmer with reduced motion; bytes.
 
 | Id | Feature | Class | M | Switch | End state |
 |---|---|---|---|---|---|
-| BLD-01 | Massing, round towers, far-fade sink | signature | M1 | | |
-| BLD-02 | Window grid per style | signature | M2 | | |
-| BLD-03 | Lit pattern: zones, rows, drift | signature | M2 | | |
-| BLD-04 | Window colour pairs | signature | M2 | | |
-| BLD-05 | Rooms behind the glass | subtle | M5 | `FEAT_BLD_ROOMS` | |
-| BLD-06 | Glazing bars | subtle | M5 | `FEAT_BLD_BARS` | |
-| BLD-07 | Glass and sky reflection | subtle | M5 | `FEAT_BLD_GLASS` | |
-| BLD-08 | Window reveal | subtle | M5 | `FEAT_BLD_REVEAL` | |
-| BLD-09 | Street wash | subtle | M5 | | |
-| BLD-10 | Edge trim | signature | M1 | | |
-| BLD-11 | Light bands | supporting | M3 | | |
-| BLD-12 | Fins | supporting | M3 | | |
-| BLD-13 | Shop fronts | supporting | M4 | | |
-| BLD-14 | Shop interiors | subtle | M5 | `FEAT_BLD_SHOP_ROOMS` | |
-| BLD-15 | Shop window neon shapes | subtle | M5 | `FEAT_BLD_SHAPES` | |
-| BLD-16 | Shop sign strips | supporting | M4 | | |
-| BLD-17 | Shop cornice | supporting | M4 | | |
-| BLD-18 | Framed sign panels; kinds a chevrons, b equaliser, c rings, f rain, h glyphs | supporting | M4 | | |
-| BLD-18d, e, g | Wipes, checker, striped sun | kind | M4 | `FEAT_BLD_LED_EXTRA` | |
-| BLD-19 | Effect towers | supporting | M4 | | |
-| BLD-20 | Ring signs | subtle | M5 | `FEAT_BLD_RING_SIGNS` | |
-| BLD-21 | Megatower spine | signature | M2 | | |
-| BLD-22 | Crowns | supporting | M3 | | |
-| BLD-23 | Spires | supporting | M3 | | |
-| BLD-24 | Roof parapet | subtle | M5 | | |
-| BLD-25 | Roof plant | subtle | M5 | `FEAT_BLD_PLANT` | |
-| BLD-26 | Helipads | subtle | M5 | `FEAT_BLD_HELIPADS` | |
-| BLD-27 | Aviation lights | supporting | M3 | | |
-| BLD-28 | Level of detail | mechanism | all | | |
+| BLD-01 | Massing, round towers, far-fade sink | signature | M1 | | kept: the original's boxes and 28-sided round towers, drawn as the faces that can face the camera (18 vertices a box, 16 of 28 wall segments plus the cap); sink in the far fade by `place` |
+| BLD-02 | Window grid per style | signature | M2 | | kept (the original's code; cells rounded to whole cells on the CPU) |
+| BLD-03 | Lit pattern: zones, rows, drift | signature | M2 | | kept |
+| BLD-04 | Window colour pairs | signature | M2 | | kept (pair chosen on the CPU, colours from `pal` in the vertex stage so they ease with the mood) |
+| BLD-05 | Rooms behind the glass | subtle | M5 | `FEAT_BLD_ROOMS` | kept, behind its switch |
+| BLD-06 | Glazing bars | subtle | M5 | `FEAT_BLD_BARS` | kept, behind its switch |
+| BLD-07 | Glass and sky reflection | subtle | M5 | `FEAT_BLD_GLASS` | kept, behind its switch |
+| BLD-08 | Window reveal | subtle | M5 | `FEAT_BLD_REVEAL` | kept, behind its switch |
+| BLD-09 | Street wash | subtle | M5 | | kept |
+| BLD-10 | Edge trim | signature | M1 | | kept |
+| BLD-11 | Light bands | supporting | M3 | | kept |
+| BLD-12 | Fins | supporting | M3 | | kept |
+| BLD-13 | Shop fronts | supporting | M4 | | kept |
+| BLD-14 | Shop interiors | subtle | M5 | `FEAT_BLD_SHOP_ROOMS` | kept, behind its switch |
+| BLD-15 | Shop window neon shapes | subtle | M5 | `FEAT_BLD_SHAPES` | kept, behind its switch |
+| BLD-16 | Shop sign strips | supporting | M4 | | kept |
+| BLD-17 | Shop cornice | supporting | M4 | | kept |
+| BLD-18 | Framed sign panels; kinds a chevrons, b equaliser, c rings, f rain, h glyphs | supporting | M4 | | kept, all eight kinds |
+| BLD-18d, e, g | Wipes, checker, striped sun | kind | M4 | `FEAT_BLD_LED_EXTRA` | kept, behind the switch (off: wipes become chevrons, checker rings, the sun glyphs, in `spec.ts`) |
+| BLD-19 | Effect towers | supporting | M4 | | kept |
+| BLD-20 | Ring signs | subtle | M5 | `FEAT_BLD_RING_SIGNS` | kept, behind its switch (the original's joint where the unrolled wall meets, as there) |
+| BLD-21 | Megatower spine | signature | M2 | | kept |
+| BLD-22 | Crowns | supporting | M3 | | kept (half pulse on the beat, `uTime.w`) |
+| BLD-23 | Spires | supporting | M3 | | kept |
+| BLD-24 | Roof parapet | subtle | M5 | | kept |
+| BLD-25 | Roof plant | subtle | M5 | `FEAT_BLD_PLANT` | kept, behind its switch |
+| BLD-26 | Helipads | subtle | M5 | `FEAT_BLD_HELIPADS` | kept, behind its switch |
+| BLD-27 | Aviation lights | supporting | M3 | | kept (additive, both passes, at least 2.2 px) |
+| BLD-28 | Level of detail | mechanism | all | | kept: every filter of the original, plus FAR and MIRROR programs that put in the limit values (FAR proven pixel-identical) |
 
 Human checks (the operator): H-T06-1, no facade seen twice in one frame; H-T06-2, at the phone
 checkpoint the skyline at 2 km reads like the original's; H-T06-3, no shimmer in live motion on the
@@ -273,20 +284,136 @@ Stop every browser the scripts start and check none is left before reporting.
 
 ## 8. Progress
 
-- [ ] Not started.
+- [x] 2026-12-06 First step: sections 2 and 4 checked against the files as built and amended (D2).
+- [x] 2026-12-06 M1 to M5 in one pass (D3): `src/buildings/spec.ts` (the whole spec of
+  `vertex.ts:56-183` per box and face, the hash port, the light records), `tower.glsl` (vertex
+  stage from `gl_VertexID`; the whole fragment stage of `fragment.ts`, `panels.ts`, `street.ts`,
+  `tops.ts`, every subtle feature behind its switch), `lights.glsl`, `index.ts` (three sets, four
+  programs, two layers, the near radius from an update and a resize callback). First picture
+  (`high`) beside the original: the same towers, the same facades.
+- [x] 2026-12-06 Unit tests `tests/buildings/spec.test.ts` (4): hash33 against an independent BigInt
+  reference; one record per box split by the round flag (16,797 + 204 = 17,001); whole cells on
+  every face, panels inside their face and above the shops with at least 6 LEDs a side; same seed
+  same records. Seen failing once: with `cellU = W / (W / cu)` and the `-0` guard removed,
+  `Tests 2 failed | 2 passed`; restored, `4 passed`.
+- [x] 2026-12-06 M6 variants: `FAR` and `MIRROR` (= `FAR` plus window zone averages, no glass sky,
+  reveal, rooms, plant or pads). Proof (§6, `.tmp/T06/proof.mjs`): every view shot normally and with
+  `--whole 1 --param bfull=1` (whole lists, every face and wall segment, the full program for every
+  box), `buildings,post`, t 12: **0 differing pixels** in all 18 pairs: `street side canyon low roof
+  sun high away mega top plaza edge` at 672x1497 q2; `high street` at 1920x1080 q2 and q0; `canyon
+  high` at 672x1497 q1. The normal path had its FAR draws non-empty in 15 of them (5 main draws).
+- [x] 2026-12-06 Pictures beside the original (`npm run compare`, `buildings,post` unless said):
+  `high`, `street`, `canyon`, `mega`, `roof`, `side` 99.9 each; `high` at t 23.4 99.9 (mean
+  absolute difference 0.97/255 at offset 0); `high` mood 1, `canyon` mood 2, `canyon` q0, `street`
+  and `high` phone 99.8 to 99.9; `street` with the ground 98.5 (the difference is in the ground's
+  puddles, T05 in progress; the reflected towers line up). `top` 87.6: the whole picture is shifted
+  12 px vertically against the original's at the centre and differently at the corner (S3), the
+  roofs themselves match.
+- [x] 2026-12-06 Shimmer: 8-frame sequences, `high` moving 12 m a frame at 1600x900 and at 672x1497
+  q1, `canyon` moving 3 m a frame; contact sheets (`.tmp/T06/sheet.mjs`, `shots/T06/sheet-*.png`)
+  looked at: far window grids stay at their averages, no sparkle; near rooms move with parallax.
+- [x] 2026-12-06 NaN: `canyon side street high` at q1 and q2 with post: black and clipped shares
+  equal within 0.1 point except `high` (27.0 against 26.1 black, the larger far fade of q2 covering
+  more of the black background), clipped 0.00 everywhere, no block; software rasteriser `high`
+  (black 26.3, GPU 26.1) and `canyon` (85.3 mean, GPU 85.2).
+- [x] 2026-12-06 Bytes, `npm run size -- buildings` (still stubs then: app, gov), each switch off
+  alone: all on 7,750; `PLANT` off 7,558 (-192); `HELIPADS` 7,598 (-152); `SHOP_ROOMS` 7,398
+  (-352); `SHAPES` 7,662 (-88); `ROOMS` 7,638 (-112); `BARS` 7,718 (-32); `REVEAL` 7,734 (-16);
+  `GLASS` 7,638 (-112); `RING_SIGNS` 7,710 (-40); `LED_EXTRA` 7,516 (-234); all ten off 6,040
+  (-1,710). Every switch off at once renders without a shader error (`street`, looked at: flat
+  windows near, plain shop glass, the sun panel becomes glyphs). After that run the near panes with
+  `ROOMS` off were set to the rooms' average 0.85 instead of 1 (no change with it on). Final
+  measure: **7,710 of 8,500**.
+- [x] 2026-12-06 Reduced motion (temporary DEV line setting `S[S_MOTION]`, removed): `canyon`,
+  6 frames a quarter beat apart, post off: mean change between frames 4.58 per pixel (1.32% of
+  pixels by more than 24) normally, 2.27 (0.65%) with reduced motion.
+- [x] 2026-12-06 `node scripts/verify.mjs --layers buildings,post`: VERIFY OK, every view `same`
+  packed against unminified and culled against whole, 0 differing pixels.
+- [x] 2026-12-06 Frame cost, from shot output (§12). `npm run check:task -- T06`: PASS
+  (typecheck 0 errors in T06, tests ok, imports 0 violations, plan 0 problems).
 
 ## 9. Surprises and discoveries
 
-None yet.
+- S1. The port came out pixel-close to the original at once: the compare tool's mean absolute
+  difference over a 400 x 300 crop of `mega` is 0.92/255 and of `high` 0.97/255, at zero offset.
+  So every feature is kept and the budget still has room (§12).
+- S2. `buildRecords` takes 43 to 126 ms in Node on this machine (five runs, first one cold, while
+  seven siblings were running): more than the 20 ms the plan guessed. Returning the three hashes in a
+  shared `Float64Array` instead of a new array took the cold run from 126 to 82 ms (the module's
+  bytes went from 7,870 to 7,766 across that change, but siblings' stubs were replaced between the
+  two runs, so the change's own share is not known). Not a timing anyone should quote (shared CPU);
+  T14 measures start-up.
+- S3. The `top` view (pitch -pi/2 + 0.001) is offset against the original's by about 12 px at the
+  centre and 3 x 14 px at a corner, in buildings and in the whole app (89.4); every other view lines
+  up at zero offset. Looks like the camera basis near the vertical (the engine's or the reference
+  tool's), not this layer: reported, not investigated.
+- S4. `sb_tube`, `line`, `detail`, `wall` and `sky` are also names of locals in the original's
+  shaders; here they are functions of `common.glsl` or of this file, so the locals were renamed
+  (`ledDetail`, `textRow`, `plantUnit`, `trim`, `signCol`, `front`); `unit` is a function in
+  `common.glsl` too.
 
 ## 10. Decision log
 
-None yet.
+- D1 2026-12-06. Record layout: everything that depends on the face (window cell width, zone width,
+  fin spacing, bay width, the panel, the LED pitch, the sign height) is finished on the CPU into
+  three texels per face, so the vertex stage only fetches and selects (18 texels a square box, 9 a
+  round one; 4.8 MB uploaded once). The plan's 2-texel faces needed the original's per-face formulas
+  in GLSL; this is smaller in GLSL and the same in JavaScript.
+- D2 2026-12-06. The files win over sections 2 and 4 (amended there): `addSet`'s argument order,
+  `setNearRadius`, `F`'s names, `--whole 1`; the building-seed hash is computed in `spec.ts` from
+  `src/rand.ts` rather than asked of T02.
+- D3 2026-12-06. M1 to M5 were done together, not one after another: the port is the original's
+  fragment code with renamed uniforms, and doing it whole was less work than staging it; the size
+  after it (7,870 at the first measurement) left room for every feature, so nothing was cut.
+- D4 2026-12-06. A round tower draws 16 wall segments, not 15: with the first segment chosen by
+  rounding, 15 cover only +-83.6 degrees of normals in the worst case, 16 cover the +-90 degrees a
+  visible segment can have. 180 vertices (84 cap + 96 wall).
+- D5 2026-12-06. The top face is not collapsed when the camera is below the roof: it is back-facing
+  then and culled after the same 6 vertex invocations, so collapsing it would change nothing.
+- D6 2026-12-06. The DEV proof needs no extra shader code: `bfull=1` draws 30 vertices a box and 252
+  a round tower; slots 3 and 4 of a box are the faces away from the camera and the wall segments run
+  on round, so the same shader draws every face. With culling on, 0 differing pixels proves the face
+  choice keeps every face that can be seen.
+- D7 2026-12-06. The near radius uses a fade size of 1.6 m, not 1.5: a kiosk's bay can be its whole
+  face, up to 14 m, and the shop interior's fade size is the bay over 9. `r = 0.56 h (1 + tx^2 +
+  ty^2) / ty`: about 2,100 m at 1600 x 900, 2,000 m at 672 x 1497.
+- D8 2026-12-06. Lights: `lights.glsl` repeats `even()` inline (one expression) rather than sharing
+  the tower source: a program per source is the helper's model, and a shared source would need a
+  define name the minifier does not rename.
 
 ## 11. Contract change requests
 
-None.
+None. Asked of T00 for later, not needed by this task: a harness parameter for reduced motion
+(`S[S_MOTION]`); the check here used a temporary DEV line in `index.ts`, removed afterwards (§8).
 
 ## 12. Outcomes and retrospective
 
-Not finished.
+**Result against Purpose.** Every feature `BLD-01` to `BLD-28` is kept (the fidelity table); the
+pictures beside the original agree to within the compare tool's noise in every view tried except
+`top`, whose offset is a camera matter (S3). Nothing was cut; the ten switches are there for T16.
+
+**Bytes.** 7,710 marginal packed bytes against 8,500 with everything on; 6,040 with all ten
+switches off. The cut order of §3 saves, in that order: 192, 152, 352, 88, 112, 32, 16, 112, 40,
+234 (each alone; together 1,710).
+
+**Frame cost** (per pass; the mirror pass draws the same list with `MIRROR`; the original submits
+every box, 186,920 triangles a pass from 16,797 x 10 + 204 x 84 + 907 x 2, about 357,500 vertex
+invocations, twice):
+
+| View | Size, tier | Draws main + mirror | Vertices | Triangles | Square in list (near) | Round (near) | Lights |
+|---|---|---|---|---|---|---|---|
+| street | 672x1497, Medium | 5 + 3 | 19,878 | 6,626 (3.5%) | 879 (649) | 20 (19) | 76 |
+| high | 672x1497, Medium | 5 + 3 | 26,928 | 8,976 (4.8%) | 960 (693) | 47 (39) | 198 |
+| top | 672x1497, Medium | 3 + 3 | 48,900 | 16,300 (8.7%) | 1,918 (1,918) | 69 | 326 |
+| street | 1920x1080, High | 5 + 3 | 77,754 | 25,918 (13.9%) | 3,672 (2,532) | 56 (41) | 263 |
+| high | 1920x1080, High | 4 + 3 | 87,378 | 29,126 (15.6%) | 3,970 (2,697) | 76 (76) | 373 |
+| top | 1920x1080, High | 5 + 3 | 148,686 | 49,562 (26.5%) | 7,237 (6,316) | 88 (87) | 430 |
+
+No hashes in the vertex stage (the original: 40 a vertex). The spec is built once in `init`. Towers
+arrive nearest first. CPU per frame: the near radius (one `tan`, two calls).
+
+**Not verified.** Timings of any kind (T14's; S2's init figure is from a shared CPU). A phone's
+`mediump` (the code is `highp` throughout). Firefox and WebKit (only Chromium on the GPU and
+SwiftShader ran). The mirror target alone (seen only through T05's ground, still in progress).
+Equalisers moving on the real audio beat (only the loop clock's beat). The human checks H-T06-1 to
+H-T06-4. The overdraw reduction from front-to-back order is not counted (no tool counts fragments).
