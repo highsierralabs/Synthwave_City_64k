@@ -55,6 +55,9 @@ const ORDER = `(() => {
 /** Low stored as the user's tier (and as the tier of that moment), no mark; kept across reloads. */
 const LOW = `if (!localStorage.sc64) localStorage.sc64 = '0,0,0,1,0,0,1984,0,0,0,-1';`;
 
+/** High and the 60 cap stored (field 2 is the cap; a stored cap applies off touch). */
+const CAP60 = `if (!localStorage.sc64) localStorage.sc64 = '0,2,60,1,0,0,1984,0,0,2,-1';`;
+
 export async function run(t) {
   const { check } = t;
   const browser = t.page.context().browser();
@@ -112,7 +115,8 @@ export async function run(t) {
     }
   }
 
-  // 5: a fast desktop, uncapped; after the start's wait, the window is dragged for 3 s.
+  // 5: a fast desktop at the 60 cap (stored; uncapped aims at 30 a second since review round 6, and
+  // 35 ms would not be slow there); after the start's wait, the window is dragged for 3 s.
   {
     const SLOW_AFTER_RESIZE = `(() => {
       let w = -1, left = 0;
@@ -124,7 +128,7 @@ export async function run(t) {
       };
       requestAnimationFrame(spin);
     })();`;
-    const { context, page, log } = await openWith(browser, DESKTOP, [SLOW_AFTER_RESIZE], '?autostart=1');
+    const { context, page, log } = await openWith(browser, DESKTOP, [CAP60, SLOW_AFTER_RESIZE], '?autostart=1');
     try {
       await ready(page);
       await sleep(4000);

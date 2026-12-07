@@ -354,7 +354,9 @@ export function appBoot(): void {
   keep = stored[K_TIER] == stored[K_TIER] ? stored[K_TIER]! : S[S_TIER]!;
   const q = ROWS[1]!.indexOf(params.get('q')!) - 1;
   const t = stepDown(stored[K_MARK]!, q >= 0 ? q : keep);
-  if (t != (q >= 0 ? q : keep)) keep = t;
+  // A step-down is kept only downwards, as a governor step is: a crash mark left by a forced ?q=
+  // tier above the one kept never raises it (review round 6, finding 3).
+  t < keep && (keep = t);
   setTier(t);
   // A stored cap (NaN fails the test): Display (0) only where it is offered, off touch (R5); a
   // touch-first device keeps boot's 60 instead.
@@ -364,7 +366,8 @@ export function appBoot(): void {
   // No save on hiding: every change of a stored field saves at once (choose, city, onTier, appBoot,
   // appReady), and a save on hiding wrote a stale tab's settings over a newer tab's (review round 2,
   // finding 6; round 3, finding 4; round 4, finding 2).
-  addEventListener('visibilitychange', () => audioHidden(document.hidden));
+  // Stopped (a lost context) keeps the sound off when the page is shown again (review round 6, 7).
+  addEventListener('visibilitychange', () => audioHidden(document.hidden || stopped));
   // A governor step is kept only downwards: a step from a ?q= tier above the one stored never raises
   // it (review round 5, finding 6). A menu choice sets keep before its setTier, so it stores as picked.
   onTier((x) => {
@@ -378,7 +381,8 @@ export function appBoot(): void {
   onLost(() => {
     openMenu();
     entered = 0;
-    flag('L', (stopped = true));
+    // The sound stops with the picture: the mute key is inert behind the notice (review round 6, 7).
+    audioHidden(flag('L', (stopped = true)));
   });
   canvas.addEventListener('webglcontextrestored', () => location.reload());
 }
