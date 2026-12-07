@@ -28,11 +28,12 @@ export const TOUCH_LOOK = 0.0045;
 const DEG = Math.PI / 180;
 
 // ---- input: written by the listeners (index.ts) through the functions below -------------------
-/** Held keys, bit i for HELD[i]. */
+/** Held keys, bit i for KEYS[i] (i under 12). */
 let keys = 0;
-const HELD = 'KeyW KeyS ArrowUp ArrowDown KeyD KeyA KeyE KeyQ ArrowLeft ArrowRight ShiftLeft ShiftRight'.split(' ');
+// Without FEAT_PHOTO the P key is left to the browser: '-' matches no key code.
+const KEYS = ('KeyW KeyS ArrowUp ArrowDown KeyD KeyA KeyE KeyQ ArrowLeft ArrowRight ShiftLeft ShiftRight KeyM KeyH KeyT ' + (FEAT_PHOTO ? 'KeyP' : '-') + ' KeyR').split(' ');
 /** Action keys, ACT_MUTE + index. */
-const ACTION_KEYS = 'KeyM KeyH KeyT KeyP KeyR'.split(' ');
+
 /** Fingers down, oldest first (the first one steers), and where each was last seen. */
 const fingerId: number[] = [];
 const fingerX: number[] = [];
@@ -114,7 +115,8 @@ export function rigInit(report: (action: number) => void): void {
   tourStart(S[S_SEED]!, 0, 0, 0, -1);
 }
 
-const exp = (rateDt: number): number => 1 - Math.exp(-rateDt);
+/** v eased towards a target at rate k per second over dt. */
+const ease = (v: number, target: number, k: number, dt: number): number => v + (target - v) * (1 - Math.exp(-k * dt));
 const held = (i: number): number => keys >> i & 1;
 /** PUSH . a[o .. o + 2]. */
 const dot = (a: Float64Array, o: number): number => a[o]! * PUSH[0]! + a[o + 1]! * PUSH[1]! + a[o + 2]! * PUSH[2]!;
@@ -125,11 +127,11 @@ function mix(dst: Float64Array, a: Float64Array, b: Float64Array, t: number, n: 
   for (let i = 0; i < n; i++) dst[i] = a[i]! + (i == 3 ? angle : tileDelta)(b[i]! - a[i]!) * t;
 }
 
-/** One step of a critically damped spring of stiffness w on spring `i`, from `offset` (value minus
- *  target); returns the change of the value. */
-function spring(offset: number, i: number, w: number, dt: number): number {
-  const e = Math.exp(-w * dt), b = RATE[i]! + w * offset, next = (offset + b * dt) * e;
-  RATE[i] = (b - w * (offset + b * dt)) * e;
+/** One step of a critically damped spring of stiffness w, from `offset` (value minus target), its
+ *  rate kept in v[i]; returns the change of the value. */
+function spring(offset: number, v: Float64Array, i: number, w: number, dt: number): number {
+  const e = Math.exp(-w * dt), b = v[i]! + w * offset, next = (offset + b * dt) * e;
+  v[i] = (b - w * (offset + b * dt)) * e;
   return next - offset;
 }
 
@@ -190,12 +192,8 @@ function towards(x: number, y: number, z: number, dt: number): void {
   PUSH[0] = tileDelta(FREE[0]! - x);
   PUSH[1] = FREE[1]! - y;
   PUSH[2] = tileDelta(FREE[2]! - z);
-  const s = Math.min(1, 120 / Math.hypot(PUSH[0], PUSH[1], PUSH[2])), e = Math.exp(-1.6 * dt);
-  for (let j = 0; j < 3; j++) {
-    const a = PUSH[j]! * s, b = FREE[6 + j]! + 1.6 * a;
-    FREE[6 + j] = (b - 1.6 * (a + b * dt)) * e;
-    MOVE[j] = (a + b * dt) * e - a;
-  }
+  const s = Math.min(1, 120 / Math.hypot(PUSH[0], PUSH[1], PUSH[2]));
+  for (let j = 0; j < 3; j++) MOVE[j] = spring(PUSH[j]! * s, FREE, 6 + j, 1.6, dt);
   slide();
 }
 
@@ -391,8 +389,8 @@ export function camStep(dt: number, time: number): void {
   const scrub = !dt && time != lastTime, reduced = S[S_MOTION] ? 1 : 0, fingers = phase < 3 ? 0 : fingerId.length;
   lastTime = time;
   // Reduced motion: the tour's clock at 0.6 and no bank, eased at 2/s.
-  rate += ((reduced ? 0.6 : 1) - rate) * exp(2 * dt);
-  bank += (1 - reduced - bank) * exp(2 * dt);
+  rate = ease(rate, reduced ? 0.6 : 1, 2, dt);
+  bank = ease(bank, 1 - reduced, 2, dt);
   // What the controls ask for. On the tour a finger looks and zooms; in free flight it flies, and
   // a second one boosts.
   const forward = clamp(held(0) - held(1) + held(2) - held(3) + (fingers ? 1 : 0) + PAD[0]!, -1, 1);
@@ -416,7 +414,7 @@ export function camStep(dt: number, time: number): void {
       FREE[4] = clamp(FREE[4]! + lookPitchIn + tilt * 1.3 * dt, -1.5, 1.5);
       fly(forward, right, up, keys >> 10 || fingers > 1 || PAD[5] ? 1 : 0, dt);
       // Lean a little into a sideways slide.
-      FREE[5] = FREE[5]! + (-0.07 * bank * clamp((FREE[6]! * Math.cos(FREE[3]!) - FREE[8]! * Math.sin(FREE[3]!)) / 70, -1, 1) - FREE[5]!) * exp(4 * dt);
+      FREE[5] = ease(FREE[5]!, -0.07 * bank * clamp((FREE[6]! * Math.cos(FREE[3]!) - FREE[8]! * Math.sin(FREE[3]!)) / 70, -1, 1), 4, dt);
     } else if (dt && phase < 3) {
       // Join and blend: fly to where the new tour starts (boxed in: straight up first, then
       // across at that height), turning towards the tour with a critically damped spring.
@@ -431,9 +429,9 @@ export function camStep(dt: number, time: number): void {
         towards(JOIN[0]!, JOIN[1]!, JOIN[2]!, dt);
       }
       const w = reduced ? 0.77 : 1.1;
-      FREE[3] = angle(FREE[3]! + spring(angle(FREE[3]! - SEEN[3]!), 2, w, dt));
-      FREE[4] = FREE[4]! + spring(FREE[4]! - SEEN[4]!, 3, w, dt);
-      FREE[5] = FREE[5]! * (1 - exp(4 * dt));
+      FREE[3] = angle(FREE[3]! + spring(angle(FREE[3]! - SEEN[3]!), RATE, 2, w, dt));
+      FREE[4] = FREE[4]! + spring(FREE[4]! - SEEN[4]!, RATE, 3, w, dt);
+      FREE[5] = ease(FREE[5]!, 0, 4, dt);
     }
     OUT.set(FREE);
     if (phase == 1) {
@@ -460,8 +458,8 @@ export function camStep(dt: number, time: number): void {
       lookPitch += lookPitchIn;
       lookIdle = RATE[0] = RATE[1] = 0;
     } else if ((lookIdle += dt) > LOOK_HOLD) {
-      lookYaw += spring(lookYaw, 0, LOOK_OMEGA, dt);
-      lookPitch += spring(lookPitch, 1, LOOK_OMEGA, dt);
+      lookYaw += spring(lookYaw, RATE, 0, LOOK_OMEGA, dt);
+      lookPitch += spring(lookPitch, RATE, 1, LOOK_OMEGA, dt);
     }
     // The sum stays inside free flight's pitch limit, so dragging back answers at once.
     lookPitch = clamp(lookPitch, -1.5 - OUT[4]!, 1.5 - OUT[4]!);
@@ -476,9 +474,9 @@ export function camStep(dt: number, time: number): void {
   speed = Math.hypot(OUT[6]!, OUT[7]!, OUT[8]!);
   // Speed zoom in free flight (not under reduced motion), and the lens: followed at 14/s on the
   // tour, back to FOV at 3/s off it.
-  kick += ((phase == 3 && !reduced ? 7 * smoothstep(90, 420, speed) : 0) - kick) * exp(3 * dt);
+  kick = ease(kick, phase == 3 && !reduced ? 7 * smoothstep(90, 420, speed) : 0, 3, dt);
   const target = phase < 3 ? tourFov : FOV;
-  lens += (target - lens) * exp((phase < 3 ? 14 : 3) * dt);
+  lens = ease(lens, target, phase < 3 ? 14 : 3, dt);
   if (Math.abs(target - lens) < 0.01) lens = target;
   P[P_X] = OUT[0]! - TILE * Math.floor(OUT[0]! / TILE);
   P[P_Y] = OUT[1]!;
@@ -501,18 +499,19 @@ function smoother(u: number): number {
 /** A key went down (index.ts has already left out Escape, modifiers and focused controls). True if
  *  the camera uses it: held keys, Space, 1 to 6, M H T P R. */
 export function keyDown(code: string, repeat: boolean): boolean {
-  const bit = HELD.indexOf(code), a = ACTION_KEYS.indexOf(code), digit = /^(Digit|Numpad)[1-6]$/.test(code);
-  if (bit >= 0) keys |= 1 << bit;
-  else if (repeat) return code == 'Space' || digit || a >= 0;
+  // KEYS[12 + a] is the action key ACT_MUTE + a.
+  const bit = KEYS.indexOf(code), digit = /^(Digit|Numpad)[1-6]$/.test(code);
+  if (bit >= 0 && bit < 12) keys |= 1 << bit;
+  else if (repeat) return code == 'Space' || digit || bit > 0;
   else if (code == 'Space') setMode(phase < 3 ? 1 : 0);
   else if (digit) goView(+code.slice(-1) - 1);
-  else if (a < 0 || !FEAT_PHOTO && a == 3) return false;
-  else act(ACT_MUTE + a);
+  else if (bit < 0) return false;
+  else act(ACT_MUTE - 12 + bit);
   return true;
 }
 
 export function keyUp(code: string): void {
-  keys &= ~(1 << HELD.indexOf(code));
+  keys &= ~(1 << KEYS.indexOf(code));
 }
 
 /** Forgets everything held: the window lost focus, the page was hidden, or input was turned off. */
@@ -524,65 +523,59 @@ export function resetInput(): void {
   PAD.fill(0);
 }
 
-/** A press: the left mouse button (`mouse` 1) or a finger, at (x, y), at `time` milliseconds. */
-export function pointerDown(id: number, mouse: number, x: number, y: number, time: number): void {
-  if (!mouse) {
-    if (fingerId.includes(id)) return;
-    fingerId.push(id);
-    fingerX.push(x);
-    fingerY.push(y);
-    // A second finger makes this a pinch, not a tap.
-    if (fingerId.length > 1) {
-      tapValid = 0;
-      return;
+/** The recogniser for a pointer: the left mouse button (`mouse` 1) or a finger, `id`, at (x, y) in
+ *  CSS pixels. `kind` 0 a press and 2 a release or 3 a cancel, at `a` milliseconds; 1 a move, (a, b)
+ *  the mouse's movement and `locked` 1 while the page holds pointer lock. Drag right looks right,
+ *  drag down looks down (the operator's tuning). True when a release completed a double tap or
+ *  double click on the tour, which has handed control over (index.ts then locks a mouse). */
+export function pointer(kind: number, id: number, mouse: number, x: number, y: number, a: number, b: number, locked: number): boolean {
+  const i = fingerId.indexOf(id), look = phase < 3;
+  if (kind == 1) {
+    if (id == tapId && Math.hypot(x - tapX, y - tapY) > 12) tapValid = 0;
+    if (mouse) {
+      // On the tour a drag looks around; in free flight a locked mouse, or one with the button held.
+      if (mouseDown || locked && !look) {
+        lookYawIn -= a * MOUSE_LOOK;
+        lookPitchIn -= b * MOUSE_LOOK;
+      }
+    } else if (i >= 0) {
+      const px = fingerX[i]!, py = fingerY[i]!;
+      fingerX[i] = x;
+      fingerY[i] = y;
+      // The first finger steers; when it lifts the next one steers from where it is. On the tour
+      // two fingers pinch instead (the ratio of their distances, not under 8 px).
+      if (!i && (!look || fingerId.length < 2)) {
+        lookYawIn -= (x - px) * TOUCH_LOOK;
+        lookPitchIn -= (y - py) * TOUCH_LOOK;
+      } else if (look && i < 2) {
+        const ox = fingerX[1 - i]!, oy = fingerY[1 - i]!, before = Math.hypot(px - ox, py - oy), after = Math.hypot(x - ox, y - oy);
+        if (before > 8 && after > 8) zoomIn *= before / after;
+      }
     }
-  } else mouseDown = 1;
-  // A press that may become (half of) a double tap: only on the tour. A second press that starts
-  // too late (350 ms), too far (40 px) or with another kind of pointer starts afresh.
-  tapId = id;
-  tapMouse = mouse;
-  tapValid = phase < 3 ? 1 : 0;
-  tapStart = time;
-  tapX = x;
-  tapY = y;
-  if (!tapValid || mouse != lastMouse || time - lastEnd > 350 || Math.hypot(x - lastX, y - lastY) > 40) armed = 0;
-}
-
-/** A move: (x, y) in CSS pixels, (mx, my) the mouse's movement; `locked` while the page holds
- *  pointer lock. Drag right looks right, drag down looks down (the operator's tuning). */
-export function pointerMove(id: number, mouse: number, x: number, y: number, mx: number, my: number, locked: number): void {
-  const look = phase < 3;
-  if (id == tapId && Math.hypot(x - tapX, y - tapY) > 12) tapValid = 0;
-  if (mouse) {
-    // On the tour a drag looks around; in free flight a locked mouse, or one with the button held.
-    if (mouseDown || locked && !look) {
-      lookYawIn -= mx * MOUSE_LOOK;
-      lookPitchIn -= my * MOUSE_LOOK;
-    }
-    return;
+    return false;
   }
-  const i = fingerId.indexOf(id);
-  if (i < 0) return;
-  const px = fingerX[i]!, py = fingerY[i]!;
-  fingerX[i] = x;
-  fingerY[i] = y;
-  // The first finger steers; when it lifts the next one steers from where it is. On the tour two
-  // fingers pinch instead (the ratio of their distances, not under 8 px).
-  if (!i && (!look || fingerId.length < 2)) {
-    lookYawIn -= (x - px) * TOUCH_LOOK;
-    lookPitchIn -= (y - py) * TOUCH_LOOK;
-  } else if (look && i < 2) {
-    const ax = fingerX[1 - i]!, ay = fingerY[1 - i]!, before = Math.hypot(px - ax, py - ay), after = Math.hypot(x - ax, y - ay);
-    if (before > 8 && after > 8) zoomIn *= before / after;
+  if (!kind) {
+    if (!mouse) {
+      if (i >= 0) return false;
+      fingerId.push(id);
+      fingerX.push(x);
+      fingerY.push(y);
+      // A second finger makes this a pinch, not a tap.
+      if (fingerId.length > 1) return tapValid = 0, false;
+    } else mouseDown = 1;
+    // A press that may become (half of) a double tap: only on the tour. A second press that
+    // starts too late (350 ms), too far (40 px) or with another kind of pointer starts afresh.
+    tapId = id;
+    tapMouse = mouse;
+    tapValid = look ? 1 : 0;
+    tapStart = a;
+    tapX = x;
+    tapY = y;
+    if (!look || mouse != lastMouse || a - lastEnd > 350 || Math.hypot(x - lastX, y - lastY) > 40) armed = 0;
+    return false;
   }
-}
-
-/** A release or (`cancelled` 1) a cancel. True when it completed a double tap or double click on
- *  the tour, which has handed control over (index.ts then locks a mouse). */
-export function pointerUp(id: number, mouse: number, x: number, y: number, time: number, cancelled: number): boolean {
   if (mouse) mouseDown = 0;
   else {
-    const i = fingerId.indexOf(id);
     if (i < 0) return false;
     fingerId.splice(i, 1);
     fingerX.splice(i, 1);
@@ -590,7 +583,7 @@ export function pointerUp(id: number, mouse: number, x: number, y: number, time:
   }
   if (id != tapId) return false;
   // A tap: at most 300 ms and 12 px, not cancelled, still on the tour.
-  const tap = tapValid && !cancelled && phase < 3 && time - tapStart <= 300 && Math.hypot(x - tapX, y - tapY) <= 12;
+  const tap = tapValid && kind < 3 && look && a - tapStart <= 300 && Math.hypot(x - tapX, y - tapY) <= 12;
   tapValid = 0;
   tapId = -1;
   if (tap && armed) {
@@ -599,7 +592,7 @@ export function pointerUp(id: number, mouse: number, x: number, y: number, time:
     return true;
   }
   armed = tap ? 1 : 0;
-  lastEnd = time;
+  lastEnd = a;
   lastMouse = tapMouse;
   lastX = tapX;
   lastY = tapY;

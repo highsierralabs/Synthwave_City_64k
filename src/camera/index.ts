@@ -5,12 +5,13 @@
 import { ACT_MENU, ACT_TOUR, S, S_MOTION } from '../contracts';
 import { addUpdate } from '../engine';
 import { FEAT_GAMEPAD } from '../features';
-import { camStep, goView, keyDown, keyUp, pad, phase, pointerDown, pointerMove, pointerUp, resetInput, rigInit, setMode, speed, wheel } from './rig';
+import { camStep, goView, keyDown, keyUp, OUT, pad, phase, pointer, resetInput, rigInit, setMode, speed, wheel } from './rig';
+import { angle, TOUR } from './tour';
 
 declare global {
   interface Window {
     /** DEV: the camera's actions so far and its phase, for tests/camera scenarios. */
-    __C?: { actions: number[]; phase: () => number };
+    __C?: { actions: number[]; phase: () => number; look: () => number[]; speed: () => number; motion: () => number };
   }
 }
 
@@ -40,16 +41,30 @@ function release(): void {
   }
 }
 
-/** Asks for pointer lock (free flight with a mouse). A refusal leaves the held-button look. */
+/** Asks for pointer lock (free flight with a mouse), unless it is held already. A refusal is
+ *  ignored (String is a do-nothing handler): the held-button look stays. */
 function lock(): void {
-  element.requestPointerLock()?.catch(release);
+  if (document.pointerLockElement != element) element.requestPointerLock()?.catch(String);
 }
 
-function up(e: PointerEvent, cancelled: number): void {
-  const mouse = e.pointerType == 'mouse' ? 1 : 0;
-  // A double click leaves the tour for free flight, which a mouse flies with pointer lock: the
-  // press that just ended is the gesture the browser asks for.
-  if (!(mouse && e.button) && pointerUp(e.pointerId, mouse, e.clientX, e.clientY, e.timeStamp, cancelled) && mouse) lock();
+/** The four pointer events, told apart by the eighth letter of their type: pointer(d)own,
+ *  pointer(m)ove, pointer(u)p, pointer(c)ancel. Only the left mouse button counts. */
+function onPointer(e: PointerEvent): void {
+  // 0 down, 1 move, 2 up, 3 cancel. A move or a press needs input on; a release always counts.
+  const mouse = e.pointerType == 'mouse' ? 1 : 0, kind = 'dmuc'.indexOf(e.type[7]!);
+  if (kind == 1 ? inputOn : !(mouse && e.button) && (kind || inputOn)) {
+    if (!(kind || mouse)) e.preventDefault();
+    // A double click leaves the tour for free flight, which a mouse flies with pointer lock: the
+    // press that just ended is the gesture the browser asks for.
+    if (pointer(kind, e.pointerId, mouse, e.clientX, e.clientY, kind == 1 ? e.movementX : e.timeStamp, e.movementY, locked) && mouse) lock();
+    if (!kind) {
+      // Capture throws while the pointer is locked (InvalidStateError) [O: T12, npm run input], so
+      // it comes first. On the tour a click is a drag to look around, or half a double click: no
+      // lock yet.
+      document.pointerLockElement || element.setPointerCapture(e.pointerId);
+      if (mouse && phase > 2) lock();
+    }
+  }
 }
 
 /** Starts the tour, registers the update that writes P, and listens for input on `el` and the
@@ -62,7 +77,13 @@ export function cameraInit(el: HTMLElement, onAction: (action: number) => void):
     // The harness has no app to keep S[S_MOTION] live; read the emulated preference here.
     if (matchMedia('(prefers-reduced-motion:reduce)').matches) S[S_MOTION] = 1;
     const actions: number[] = [];
-    window.__C = { actions, phase: () => phase };
+    window.__C = {
+      actions,
+      phase: () => phase,
+      look: () => [angle(OUT[3]! - TOUR[3]!), OUT[4]! - TOUR[4]!],
+      speed: () => speed,
+      motion: () => S[S_MOTION]!,
+    };
     report = (a) => {
       actions.push(a);
       onAction(a);
@@ -110,20 +131,7 @@ export function cameraInit(el: HTMLElement, onAction: (action: number) => void):
     locked = document.pointerLockElement == el ? 1 : 0;
     releasing = 0;
   });
-  el.addEventListener('pointerdown', (e) => {
-    const mouse = e.pointerType == 'mouse' ? 1 : 0;
-    if (!inputOn || mouse && e.button) return;
-    // On the tour a click is a drag to look around, or half a double click: no lock yet.
-    if (mouse && phase > 2) lock();
-    if (!mouse) e.preventDefault();
-    pointerDown(e.pointerId, mouse, e.clientX, e.clientY, e.timeStamp);
-    el.setPointerCapture(e.pointerId);
-  });
-  el.addEventListener('pointermove', (e) => {
-    if (inputOn) pointerMove(e.pointerId, e.pointerType == 'mouse' ? 1 : 0, e.clientX, e.clientY, e.movementX, e.movementY, locked);
-  });
-  el.addEventListener('pointerup', (e) => up(e, 0));
-  el.addEventListener('pointercancel', (e) => up(e, 1));
+  for (const type of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel'] as const) el.addEventListener(type, onPointer);
   // Only on the tour; otherwise the browser keeps the wheel (and ctrl + wheel page zoom).
   el.addEventListener('wheel', (e) => {
     if (inputOn && wheel(e.deltaY * (e.deltaMode == 1 ? 16 : e.deltaMode == 2 ? 400 : 1), e.ctrlKey)) e.preventDefault();

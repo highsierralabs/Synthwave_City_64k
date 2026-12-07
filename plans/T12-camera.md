@@ -1,11 +1,11 @@
 ---
 id: T12-camera
 title: The ride
-status: in-progress
+status: done
 depends_on: [T00, T02]
 owns: [src/camera/**, tests/camera/**, plans/T12-camera.md]
 reads: [architecture.md, AGENTS.md, src/contracts.ts, src/engine.ts, src/plan/index.ts, docs/original/behaviour.md]
-budget: 7600
+budget: 8100
 updated: 2026-12-07
 ---
 
@@ -235,7 +235,8 @@ the CPU count; the bytes against the budget, cutting from the Scope list in orde
   two fingers pinch-zoom on the tour. Keys 1 to 6 reach six poses; digits typed in a focused text
   field move nothing; a window blur releases a held W. Each scenario prints one PASS line.
 - `npm run check:task -- T12` exits 0.
-- **Bytes:** `npm run size -- camera` at or under 4,300, and the cost of each switch, in Outcomes.
+- **Bytes:** `npm run size -- camera` at or under the budget (4,300 when written; 7,600 provisional
+  since the ruling of 2026-12-06 19:35), and the cost of each switch, in Outcomes.
 - **Frame cost:** the camera draws nothing; its CPU is the count above, and T14's `npm run measure`
   reports it on the tour.
 - **Human checks** (eyes, hands, a real device): the tour's comfort over ten minutes (no queasy
@@ -248,18 +249,18 @@ the CPU count; the bytes against the budget, cutting from the Scope list in orde
 
 | Id | Feature | End state |
 |---|---|---|
-| CAM-01 | Route generator: opening shot, rejoin starts, scenes and weights, turning with interest, leg lengths, altitude, speeds, corner limits and sections, megatower visit and orbit | |
-| CAM-01 | Looks at megatowers and the sun (`FEAT_LOOK`) | |
-| CAM-02 | Pose: triangle kernel, look-ahead pitch, bank | |
-| CAM-02 | View smoothing, five taps (`FEAT_VIEW5`) | |
-| CAM-03 | Phases tour, free, join, blend, ease; take-over; return with climb; speed zoom; lens; lean | |
-| CAM-04 | Free flight with sliding collision | |
-| CAM-05 | Viewpoints 1 to 6 (`FEAT_VIEWS`) | |
-| CAM-06 | Keys, mouse and pointer lock, touch, focus rule, blur reset | |
-| CAM-06 | Gamepad (`FEAT_GAMEPAD`) | |
-| CAM-07 | Free look on the tour: drag, 5 s hold, omega 1.6 return, pinch and wheel zoom, double tap | |
-| CAM-08 | Reduced motion | |
-| CAM-09 | Photo mode key (`FEAT_PHOTO`; the effect is T13's) | |
+| CAM-01 | Route generator: opening shot, rejoin starts, scenes and weights, turning with interest, leg lengths, altitude, speeds, corner limits and sections, megatower visit and orbit | kept; simplified twice (Decision log): corner limits hardcoded from the bisection, and a short leg flies at one speed. Same envelope as the original (3.76 m, 10.3 degrees) |
+| CAM-01 | Looks at megatowers and the sun (`FEAT_LOOK`) | kept, behind `FEAT_LOOK` (off saves 378; the route then differs, as logged) |
+| CAM-02 | Pose: triangle kernel, look-ahead pitch, bank | kept |
+| CAM-02 | View smoothing, five taps (`FEAT_VIEW5`) | kept, behind `FEAT_VIEW5` (off: three taps, saves 8) |
+| CAM-03 | Phases tour, free, join, blend, ease; take-over; return with climb; speed zoom; lens; lean | kept; the speed readout is 0 during a viewpoint glide (simplified, logged) |
+| CAM-04 | Free flight with sliding collision | kept |
+| CAM-05 | Viewpoints 1 to 6 (`FEAT_VIEWS`) | kept, behind `FEAT_VIEWS` (off saves 538; keys 1 to 6 are then taken and do nothing) |
+| CAM-06 | Keys, mouse and pointer lock, touch, focus rule, blur reset | kept; the focus rule reads `document.activeElement` (input, textarea, select, button, a, `[contenteditable]`) instead of the event target, same effect |
+| CAM-06 | Gamepad (`FEAT_GAMEPAD`) | kept, behind `FEAT_GAMEPAD` (off saves 200); a pad needs 4 axes and 8 buttons |
+| CAM-07 | Free look on the tour: drag, 5 s hold, omega 1.6 return, pinch and wheel zoom, double tap | kept exactly (unit tests and `npm run input`) |
+| CAM-08 | Reduced motion | kept; `S[S_MOTION]` read every frame, kept live by the app (in DEV the camera reads the media query once) |
+| CAM-09 | Photo mode key (`FEAT_PHOTO`; the effect is T13's) | kept: P reports `ACT_PHOTO`, behind `FEAT_PHOTO` (off saves 8; P is then left to the browser) |
 | (dead) | `resumeSuggested` (never read by the original's app) | cut by design |
 
 ## 7. Idempotence and recovery
@@ -309,14 +310,120 @@ browser process is left before reporting. Nothing outside this folder is written
   `FEAT_PHOTO` 0, `FEAT_LOOK` 410, `FEAT_VIEW5` 8, `FEAT_VIEWS` 538; all five off 6,948 (tour
   3,100 then). One pass of structural compaction (poses as 9-float arrays, one mix helper for the
   blend and the glide, component loops in the physics, merged short-leg cases) saved about 480.
-- [ ] **Stopped here, as M1 says** ("If the tour alone is over 2,200 packed bytes, stop and
-  report"). `status: blocked` until the orchestrator decides the camera's budget (section 10,
-  last entry, lists the options measured). To resume: M2 to M6 below, in order, on the code that
-  is already in `rig.ts` and `index.ts`: unit tests (free look hold and spring, lens, flight at
-  30/60/144 Hz, tunnelling at 945 m/s, slide, ceiling, tile edge, hand-overs, recognisers, count),
-  each seen failing once; the `npm run input` scenarios (section 6); reduced motion emulated; the
-  six viewpoints in pictures; then bytes again, cutting from the Scope list in order if the
-  budget decided needs it.
+- [x] 2026-12-06 Stopped at the M1 stop line; the orchestrator ruled at 19:35 (section 10): the
+  tour stays whole, budget 7,600 provisional; finish and test M2 to M5, then one bounded size pass.
+- [x] 2026-12-07 **M2 to M5 tested.** A second executor read `rig.ts` and `index.ts` against the
+  original's `rig.ts`, `flight.ts`, `input.ts`, `dom.ts` and `viewpoints.ts`: the rig, flight,
+  viewpoints and recognisers matched the original line for line (no defect found in `rig.ts`).
+  `tests/camera/rig.test.ts`, 27 tests, all pass (`npx vitest run tests/camera/rig.test.ts`, about
+  3 s; each test takes fresh modules through `vi.resetModules`): scrub; reduced motion read every
+  frame (speed ratio 0.600000, roll under 1e-6, and back); free look (offset -0.22 and -0.11 for a
+  drag 100 px right and 50 down, unchanged at 4.9 s, monotonic return, 3 s into it between 4 and
+  5%; the short way round; touch -0.45 and -0.225; total pitch held at -1.5 and a drag back
+  answers at once); the lens (wheel e^-0.3 to 47.95, ctrl wheel e per 100 px, at most e per
+  event, clamped 25 and 85, pinch halves tan, under 8 px ignored, stays 30 s, back to 62 within
+  3 s off the tour, wheel not taken in free flight); take-over by a key (position, view and
+  velocity kept); double click from the panned view; the return for seeds 1984 and 7 (never in a
+  box at radius 1.79, under 12 s, 149 to 150 blend frames, at most 2 m and 0.05 rad a frame); the
+  boxed-in climb (four boxes made into walls round a yard: straight up, out only above the
+  60 m walls); input during the return; flight at 30, 60, 144 Hz (straight: 0.000%; turning at
+  1.3 rad/s: 1.082% and 0.632% of 297.5 m from the 60 Hz path); 945 m/s with 100 ms frames
+  against a real wall (stays 1.8 m off its face) and a 45-degree slide (vz over 20 m/s, vx under
+  1); 1.8 m floor and 1,500 m ceiling; the tile edge; keys W S A D Q E arrows Shift, action keys
+  and auto-repeat, mouse look only with lock or a held button, touch flight and boost and
+  hand-over of steering, double tap and its seven failures, the gamepad's dead zone; viewpoints
+  (six clear poses, no jump on the glide's first frame, 1 s glide, free flight after, each
+  rejoins the tour without a box; the poses as the original defines them; a cut under reduced
+  motion and with dt 0); three minutes of random input for two seeds.
+  - **Count:** at 895 m/s boosted at 60 Hz, 2 steps and 11.3 `collide` calls a frame (limit 192);
+    38.7 microseconds a frame (not asserted, siblings running).
+  - **Seen failing:** `.tmp/T12/mutate.mjs` changes one line of `rig.ts`, runs the test meant to
+    catch it, and restores the file. 38 mutations caught (of 42 tried), among them the reversed mouse, touch
+    and pitch drags, hold 4 s, omega 2.4, the long way round, a finger that does not fly, a finger
+    that flies on the tour, no boost, pinch minimum 2 px, the zoom not kept, the lens back at 1/s,
+    reduced clock 0.7 and bank kept, no scrub, take-over dropping pitch or velocity, the blend
+    ending at 2 s, no climb when boxed in, no slide, ceiling 1,600, x never wrapped, steps of
+    1/60 s, turn and response per frame, action-key repeat, Shift, lock panning on the tour, tap
+    gap 400, reach 50, a cancel counted, dead zone 0.1, Panorama at 800, a 2 s glide, no cut
+    under reduced motion. Not caught, each an equivalent change for these tests: the viewpoints'
+    push-out removed (none of the six needs it for seed 1984), mixing only the position in the
+    blend (the turn spring has already brought yaw within 0.05 rad), and one physics step a
+    frame on the frame-rate test (exact integration makes the path rate-independent anyway; the
+    count test catches it).
+- [x] 2026-12-07 **M4 in the browser: `npm run input`, INPUT OK**, scenario files
+  `tests/camera/a-frozen.input.mjs` (frozen frames), `b-live.input.mjs`, `c-touch.input.mjs`,
+  `d-motion.input.mjs` (the live loop, page reloaded without `t`), Chromium on the RTX 4070
+  SUPER. One `ok` line per behaviour, 20 in all (the runner's instrument check included), with:
+  - mouse drag on the tour: look -0.2200, -0.1100 (right looks right, down looks down), no take-over;
+    touch drag through CDP: -0.6700, -0.3350 in total;
+  - a focused text field kept "12 3" and Space, nothing moved, Escape there reported once;
+  - keys 1 to 6 (4 from the numpad) reached six poses (1: 4480 2.4 5840; 2: 4480 120 6160; 3:
+    4594 470.6 5644; 4: 4480 900 780; 5: 5280 512.7 324; 6: 4320 70 5760) in free flight; Space
+    back to the tour;
+  - live: offset -0.2200 at once and at 4 s, 3.2% left at 8.3 s; the wheel 62 to 48 and still 48
+    4 s later; a double click took over (headless Chromium granted the lock) and the lens was
+    back at 62; W 1 s from rest 44.6 m, with Shift 155.5 m; a blur at 57.0 m/s left 0.62 m/s 1.5 s
+    later; a free-flight drag 100 px right turned the view -0.22; a lock lost unasked reported
+    the menu once, Escape once; Space back on the tour in 3.3 s with the lock given back;
+  - touch: a finger held 1.5 s on the tour did not take over; a pinch 100 to 200 px gave 33.45
+    degrees and no turn; a double tap took over; one finger 1 s from rest flew 45.7 m and its
+    drag right turned -0.45; two fingers 124.1 m;
+  - reduced motion emulated: S_MOTION 0 and 1, speed 38.01 and 22.82 m/s (ratio 0.600), roll 0.
+  - **Seen failing:** with both drags reversed in `rig.ts` the run printed five FAIL lines (look
+    0.2200, 0.6700, 0.2200 held, yaw 0 to 0.22, yaw 0 to 0.45) and INPUT FAILED; with a finger
+    that does not fly, "0.0 m in 1 s" for one finger and "0.0 m against 0.0 m" for two.
+- [x] 2026-12-07 **Defects found by the input run in `index.ts`, fixed:** (1) every press while
+  the pointer was locked threw `InvalidStateError` from `setPointerCapture` (a console error per
+  click in free flight): capture now only when the document holds no lock, before asking for it;
+  (2) `lock()` asked again while locked, and the draft's `.catch(release)` then gave the lock back
+  on the refusal, so a click in free flight dropped the lock and a lock lost later went
+  unreported ("lock lost: 0"): `lock()` now asks only when not locked and ignores a refusal, as
+  the original did. The DEV hook `window.__C` gained `look`, `speed` and `motion` readers for the
+  scenarios.
+- [x] 2026-12-07 **Pictures, looked at.** Six viewpoints from the input run with `probe`
+  (`shots/T12/view_1..6.png`) and with `sky,ground,buildings,post` through `shot.mjs --cam`
+  (`view_*_city.png`): 1 street level down the avenue into the sun, wet road reflections; 2 the
+  downtown canyon at 120 m, the avenue to the sun between towers; 3 standing behind a rooftop
+  parapet over downtown, the sun between two megatower spires; 4 the panorama from 900 m; 5 the
+  tallest megatower filling the left half beside the sun (the probe layer does not draw
+  megatowers, so `view_5.png` shows none); 6 from above the plaza's far corner, looking down at
+  its ringed grid. Tour scenes, `shot.mjs --tour 1 --layers sky,ground,buildings,post`
+  (`scene_<t>.png`, seed 1984): t 50.3 banked past a megatower at 121 m, looking down a street;
+  t 228.5 at 671 m, banked 0.18 rad over downtown with two spires (the visit's high pass); t
+  515.9 skimming a street at 7.8 m, banked into a turn, a bus and lit sidewalks. No console
+  error, no shader warning.
+
+- [x] 2026-12-07 **The size pass** (`.tmp/T12/measure.mjs`, the build `size` uses, camera stubbed
+  against not; each change kept only if the bytes dropped and the 27 unit tests passed; the input
+  run after the last one): baseline 8,104. (1) one spring for the free look, the join's turn and
+  `towards`, and one easing helper for rate, bank, lean, kick and lens: 8,080 (-24), kept. (2) one
+  key string for held and action keys: 8,072 (-8), kept. (3) a tile-wrap helper for the six wraps:
+  8,080 (+8), reverted. (4) one listener for the four pointer events in `index.ts`: 8,048 (-24),
+  kept, written without a cast (a `const` tuple of the four types). (5) one recogniser
+  `pointer(kind, ...)` in `rig.ts` instead of `pointerDown`, `pointerMove`, `pointerUp`, called
+  once from `index.ts`: 8,040 (-8), kept (the tests call it through three thin wrappers). (6) P
+  dropped from the key string under `!FEAT_PHOTO` instead of a guard: on unchanged, off 8 smaller
+  (the guard made the camera 22 bytes larger with the switch off), kept. Saved in all: 64 (8,104
+  to 8,040 in one context). Not tried: constants as a packed string (no table left worth one: the
+  viewpoints' numbers are computed).
+- [x] 2026-12-07 **Bytes at the end.** `npm run size -- camera`: **8,056** against 7,600 (file
+  65,556 at that moment, 20 over the cap, still stubs: app, gov). Each switch off, the quick
+  measure in one context (everything on 8,072): `FEAT_GAMEPAD` 7,872 (-200), `FEAT_PHOTO` 8,064
+  (-8), `FEAT_LOOK` 7,694 (-378), `FEAT_VIEW5` 8,064 (-8), `FEAT_VIEWS` 7,534 (-538); gamepad and
+  photo 7,862; with views 7,318; with view5 too 7,316; all five 6,948. Each is a real cut point:
+  `npm run build -- --off FEAT_X` built for every one and all five; `shot.mjs --tour 1 --layers
+  probe,post --off FEAT_X` drew the tour with no console error for each; the unit tests with the
+  switch off (`.tmp/T12/vitest.off.mjs` aliases `../features` to a copy) failed only where they
+  test the feature: gamepad off, the gamepad test; photo off, the action-key test (P is not taken);
+  look off, none (36 of 36); view5 off, the tour count test ([3, 6, 27] for [5, 10, 45]); views
+  off, the three viewpoint tests and the action-key test (Numpad4 reports no viewpoint); all five,
+  those six.
+- [x] 2026-12-07 `npm run check:task -- T12`: PASS (0 type errors, tests/camera 36 of 36, 0 import
+  violations, plan ok). `npm run input`: INPUT OK on the final code. No browser left running.
+- [ ] **Blocked on the budget, the orchestrator's call:** 8,056 with every switch on, 456 over
+  the provisional 7,600; the size pass is spent. The camera fits with `FEAT_GAMEPAD`, `FEAT_PHOTO`
+  and `FEAT_VIEWS` off (7,318 in the quick measure), the first rungs the ruling named, without
+  touching the ride. Setting them is T16's (`src/features.ts`). Nothing else in this plan is open.
 
 ## 9. Surprises and discoveries
 
@@ -328,6 +435,22 @@ browser process is left before reporting. Nothing outside this folder is written
   helpers): nothing else calls them, so stubbing the camera drops them too.
 - The tour as ported reproduces the original's measured envelope to the printed digit (3.76 m,
   10.3 degrees, 45.6 deg/s for seed 7), which says the port is faithful, not just safe.
+- **`setPointerCapture` throws `InvalidStateError` while the pointer is locked** (Chromium), so a
+  press in free flight with the lock held raised a page error every time; the original hid it in a
+  try/catch. Capture only when the document holds no lock.
+- **Asking for pointer lock again while locked is refused,** and the draft's refusal handler gave
+  the lock back: every click in free flight dropped the lock. The original ignored refusals.
+- **Headless Chromium grants pointer lock, and an Escape sent through CDP while locked reaches
+  neither the page nor the lock.** The lost-lock path was tested by `document.exitPointerLock()`
+  from the page; Escape is tested unlocked. How Escape leaves the lock in a real browser is a human
+  check.
+- **The camera's marginal bytes move with siblings' files** (8,030 to 9,156 between runs of the
+  same camera code while T10 was writing): measure twice in a row, and compare only measures taken
+  together.
+- **The frame-rate test cannot see sub-stepping:** the flight's velocity is integrated exactly, so
+  one step a frame flies the same path within 1.5%; the count test is what holds the 1/120 s steps.
+  Turning at 1.3 rad/s, the yaw applied once a frame puts 30 Hz 1.08% from 60 Hz (the original's
+  design; under the 1.5% bound).
 - In TypeScript 6 with `noUncheckedIndexedAccess`, a compound assignment on a typed-array element
   (`a[i] += x`) is an error (TS2532); write `a[i] = a[i]! + x`.
 
@@ -388,10 +511,57 @@ browser process is left before reporting. Nothing outside this folder is written
     Each must stay a real, measured cut point.
   Design D-20.
 
+- 2026-12-07. **The rig's code kept as the first executor wrote it;** read against the original it
+  matched, and 38 of 42 single-line mutations were caught by the new tests (the other four are
+  equivalent changes, Progress). The two defects were in `index.ts` (pointer capture and lock).
+- 2026-12-07. **Tests take fresh modules per test** (`vi.resetModules` and dynamic imports), since
+  the rig is module state that `rigInit` does not fully reset (the look, the lens, held keys);
+  resetting it all in `rigInit` would cost bytes for the tests' sake.
+- 2026-12-07. **The DEV hook `window.__C`** has `actions`, `phase()`, `look()` (the free-look
+  offset), `speed()` and `motion()`, for the scenarios; DEV only, so none of it ships.
+- 2026-12-07. **One recogniser `pointer(kind, ...)`** replaces three handlers (size pass); the
+  unit tests keep their three calls through wrappers in the test file, so nothing test-only ships.
+- 2026-12-07. **The boxed-in return is tested on a doctored plan:** four boxes of a cell made into
+  walls round a yard (the plan's typed arrays are mutable from a test); no seed was searched for a
+  natural yard.
+- 2026-12-07. **The bytes are not cut here.** `src/features.ts` is T16's; the switches exist,
+  build, run and are measured, and the ruling puts them on the squeeze's ladder. Status `blocked`
+  on that decision only.
+
+- 2026-12-06 (orchestrator, closing the task; the commit time is the true time) **Budget
+  ruling: 8,100, provisional; plan set `done`.** The camera measures 8,056 with every switch on
+  and 7,318 with the gamepad, photo mode and viewpoints off, which are menu extras and control
+  extras: the first rungs of the squeeze (R4). Nothing in the ride is cut. The orchestrator
+  re-ran `check:task -- T12` and `npm run input` (INPUT OK, 20 of 20). Open for the operator at
+  the phone checkpoint: the gestures on a real phone, pointer lock with Escape in a real
+  desktop browser, and the comfort of the tour.
+
 ## 11. Contract change requests
 
 None.
 
 ## 12. Outcomes and retrospective
 
-Not finished: stopped at the M1 stop line (section 8).
+**Result against Purpose.** The ride works as the original's: the tour (M1), free look on it as
+the operator tuned it, the lens, take-over by keys, double click or double tap, free flight with
+sliding collision, the return with the climb and the blend, six viewpoints, mouse with pointer lock
+and the held-button fallback, touch flight with boost, the gamepad, reduced motion. Tested by 36
+unit tests and 20 browser checks with real events, each shown able to fail.
+
+**Bytes:** 8,056 (`npm run size -- camera`) against the provisional 7,600: over by 456 with every
+switch on; 7,318 with `FEAT_GAMEPAD`, `FEAT_PHOTO` and `FEAT_VIEWS` off (quick measure). 546 of
+the total are T02's `collide` and `heightAt`, reached only from here. The size pass saved 64.
+
+**Frame cost:** draws nothing. Per tour frame 5 poses, 10 kernel integrals, 45 route lookups (M1);
+per free-flight frame at about 900 m/s and 60 Hz, 2 steps and 11.3 `collide` calls; no allocation
+in the update (read: `camStep`, `fly`, `slide`, `towards`, `seeTour`, `mix`, `spring`, `ease`
+use module scratch arrays only; the event handlers push and splice the finger arrays, the gamepad
+poll gets the browser's array, both outside the frame's own work). Timings are T14's.
+
+**Not verified** (human checks, for the operator's phone and a desktop browser): the tour's
+comfort over ten minutes, the megatower visit included (H-T11-1, never answered); on the Android
+phone: a one-finger drag turning the view the way the finger goes, the 5 s hold and the drift back,
+a pinch zooming and the zoom staying, a double tap taking over, a held finger flying, a drag while
+held steering, a second finger boosting, Back to tour; on a desktop: mouse feel, pointer lock on a
+double click and on a click in free flight, Escape leaving the lock and opening the menu once.
+Firefox and WebKit were not driven (the input runner is Chromium only).
