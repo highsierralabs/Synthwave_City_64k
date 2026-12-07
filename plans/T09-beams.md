@@ -265,7 +265,7 @@ distances `max(d, 1e-3)` before a division; output `max(col, 0)`.
 | BEAM-01 | Pillar shimmer (bands, haze, rays) | supporting | simplified: bands as the original; haze one value noise instead of fbm; rays two sines instead of a noise |
 | BEAM-01 | Beat pulse and swell | supporting | kept |
 | BEAM-02 | Plaza pillars | supporting | kept (as BEAM-01) |
-| BEAM-03 | Roof searchlights and their patterns | signature | kept (patterns equal to the original's once CCR 1 lands; until then each light draws its own valid pattern from a float32 seed) |
+| BEAM-03 | Roof searchlights and their patterns | signature | kept (CCR 1 landed in the maintenance pass: `packBeams` reads the float64 `siteData`, and 140 of 140 lit beams match the original's origin and look values at High; in the `sun` pair one searchlight still stands at another angle, cause not found: orchestrator, 2026-12-07) |
 | BEAM-04 | Plaza searchlight rings in formation | signature (with BEAM-03) | kept, behind `FEAT_BEAM_RINGS` (64 bytes) |
 | BEAM-05 | Laser fans | supporting | kept (sparkle as the original; flicker per beam in the vertex shader, 20% at 5.5 Hz) |
 | BEAM-06 | Emitter flares, glint | supporting | kept (quad stopped at 0.75 of the radius) |
