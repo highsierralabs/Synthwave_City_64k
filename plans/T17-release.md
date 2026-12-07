@@ -1,12 +1,12 @@
 ---
 id: T17-release
 title: Release
-status: draft
+status: ready
 depends_on: [T16]
 owns: [README.md, THIRD-PARTY-NOTICES.md, docs/FIDELITY.md, docs/release/**, plans/T17-release.md]
 reads: [architecture.md, AGENTS.md, docs/**, plans/**]
 budget: 0
-updated: 2026-12-06
+updated: 2026-12-07
 ---
 
 # T17: release
@@ -22,6 +22,37 @@ The design is `architecture.md` (§6.2 lists what cannot be verified on the buil
 run's record is `docs/RUN_LOG.md`. The sources for this task are the finished plans' Outcomes and
 fidelity tables, `docs/SIZE.md` (T16), `docs/PERF.md` (T14) and `docs/compare/` (T15). The
 repository is private and stays so; nothing here assumes a public page.
+
+### What the run has settled since this plan was written (orchestrator, 2026-12-07)
+
+Read these before writing a line; each must show in the README or the ledger.
+
+- **The operator's phone** (`docs/PERF.md`, "What the operator's phone showed"): the build at
+  Medium held 60 frames a second at full size and the battery went from 81.5 to 87.8 F in ten
+  minutes; the operator's words are there and may be quoted. The README's performance paragraph
+  is built on that and on the R6 table as worded after DC-01 (GPU time judged at full clock, the
+  as-shipped figures beside it).
+- **A deliberate difference from the original** (D-31): this build has about 1.5 to 1.6 times the
+  original's billboards and banners, at the operator's request; the original's own are all in
+  their places. The ledger says so in its totals and in the holograms table; it is not a defect.
+- **Known limits, for "What was checked, and what was not"** (the run log's "Decisions made for
+  the operator" and Reviews table have each): a display or power-saving mode that ticks at 30
+  under the 60 cap reads as load and ends at Low (the 30 fps saver avoids it); turning the phone
+  on the exact frame the governor lowers the tier stores one tier lower; no GPU probe; if a shader
+  fails to link the page shows the message over the city and does not let the user enter; a few
+  extra billboards per city may cut through a roof billboard; Safari on an iPhone was never run
+  (Playwright's WebKit only, which has no Web Audio: the Silent-switch behaviour of R9 is
+  declared in the page and unverified); the new governor rule was not run on the phone itself
+  (the phone ran the build before review round 6's fixes); heat was measured over ten minutes,
+  once.
+- **What is off at release** comes from `docs/SIZE.md` and `src/features.ts` as the squeeze left
+  them, not from any earlier list; `docs/compare/README.md` has what each missing feature looks
+  like and the differences that need code.
+- **Reviews**: the README's "how it was built" says who reviewed (Codex, `gpt-6.2-astra`, the
+  number of rounds and of findings from the run log's Reviews table) and that a Claude agent that
+  wrote none of the code tested the page as a stranger.
+- No tailnet or machine name, no user-home path, no account name in anything you write: the
+  `pre-push` hook scans for them.
 
 ## 3. Scope
 
