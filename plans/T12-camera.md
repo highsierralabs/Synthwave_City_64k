@@ -424,6 +424,18 @@ browser process is left before reporting. Nothing outside this folder is written
   the provisional 7,600; the size pass is spent. The camera fits with `FEAT_GAMEPAD`, `FEAT_PHOTO`
   and `FEAT_VIEWS` off (7,318 in the quick measure), the first rungs the ruling named, without
   touching the ride. Setting them is T16's (`src/features.ts`). Nothing else in this plan is open.
+- [x] 2026-12-07 review round 1 (`.tmp/review/r1-findings.md`):
+  - Finding 8, confirmed and fixed: `cameraInput(false)` zeroed `PAD`, but the update polled the
+    gamepad again next frame, so a stick deflected with the menu open took the camera into free
+    flight. The poll now runs only while `inputOn` (`src/camera/index.ts`), as the original
+    detaches its whole input binding, poll included, when the menu opens (`app.ts` openMenu).
+    New `tests/camera/index.test.ts` (engine and browser stubbed): failed before the fix with
+    phase 3 after 30 frames of input off; passes. Bytes (`npm run size -- camera`): +0 to +8
+    marginal, file unchanged (70,898 both).
+  - Finding 4, the original's behaviour, left: the viewpoint glide interpolates straight from the
+    pose it left to the viewpoint with no collision, exactly as the original's `updateEase`
+    (`src/camera/rig.ts` at 9e8f90c, lines 596-616: no `collide` call), which only checks the
+    viewpoint itself (`viewpoints.ts`). No requirement is broken; no change.
 
 ## 9. Surprises and discoveries
 

@@ -95,8 +95,9 @@ export function cameraInit(el: HTMLElement, onAction: (action: number) => void):
     report(a);
   });
   addUpdate((dt, time) => {
-    if (FEAT_GAMEPAD && pads) {
-      // The first pad in the standard mapping (four axes, eight buttons or more).
+    if (FEAT_GAMEPAD && pads && inputOn) {
+      // The first pad in the standard mapping (four axes, eight buttons or more). Not while the
+      // menu has input off (the original detaches its input, poll included): PAD stays zeroed.
       const list = navigator.getGamepads();
       for (let i = 0; i < list.length; i++) {
         const g = list[i];
