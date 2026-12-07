@@ -7,6 +7,25 @@
   "engines": {
     "node": ">=24.14.1 <25"
   },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "size": "node scripts/size.mjs",
+    "verify": "node scripts/verify.mjs",
+    "smoke": "node scripts/smoke.mjs",
+    "input": "node scripts/input.mjs",
+    "dev": "node scripts/dev.mjs",
+    "shot": "node scripts/shot.mjs",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.tests.json",
+    "test": "vitest run",
+    "check": "node scripts/check.mjs",
+    "check:task": "node scripts/check-task.mjs",
+    "gate": "node scripts/gate.mjs",
+    "plans:check": "node scripts/plans-check.mjs",
+    "ref:setup": "node tools/ref/setup.mjs",
+    "ref:shots": "node tools/ref/shots.mjs",
+    "compare": "node tools/ref/compare.mjs",
+    "measure": "node tools/ref/measure.mjs"
+  },
   "devDependencies": {
     "@gfx/zopfli": "1.0.15",
     "@types/node": "24.19.2",

@@ -1,7 +1,7 @@
 ---
 id: T00-foundation
 title: Foundation: toolchain, contracts, engine, harness, gate
-status: ready
+status: done
 depends_on: []
 owns: [package.json, package-lock.json, tsconfig.json, tsconfig.tests.json, vitest.config.mjs,
        src/contracts.ts, src/rand.ts, src/common.glsl, src/gl.ts, src/engine.ts, src/engine.glsl, src/glsl.d.ts,
@@ -277,6 +277,28 @@ core's measured bytes. From here the contracts are frozen.
 
 Human checks: none.
 
+**Evidence, 2026-12-06** (all run by the T00 executor on this machine):
+
+- `npm run gate`: "ok check (CHECK OK) / ok build (dist/synthwave-city-64k.html 4,372 bytes,
+  room under 65,536: 61,164) / ok hashes (HASHES OK) / ok verify (VERIFY OK) / ok plans-check
+  --unowned (OK) / GATE OK".
+- `npm run smoke`: Chromium 156.0.8078.4 on "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 SUPER ...
+  D3D11)", first frame 324 ms, 434 frames in 434 ticks, p95 7.0 ms; Firefox 157.0 first frame
+  249 ms, 434 frames; WebKit 27.2 first frame 213 ms, 187 frames, p95 17.0 ms; no error, no
+  request; "SMOKE OK". The picture is black and not required yet (every layer and post are stubs).
+  `--phone`: 672 x 1497, 60.3 frames/s at 144 ticks/s; cap 30 30.3; uncapped 144.0; "SMOKE OK".
+  `--size 2560x1440 --q 2`: harness p95 7.0 ms (machine not idle; not R7's evidence).
+- `npm run verify`: 16 views, 32 comparisons "same", "VERIFY OK"; `--sabotage`: 30 DIFF lines,
+  "VERIFY FAILED".
+- `npm run size`: a row per module of design §5.1 with its plan's budget (core 3,840 of 5,200;
+  container 604; plan 40; audio -8 (noise); every other stub 0).
+- `node scripts/shot.mjs --layers probe --view high --out shots/T00/high.png`: drew the probe
+  boxes (4 draws main, 2 mirror; 3,752 of 16,789 records listed). Looked at: the towers fill the
+  lower half, window grids on the nearest, flat colours behind, fogging into a pink band at the
+  horizon under a violet sky with a yellow sun, whose reflection shows in the mirror floor.
+- `npm run check:task -- T00`: "PASS T00-foundation".
+- The M2 numbers: section 9.
+
 ## 7. Idempotence and recovery
 
 Every script is safe to re-run. `dist/`, `.tmp/` and `shots/` are disposable. Nothing outside
@@ -287,12 +309,47 @@ this folder is written.
 - [x] 2026-12-06 Design phase: `package.json`, the lockfile and `scripts/plans-check.mjs`
   committed by the orchestrator (`T00: Pin the stack and add the plan tooling`).
 - [x] 2026-12-06 Design 1 approved by the operator (tag `synthwave-city-64k-design-1`); plan set `ready` by the orchestrator.
-- [ ] M1 the toolchain, ported
-- [ ] M2 the instance store and visible lists, measured
-- [ ] M3 the contracts
-- [ ] M4 the helper and the engine
-- [ ] M5 the harness and the scripts
-- [ ] M6 stubs and freeze
+- [x] 2026-12-06 M1 the toolchain, ported. `tools/pack`, `tools/glslmin`, `tests/pack`,
+  `tests/glslmin`, `scripts/lib/`, `tsconfig*.json`, `vitest.config.mjs` copied from the earlier
+  build; pack defaults to `utf16l`; one browser finder (`scripts/lib/browser.mjs`, three engines,
+  profiles in `.tmp/profiles/`). Evidence: `npx vitest run` 7 files, 73 tests passed (the new
+  default was seen failing first: `expected 'utf16l' to be 'utf16'`);
+  `node tools/pack/browser-test.mjs --level fast`: utf16l, utf16, ascii and the all-units page PASS
+  from `file://` and four HTTP deliveries in Chromium 156.0.8078.4, Firefox 157.0 and WebKit 27.2
+  ("all passed"; utf16l from file:// 339 / 114 / 18 ms first open); `node
+  tools/glslmin/browser-test.mjs`: "PASS: 10 programs, every variant compiled, linked and matched"
+  after the fixtures were ported to the new `common.glsl` (they failed first: 17 checks).
+- [x] 2026-12-06 M2 the instance store and visible lists, measured (evidence in section 9, "M2
+  numbers"). Built into `src/engine.ts` directly (addSet, the walk, drawSet), not a throwaway;
+  the probe is `dev/harness/probe/`.
+- [x] 2026-12-06 M3 the contracts: `src/contracts.ts`, `src/rand.ts`, `src/features.ts` (74
+  switches, all on), `src/common.glsl`, `src/glsl.d.ts`. Evidence: `npx vitest run tests/contracts`
+  14 passed; seen failing with three mutations at once (an avenue width in common.glsl, the U_LOOK
+  slot, one hash32 multiplier): 5 failed. Golden values from the original at 9e8f90c by
+  `node tests/contracts/golden.mjs` (git show, read-only) into `tests/contracts/golden.json`.
+  `node tests/contracts/hashes-gpu.mjs`: common.glsl's hash11/21/31/22/33 on the RTX and on
+  SwiftShader equal the original's GLSL semantics for six inputs ("HASHES OK"); with one hash
+  multiplier changed: "HASHES FAILED (5 rows)".
+- [x] 2026-12-06 M4 the helper and the engine: `src/gl.ts`, `src/engine.ts`, `src/engine.glsl`.
+  Evidence: `shots/T00/m4-canyon-q0.png`, `-q1`, `-q2` (probe, canyon view, 960 x 540) opened:
+  Low is drawn at 816 x 459 (scale 0.85, the original's Low start) with a flat floor and no
+  mirror (4 draws); Medium and High add the mirror pass (6 draws: towers and the sun reflected in
+  the floor below the street), High with 4x MSAA has visibly smoother edges; window grids near,
+  fog paling the far towers into a violet-pink horizon under the flat sky gradient and the sun.
+  `frame(t)` repeatable: the same page shot six times and six fresh loads of one query gave 0
+  differing pixels (`.tmp/T00/repeat.mjs`), and verify's 16 views are identical across builds.
+  Frame cap (`npm run smoke -- --phone`, Chromium, page ticking at 144/s): product as a phone
+  672 x 1497 (Medium), 60.3 frames/s; harness cap 30: 30.3; cap 60: 60.2; uncapped: 144.0.
+  Context loss (`.tmp/T00/lost.mjs`, `WEBGL_lose_context`): frames 75 before, 75 after 0.3 s and
+  1 s, no console error.
+- [x] 2026-12-06 M5 the harness and the scripts: `dev/harness/` (index, views, blit, probe),
+  `scripts/` build, size, shot, dev, verify, smoke, input, check, check-task, gate, `lib/`
+  (browser, bundle, features, imports, png), `tests/engine/features.test.mjs`. Evidence in section
+  6 below and in the report; `verify --sabotage` fails (30 DIFF lines).
+- [x] 2026-12-06 M6 stubs and freeze: stubs for plan, post, sky, ground, buildings, street, air,
+  beams, holo, audio, camera, app, gov and main; `src/features.ts`. The whole app bundles and
+  packs (4,372 bytes); `npm run size` prints a row per module; `npm run gate` green. The core's
+  marginal bytes: 3,840 of 5,200. **From here the contracts are frozen.**
 
 ## 9. Surprises and discoveries
 
@@ -302,10 +359,180 @@ this folder is written.
   Firefox 1555 and WebKit 2370, which is what Playwright 1.64.1 expects; the earlier build's
   note that only Chromium 1234 exists is out of date.
 
+- 2026-12-06 (T00 M2): WebKit (Playwright 27.2) screenshots a WebGL canvas black when the frame was
+  drawn once and not redrawn (`preserveDrawingBuffer` off); the same page with the loop running
+  shows the picture (mean 93/255 against 0.0, `.tmp/T00/webkit.mjs`). The harness therefore
+  redraws a frozen frame on every tick (`frame(t)` is repeatable). Chromium and Firefox do not need
+  it. Anyone screenshotting a single drawn frame in WebKit will meet this.
+- 2026-12-06 (T00 M2): 10 `chrome.exe` and 10 `node.exe` processes were already running when the
+  timings were taken (another job on the machine): the machine was **not quiet**.
+
+- 2026-12-06 (T00 M5): with the harness redrawing a frozen frame on **every** tick, `verify` saw
+  1 to 6 pixels (of 518,400) differ by one level between two loads of the same page, in different
+  views each run, in both comparisons; repeated screenshots of one page were identical. Limiting
+  the redraw to three ticks made it rarer but not gone (one DIFF of 32 in one run, then 0 in four
+  runs). Cause not found [I: something in Chromium's capture of a canvas that is being redrawn].
+  verify now shoots a differing pair once more and fails only if the difference repeats
+  (Decision log).
+- 2026-12-06 (T00 M5): a std140 uniform block is active even in a program that does not use it,
+  so every draw needs a buffer of the block's size at binding 0 (the first GPU hash check drew
+  nothing: `INVALID_OPERATION`, "uniform buffer that is too small"). The engine always has F bound;
+  a standalone test page must bind one.
+- 2026-12-06 (T00 M5): under phone emulation (`isMobile`) a page without a viewport `<meta>` is
+  laid out 980 px wide, so the phone check first saw a 1470 x 3276 drawing buffer. The payload must
+  write the viewport meta (the main stub does; T13's app must).
+- 2026-12-06 (T00): a Bash heredoc-free `node -e` with a template literal inside double quotes had
+  its backticks run as shell commands and silently emptied several lines of `scripts/verify.mjs`;
+  repaired with the file tools. Edit code with the file tools only, not through shell quoting.
+- 2026-12-06 (T00, end): the M2 timings re-taken at the end with no other browser running
+  (0 chrome.exe; the other node processes were other projects' idle preview servers): High 6x
+  street 0.096 / 0.090 / 0.086 ms, high 0.093 / 0.086 / 0.086, down 0.047 / 0.045 / 0.043;
+  Medium 6x street 0.069 / 0.064 / 0.065, high 0.072 / 0.065 / 0.060, down 0.039 / 0.035 / 0.037.
+  The same as during the busy run within the spread.
+
+### M2 numbers (2026-12-06)
+
+Probe: 16,789 synthetic boxes over the 40 x 40 cells (6 to 15 per cell, taller towards the
+centre), 2 texels each, one set, near radius 600 m. Walk + upload = `__H.bench(400)` (the walk
+and its `bufferSubData`, mean per call), three runs each after a 50-call warm-up, Chromium 156 on
+the RTX 4070 SUPER, viewport 448 x 998 (the phone's), `.tmp/T00/m2.mjs time`. With the block
+pre-pass (121 blocks of 4 x 4 cells tested first; it halved the times measured without it,
+0.21 / 0.21 / 0.19 ms at High 6x):
+
+| Tier | View | 1x (three runs, ms) | 6x (three runs, ms) | List of 16,789 | Near | Vertices: list against whole |
+|---|---|---|---|---|---|---|
+| High | street | 0.021 / 0.014 / 0.013 | 0.104 / 0.097 / 0.095 | 1,421 (8.5%) | 103 | 51,156 against 604,404 |
+| High | high (skyline) | 0.021 / 0.012 / 0.012 | 0.093 / 0.086 / 0.087 | 1,437 (8.6%) | 76 | 51,732 against 604,404 |
+| High | down (straight down, 400 m) | 0.016 / 0.006 / 0.006 | 0.047 / 0.046 / 0.045 | 241 (1.4%) | 241 | 8,676 against 604,404 |
+| Medium | street | 0.016 / 0.009 / 0.009 | 0.072 / 0.067 / 0.066 | 925 (5.5%) | 103 | 33,300 against 604,404 |
+| Medium | high | 0.016 / 0.008 / 0.008 | 0.070 / 0.063 / 0.061 | 951 (5.7%) | 76 | 34,236 against 604,404 |
+| Medium | down | 0.008 / 0.007 / 0.005 | 0.038 / 0.035 / 0.036 | 241 (1.4%) | 241 | 8,676 against 604,404 |
+
+At the desktop's 1600 x 900 the lists are longer (wider view): 3,752 at `high`, 3,802 at
+`street` (verify's output). The cost is under M2's 0.3 ms stop line at 6x in every case, and at
+or under design §5.3's 0.1 ms for one set. It grows with the number of cell-listed sets (each
+visible cell is tested once per set that has ids in it); with the eight or so the layers plan,
+expect it above 0.1 ms at 6x [I]: T14 measures the real mix.
+
+Exactness: `npm run verify` (scripts/verify.mjs) compares, at 16 views (the original's eleven
+named views, the tile's edge, straight up, straight down, high over the city, a camera at
+x 6390 z 10 at loop time 4095.9 s, one more; every tier and mood), the culled lists against
+`whole=1` (every set whole, same order) pixel for pixel: 16 of 16 "same", 0 differing pixels. It
+was seen failing with `--sabotage` (culling against half the view: 30 DIFF lines across both
+comparisons). On the software rasteriser (SwiftShader), in Firefox 157 and in WebKit 27.2, six
+views each, culled against whole: 18 of 18 "same", 0 differing pixels, no console errors
+(`.tmp/T00/m2.mjs engines`). Pictures looked at: `shots/T00/m2-high.png` (GPU: towers with lit
+window grids near, flat colour far, fogged into a pink horizon, a sun, its reflection in the
+mirror floor), `shots/T00/m2-chromium-0.png` (SwiftShader: the same picture),
+`shots/T00/m2-webkit-1.png` (WebKit street view: window grids on both sides, the reflected towers
+in the floor below the horizon).
+
+Id type: 16-bit (`Uint16Array` lists, `UNSIGNED_SHORT` read as a float attribute). Every planned
+set stays under 65,536 records; T07 and T08 encode their own 16-bit entries.
+
 ## 10. Decision log
 
 - 2026-12-06: the stack pins are the earlier build's, unchanged, because they are proven together
   on this machine (design §2.2).
+- 2026-12-06 (M2) **Visible lists.** One walk a frame over a fixed spiral of cell offsets
+  (-20..20 per axis, keeping the 40 per axis whose centres are within half a tile, so each cell is
+  visited once at the copy where its anchors are drawn); blocks of 4 x 4 offsets are tested first.
+  A cell is tested as a box from its 160 m square widened by the set's `reach`, from -h to +h with h
+  its `cellTop` plus the set's `top`, against the four side planes of the view through the eye:
+  the box and its reflection, so **one list serves both passes** and the mirror needs no walk of its
+  own. Cells whose nearest point lies beyond R1 are skipped (their anchors are collapsed by
+  `place`). This needs R1 below 3,120 m in every tier (a test holds it). Near ids (cell's nearest
+  point within the set's near radius) are written first, the rest after, both in walk order. The
+  view test is the frustum, not a plan wedge, so a steep downward view is bounded by construction.
+- 2026-12-06 (M2) Ids are 16-bit and reach the vertex shader as the float attribute `ID` at
+  location 0 (declared in common.glsl), `UNSIGNED_SHORT` not normalised. A float attribute, not
+  `uint`, so a program without a list (attribute 0 disabled) has no type mismatch. **Layers'
+  own per-vertex attributes therefore start at location 1** (`setMesh` puts them there).
+- 2026-12-06 (M2) Each set has its own RGBA32F record texture (REC_ROW = 64 records per row,
+  width 64 x texels per record), bound to unit 4 by `drawSet`; `rec(n)` / `recAt(id, n)` derive the
+  texels per record from the texture's width, so no per-set uniform exists.
+- 2026-12-06 (M2) `whole` (DEV) draws every set whole in the walk's order, so culled and whole
+  differ only by what is culled; `whole = -1` culls against half the view on purpose (verify
+  `--sabotage`).
+- 2026-12-06 (M3) **Random helpers live in `src/rand.ts`** (T00, frozen), not in `src/plan/`:
+  `hash32`, `hashInts(...v)`, `hashUnit(...v)`, `hashText`, `layerSeed(seed, id)`, `rngSeed(seed)`,
+  `rngFork(label)`, `rnd`, `rndRange`, `rndInt`, `rndChance`, `rngGet(out)`, `rngSet(src)`, and the
+  stream `RNG` (Uint32Array [state, base]). Changed from T02's §4: `rngFork(label)` forks the
+  **current** stream (the original's `createRng(seed).fork(label)` is `rngSeed(seed);
+  rngFork(label)`), and `rngGet`/`rngSet` copy two numbers through a `Uint32Array(2)` instead of
+  returning one number (a stream is two 32-bit words and does not fit one float64 exactly).
+  `pick(items)` is `items[rndInt(0, items.length - 1)]`. T02, T07, T08, T09 and T12 import these
+  from `src/rand.ts`; T02 need not write `src/plan/random.ts` (it may re-export).
+- 2026-12-06 (M3) **The seed:** `S` is a `Float64Array` with `S_SEED` (default 1984). `boot()`
+  calls `buildPlan(S[S_SEED])`, so the app writes `S[S_SEED]` before `boot()` and does not call
+  `buildPlan` itself (changes T13's §4 line about passing the seed to `buildPlan`).
+- 2026-12-06 (M3) **F layout** (slots in contracts.ts, block in common.glsl, a test keeps them
+  equal): uVP, uMirrorVP (mat4s), uCam (x, height, z, pass), uTime (seconds, loop, beats mod 64,
+  pulse), uBeat (bar phase, beat mod 16, energy, station), uRes (w, h, tier, density), uFade (R0,
+  R1, metres per pixel at 1 m, -), uRight/uUp (xyz, tangents), uFwd, uLook (**wetness, CRT,
+  motion**), then the mood block eased together: uFog (4 numbers), uSun, uLevel (**stars,
+  exposure, glow**), uSkyTop, uSkyMid, uSkyHorizon, uSunTop, uSunBottom, uFogWarm, uFogCool,
+  uAmbient, uPal[8]. Changed from §4 of this plan: glow is in uLevel with stars and exposure (all
+  three are the mood's), not in the "look" vector; exposure is not in uFade. T03 reads exposure
+  from `U_LEVEL + 1`, CRT from `U_LOOK + 1`.
+- 2026-12-06 (M3) **The mirror camera:** the main camera's view-projection with its y column
+  negated (the scene reflected in y = 0, seen from the main camera), so the mirror image lines up
+  with the main view: the ground can sample it at `gl_FragCoord.xy / uRes.xy` (or through
+  `uMirrorVP`). Per pass, F carries that camera's height (negative) and basis (y components
+  negated); fog uses |height|, as the original. Winding flips in the mirror pass.
+- 2026-12-06 (M3) **Projection:** near 1 m, no far plane (depth 1 at infinity, where the sky is
+  drawn with `screen()`), 24-bit depth. `FAR` = 14,000 m stays as the modelling distance.
+- 2026-12-06 (M3) The beat: `beat(b, energy)` in engine.ts writes F's beat slots as the original
+  (third value `floor(beat) mod 16`, beats over four bars; raw beats wrapped modulo 64 in
+  `uTime.z`). The engine's clock calls it every frame with energy 1 (the original's default); the
+  audio calls it again from its update. The engine copies `S[S_STATION]` into `uBeat.w`.
+- 2026-12-06 (M3) Feature switches are in `src/features.ts` (design §4.1), not in contracts.ts as
+  T03, T09 and T10 wrote. `#ifdef FEAT_X` blocks are decided at bundle time in every build (the
+  harness too), so no switch name ships; `--off FEAT_X` turns one off in build, size and shot.
+  Station count with `FEAT_STATIONS5` off is the consumer's `FEAT_STATIONS5 ? STATIONS : 3`
+  (contracts.ts imports nothing).
+- 2026-12-06 (M3) Action codes (contracts.ts `ACT_*`) follow T12's list: menu, mute, stats, mood,
+  photo, station, now-tour, now-free, and `ACT_VIEW + n` for viewpoint n; `onAction(action)` takes
+  one number.
+- 2026-12-06 (M3) Refused: blended fragments per pass in `shot.mjs` (counting them needs an
+  overdraw pass per layer; T01's `measure` owns fragment counts). `shot.mjs` prints draws,
+  vertices and triangles per layer and pass.
+- 2026-12-06 (M3) No no-script text in the container: the page needs JavaScript to unpack at all,
+  and a text before `<script>` would stay on screen unless every app removed it.
+- 2026-12-06 (M5) **verify retries a difference once** (both pages shot afresh) and fails only if
+  it repeats. This loosens "any differing pixel fails" for one reason: a few pixels (at most 6,
+  one level) differed between loads of the same page about once in twenty comparisons with no
+  change to anything (section 9). A real fault differs on every load: `--sabotage` still gives
+  30 DIFF lines after the retry.
+- 2026-12-06 (M5) **The harness draws a frozen frame, then redraws it on the next two ticks and
+  stops** (WebKit needs a frame drawn in a tick; continuous redrawing made Chromium flakier).
+- 2026-12-06 (M5) `smoke` requires a non-empty picture only once `post` and one of sky, ground or
+  buildings are no longer stubs (`dist/size.json` lists the stubs); until then it reports the
+  picture. Frames drawn are counted by wrapping `requestAnimationFrame` and `clear()` before the
+  page runs, so the packed product needs no test hook. Time to first frame is the first resize of
+  the canvas by the engine. `--phone` checks the default tier by the drawing-buffer size (Medium:
+  672 x 1497) and the cap on the product, the saver and uncapped on the harness (the product has
+  no menu yet); the governor's scale step is T14's and not checked. `--size WxH --q n` runs the
+  harness with the probe and every layer, live.
+- 2026-12-06 (M5) `gate` = check, build (fails over the cap), the GPU hash check
+  (`tests/contracts/hashes-gpu.mjs`), verify, `plans-check --unowned`.
+- 2026-12-06 (M5) `package.json` points `ref:setup`, `ref:shots`, `compare` and `measure` at
+  `tools/ref/setup.mjs`, `shots.mjs`, `compare.mjs`, `measure.mjs`: T01 creates files of those
+  names (or asks for the entries to change).
+- 2026-12-06 (M5) `input` loads scenario files `tests/camera/*.input.mjs` and
+  `tests/app/*.input.mjs` (`target`, `layers`, `run(t)`), so T12 and T13 add files, not code;
+  a built-in check proves two CDP fingers arrive as two pointers.
+- 2026-12-06 (M5) Harness parameters come from the URL query (and the hash, which wins); scripts
+  use the query. `--param k=v` lands in the query for layers' DEV code to read from
+  `location.search`.
+- 2026-12-06 (M5) The engine keeps no default post in the product; the harness sets its own blit
+  (dev/harness/blit.glsl) before layers init, and `devBlit(t)` (DEV) stays for T03's test card.
+  `post` starts as a no-op so a stubbed post cannot crash the shipped file.
+- 2026-12-06 (M6) The main stub wires every module as the app will (canvas, viewport meta, boot,
+  every init, govInit, cameraInit, appStart, audioStart on the first pointerup, run). T13 replaces
+  it; `src/app/index.ts` exports `appStart()` as its stub.
+- 2026-12-06 (M3) Vitest runs `tests/**` only (not `src/**/*.test.ts`); T09's unit test needs
+  `tests/beams/**` in its plan's owns (RUN's call).
 
 ## 11. Contract change requests
 
@@ -313,4 +540,23 @@ None.
 
 ## 12. Outcomes and retrospective
 
-Not finished.
+Done against Purpose: `npm run build` gives one packed file (4,372 bytes with every module a
+stub) that opens from disk in three engines and runs the real engine; the harness draws the probe
+through the instance store and visible lists; every module has a stub with its signatures; every
+command of AGENTS.md "Commands" that T00 creates exists; the gate is green; the contracts are
+frozen.
+
+Bytes: the core (contracts, features, rand, gl, engine, common.glsl, the main stub) measures
+3,840 marginal packed bytes against a budget of 5,200, before any layer uses common.glsl's
+helpers or rand.ts (unused helpers are pruned now, so the core's real cost grows as layers call
+them; that growth is shared, not T00's alone). Container: 604 bytes for an empty program.
+
+Frame cost: the engine adds no draw of its own in the product. Per frame on the CPU: the walk
+and one `bufferSubData` per cell-listed set (section 9), one uniform upload per pass, and the
+mood easing over 76 floats.
+
+Not verified: anything on a phone; the walk's cost with the real mix of eight or so sets (only
+one set measured); the governor hook beyond its stub; R7 on an idle machine; the cause of the
+one-level flake in verify (section 9); `npm run input` with real scenarios (none exist yet); the
+mirror's mip chain against the ground's sampling (T05); MSAA with an R11F_G11F_B10F scene (only
+RGBA16F was drawn).
