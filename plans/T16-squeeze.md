@@ -6,7 +6,7 @@ depends_on: [T14, T15]
 owns: [src/features.ts, docs/SIZE.md, plans/T16-squeeze.md]
 reads: [architecture.md, AGENTS.md, src/**, tools/**, scripts/**]
 budget: 0
-updated: 2026-12-06
+updated: 2026-12-07
 ---
 
 # T16: under the cap, with a ledger
@@ -30,6 +30,31 @@ order the operator chose (menu extras, then the radio, the picture last).
 - The earlier single-file build's squeeze is the model for method (its `SIZE.md` and
   `plans/T14-squeeze-release.md`, in `C:\highsierralabs\Synthwave_City_html`): what was tried,
   what each step saved, and which ideas cost bytes instead.
+
+### After the phone checkpoint (orchestrator, 2026-12-07)
+
+- **What this task is for now.** The phone holds 60 frames a second at Medium and stays cool, and
+  the operator finds the picture good at phone size. What is left to win is fidelity: 42 switches
+  are off, among them every `subtle` picture feature and one `supporting` one
+  (`FEAT_HERO_DETAIL`, 218 bytes), because the page costs about 4,350 bytes against a budget of
+  2,900. Every byte this task wins goes back into the picture.
+- **The order for turning switches back on** is the fidelity pass's ranking
+  (`docs/compare/README.md`, "what a viewer misses most"), with `FEAT_HERO_DETAIL` first because
+  it is the only `supporting` feature off. Where two switches rank alike, the cheaper one first.
+- **Page cuts that pay for picture** (the orchestrator's decision, in the spirit of R4: the picture
+  last). Three things on the page that are not in R4's list of menu extras but are not picture
+  either, as T13 measured them: the favicon (88 bytes), the second full-screen icon (48: one icon
+  for both states), the theme colour and home-screen meta (32). Take each one only when what it
+  buys turns a picture switch on that would otherwise stay off, and enter it in the ledger and in
+  this plan's Decision log; the orchestrator lists it among the decisions made for the operator.
+- **`FEAT_PROBE`** is unused since T14's last milestone (the governor's probe was removed after
+  the phone showed it misreads the display): delete its line.
+- **Room.** End M3 with at least 256 bytes of room, as the design says: the final review's fixes
+  come out of it. After that review the orchestrator may ask for one more rung to be turned on if
+  the room left allows, keeping at least 64.
+- **The pairs.** After M3, render the reference pairs again from the final tree into
+  `docs/compare/` (the fidelity pass's folder: granted for this window) and correct its README
+  where a switch turned on has made a line false.
 
 ## 3. Scope
 
