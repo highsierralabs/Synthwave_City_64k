@@ -382,6 +382,13 @@ handover at 240–320 m shows a pop or a double that tuning does not remove, mov
   Pictures `--view street` and `--view plaza` (sky, ground, buildings, street, post) before and
   after: 0 differing pixels; vertices 56,424 to 56,328 and 57,696 to 57,408. Bytes (`npm run
   size -- street`, back to back): +6 marginal, -8 file.
+- [x] 2026-12-07 (T00's review-fix executor, round 2, by the orchestrator's brief) The cars' laneSpan
+  pad in `src/street/lanes.ts` is 6 m (was 12: the extra 6 m covered a frame of camera lag that
+  round 1 removed; the largest car half-length is 5.75 m). 286 frames rendered with both pads on
+  SwiftShader (13 poses, turning 1.56 rad in 13 steps, at time frozen and stepping 0.37 s; desktop
+  street, plaza, roof, high, canyon, side, low, mega, foot and phone street, high, canyon, plaza):
+  0 pixels differ, while 1 to 9% of the street entries go (desktop street 128 of 7,342, foot 198 of
+  2,214). Evidence and bytes in `plans/T00-foundation.md` Progress, 2026-12-07.
 
 ## 9. Surprises and discoveries
 

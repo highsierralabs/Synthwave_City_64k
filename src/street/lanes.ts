@@ -133,8 +133,8 @@ export function fillCars(lamps: Uint16Array, bodies: Uint16Array, span: Span, SP
       for (let r = 0; r < 6; r++) {
         const lane = (axis * 6 + r) * CELLS + line, t = lane * 4, count = LANE[t + 2]!;
         const across = lineF * CELL + LANE[t]! - camAcross;
-        // The pad covers a car's length and a frame of camera motion (updates see the last view).
-        if (!count || !span(axis, across, radius, 12, 4)) continue;
+        // The pad covers a car's half-length (5.75 m at most); updates see this frame's view.
+        if (!count || !span(axis, across, radius, 6, 4)) continue;
         // Car indices that may stand in the stretch (the jitter moves a car by up to 0.25 of a slot).
         const base = LANE[t + 1]! * loop + LANE[t + 3]!, base1 = base - Math.floor(base);
         const i1 = ((camAlong + SPAN[1]!) / TILE - base1) * count + 0.25;
