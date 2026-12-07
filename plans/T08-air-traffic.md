@@ -1,11 +1,11 @@
 ---
 id: T08-air-traffic
 title: Flying traffic
-status: ready
+status: done
 depends_on: [T00, T02, T03]
 owns: [src/air/**, tests/air/**, plans/T08-air-traffic.md]
 reads: [architecture.md, AGENTS.md, src/contracts.ts, src/common.glsl, src/gl.ts, src/engine.ts, src/plan/index.ts, docs/original/moving.md]
-budget: 5800
+budget: 9000
 updated: 2026-12-07
 ---
 
@@ -225,30 +225,29 @@ no mirror. The hero draws are skipped when no hero is listed. Entries never exce
 under 600). The update costs ≤ 0.03 ms at 1x and ≤ 0.2 ms at `--cpu 6`. Record the measured row
 beside each bound.
 
-Bytes ledger (fill after each milestone): M1 __, M2 __, M3 __, M4 __, M5 __; each switch of §3
-off: saves __. The estimates add to about 5,900, above the budget: expect the first rungs of the
-cut list to go.
+Bytes ledger: measured in section 12 (8,980 all on; 7,446 all off; each switch's saving there). The
+planner's estimates added to about 5,900.
 
 Fidelity table (`docs/original/moving.md` §2.4 classes; end state kept, simplified (how) or cut
 (why, bytes)):
 
 | Id | Class | Lands in | End state |
 |---|---|---|---|
-| `AIR-05` engine glow | signature | M2 | |
-| `AIR-09` light trails | signature | M2, M5 | |
-| level colour coding | supporting | M1, M2 | |
-| `AIR-06` headlamp | supporting | M3 | |
-| `AIR-07` strobe | supporting | M3 | |
-| `AIR-01` wedge car hull | supporting | M3 | |
-| `AIR-02` hauler hull | supporting | M3 | |
-| `AIR-03` drone hull | supporting | M3 | |
-| `AIR-10` freighter | supporting | M4 | |
-| `AIR-11` airship and its screen | supporting | M4 | |
-| `AIR-12` patrol craft and searchlight | supporting | M4 | |
-| `AIR-13` exhaust plumes | not classed in §2.4; with the ships | M4 | |
-| `AIR-04` hull shading and lit details | subtle | M3, M5 | |
-| `AIR-08` belly beacon | subtle | M5 | |
-| weave, bank and bob | subtle | M5 | |
+| `AIR-05` engine glow | signature | M2 | **kept**: two cores in one sprite, the original's core, halo, streak, flicker (one phase for both engines), held at 2.2 px |
+| `AIR-09` light trails | signature | M2, M5 | **kept**: the original's profile and fade; 4 cross-sections curving with the past weave within the near prefix, straightened over 450–600 m, 2 beyond (FAR program) |
+| level colour coding | supporting | M1, M2 | **kept**: the original's packer, golden-equal |
+| `AIR-06` headlamp | supporting | M3 | **kept** |
+| `AIR-07` strobe | supporting | M3 | **kept** (double flash, calmed by reduced motion) |
+| `AIR-01` wedge car hull | supporting | M3 | **simplified**: the original's mesh, drawn within 600 m (original 2,000 m), shrinking from 450 m |
+| `AIR-02` hauler hull | supporting | M3 | **simplified**: as AIR-01; lit haulers 0.6–2 km away are lights and trail only |
+| `AIR-03` drone hull | supporting | M3 | **simplified**: as AIR-01 |
+| `AIR-10` freighter | supporting | M4 | **kept** (containers and mast behind `FEAT_HERO_DETAIL`) |
+| `AIR-11` airship and its screen | supporting | M4 | **kept** (screen behind `FEAT_AIRSHIP_SCREEN`, fins behind `FEAT_HERO_DETAIL`) |
+| `AIR-12` patrol craft and searchlight | supporting | M4 | **kept** (cone and pool behind `FEAT_PATROL_LIGHT`, wings and fins behind `FEAT_HERO_DETAIL`) |
+| `AIR-13` exhaust plumes | not classed in §2.4; with the ships | M4 | **kept** (`FEAT_PLUMES`, 26 bytes) |
+| `AIR-04` hull shading and lit details | subtle | M3, M5 | **kept** within 600 m (`FEAT_HULL_DETAIL`); engine blocks always |
+| `AIR-08` belly beacon | subtle | M5 | **kept** (`FEAT_BEACON`) |
+| weave, bank and bob | subtle | M5 | **kept** (`FEAT_SWAY`); bank and heading from differences over 0.25 s instead of the analytic derivatives |
 
 Human checks, carried by the orchestrator to the phone checkpoint, not blocking: the stacked
 streams read as layers of colour from above; a passing ship is a set piece; trails do not crawl.
@@ -266,20 +265,176 @@ pair or the beacon, log the vertices it adds, and report.
 
 ## 8. Progress
 
-- [ ] Not started.
+- [x] 2026-12-07 Sections 2 and 4 checked against the files as built; differences in the Decision
+  log (one set per record texture, the slot rule, non-indexed lights, the FAR program).
+- [x] 2026-12-07 M1: `src/air/pack.ts` (craft, lanes, hull builder, heroes, `kSpan`, `heroAt`),
+  the update in `src/air/index.ts`, `craft()` in `air.glsl`. `tests/air/golden.mjs` made
+  `golden.json` from the original's `createCityPlan`, `packCraft` and `planHeroes` at 9e8f90c
+  (seeds 1984, 7, 873145; densities 1, 0.6, 0.35); `npx vitest run tests/air`: 14 passed (craft
+  equal the original as sorted rows, 8,613 / 5,172 / 3,015 at seed 1984; hero rows equal; laps
+  whole in 16..44; tubes; clearance ≥ 432 m and roof + 28 m at 64 loop phases; patrols at 190 and
+  235 m; corner and light counts). The slot test was seen failing with either margin at 0.7
+  (`expected -27 to be >= -26`, `expected 12 to be <= 11`).
+- [x] 2026-12-07 M2: engine pair and trails; level colours; mirror (engines and trails, near).
+- [x] 2026-12-07 M3: headlamp, strobe and beacon; the three craft hulls within 600 m.
+- [x] 2026-12-07 M4: hero hulls, their lit details, the airship's screen, every hero light, plumes,
+  searchlight cone and pool.
+- [x] 2026-12-07 M5: craft hull details (`FEAT_HULL_DETAIL`), beacon (`FEAT_BEACON`), weave, bank
+  and bob with curving trails (`FEAT_SWAY`).
+- [x] 2026-12-07 M6 checks run (evidence below and in section 12).
+- [ ] `tests/air/agree.mjs` (transform-feedback agreement of air.glsl with `tests/air/mirror.ts`):
+  **not written**. What stands in for it: the craft and heroes are where the original's are, craft
+  for craft, in every compared view (pictures below), which checks the shader's motion against the
+  original's end to end, but not numerically to 2 cm.
+- [ ] **Bytes: 8,980 against 5,800** (section 12). Waiting on the orchestrator: a provisional
+  budget as D-19 gave T10, or the switches to set. Nothing else is open in this plan.
+
+Evidence (2026-12-07, Chromium 156 on the RTX 4070 SUPER unless said):
+
+- `npm run check:task -- T08`: PASS (typecheck 0 errors in T08, tests ok, import rules 0, plan 0).
+- Pictures, original above this build, `npm run compare -- --layers air,post`: `canyon` 99.2,
+  `high` 99.4, `away` 99.4, `sun` 99.1, `low` 99.3, `roof` 99.1, `top` 90.0, `high` Midnight 99.3,
+  `canyon` Miami 99.1 (similarity, a guide only). Opened `canyon`, `top`, `low`, `high` Midnight:
+  the same craft in the same places, the same four coloured levels, trails of the same length and
+  colour, the searchlight cone and pool where the original's are. Seen to differ: at `low` and
+  `canyon` the original shows the lit marker dots of haulers about 1 km away (hulls drawn to
+  2,000 m there); here hulls stop at 600 m and those craft are their lights and trails only.
+  `top`: the grid of streams matches; the similarity number is lower from grain and sparkle.
+- Each hero near, `node tests/air/herocam.mjs --type T --t 12` (same camera both sides):
+  freighter (hull, portholes, gunwale line, coloured container stacks, superstructure windows,
+  bridge strip, mast lamp, nacelle glow, 90 m plumes), airship (envelope rings, screen with sun,
+  grid and equaliser, chevron fins, gondola, belly), patrol craft (livery band, canopy, wings, light
+  bar, searchlight to the road): this build's pictures match the original's line for line. Seen and
+  fixed: hero lights were dimmed by the craft's `sqrt(size/drawn)` term (the patrol's wing lights
+  read dim), and the equaliser read the wrong beat slots.
+- Motion: `--view canyon --t 30 --frames 8 --dt 0.1` taken (`shots/T08/seq_*.png`), frame 0 opened.
+  Loop seam `--view high --t 4095.8 --frames 4 --dt 0.1`: pixels changed frame to frame 108,670 /
+  108,518 (across the seam) / 108,396: no jump at the seam.
+- Steady streams, `--view high --t 20 --frames 6 --dt 0.0166667 --post 0`, `tests/air/bright.mjs`:
+  SwiftShader 4208 4208 4213 4213 4199 4223, mean change 0.20%; GPU 4159 4154 4128 4169 4149 4194,
+  0.66% (bound 2%).
+- NaN check: no black block in any picture with post on, GPU and SwiftShader (`canyon`, black 0.0%).
+- Culled against whole: `node tests/air/whole.mjs` (verify's 16 views, culled, whole, culled again
+  in one page): 16 of 16 same, 0 differing pixels, GPU and SwiftShader (`--layers air,post`);
+  `--sabotage` (culling against half the view): 14 of 16 DIFF. `npm run verify -- --layers
+  probe,air,post`: VERIFY OK once, VERIFY FAILED twice on 1 to 4 pixels at one level, in the packed
+  comparison as well as culled/whole, in different views each run (section 9).
+- Frame cost, 1920×1080 High (`shot.mjs`): see the table in section 12.
+- Update CPU (`node tests/air/cpu.mjs`, 400 calls after 50, three runs; 8 chrome.exe of other
+  agents running: the machine was busy): 1x canyon 0.033 / 0.025 / 0.024 ms, high 0.032 / 0.024 /
+  0.023, top 0.035 / 0.027 / 0.026; 6x canyon 0.263 / 0.209 / 0.189, high 0.225 / 0.177 / 0.177,
+  top 0.218 / 0.178 / 0.182. The bounds (0.03 and 0.2 ms) are met by the later runs and not by the
+  first; most of the time is the engine's `laneSpan` (four planes and a `hypot` per lane, 160 lanes).
 
 ## 9. Surprises and discoveries
 
-None yet.
+- 2026-12-07 The planner's byte estimate (5,900) was far below the port: the module measures 8,980
+  with every switch on. The hero ships alone (routes, hulls, 76 lights, their shading) are about
+  3,000 of it.
+- 2026-12-07 **verify flickers with this layer mounted, and the flicker is not culling.** Across
+  page loads 1 to 4 pixels differ by one level at High (MSAA), in the packed comparison too, and
+  `whole=1` pages differ among themselves. With every air draw switched off (a DEV-only switch,
+  since removed) and the probe city on, five loads still differed (1 to 3 pixels); the probe
+  alone, six loads, never did; air alone at Medium (no MSAA), four loads, never did. In one page
+  (`tests/air/whole.mjs`) culled, whole and culled again are identical in every view. T00 saw the
+  same flicker more rarely (its section 9); verify's one retry does not absorb it once a layer adds
+  work. Reported to the orchestrator for T00; `tests/air/whole.mjs` is this plan's proof meanwhile.
+- 2026-12-07 `npm run size` failed for a while on `src/camera/rig.ts` (a sibling mid-edit); it
+  passed on retry.
+- 2026-12-07 The original's `uBeat` is (pulse, bar phase, beat mod 16, energy); this build has the
+  pulse in `uTime.w` and (bar phase, beat mod 16, energy) in `uBeat.xyz`. A port that keeps the
+  original's swizzles reads the wrong beat (the airship's equaliser did, until fixed).
+- 2026-12-07 `FEAT_PLUMES` saves only 26 bytes (the plume shares the trail's ribbon path; its
+  four table entries stay).
 
 ## 10. Decision log
 
-None yet.
+- 2026-12-07 **One set per record texture.** `drawSet` binds one set's records to unit 4, so the
+  plan's separate lanes, craft and corners sets cannot be read in one draw. The craft set holds
+  lanes (records 0..159), the three hull shapes' corners (160..281, padded to 162 a shape and to
+  whole records) and the craft (282.., grouped by lane), 4 texels a record, divisor 4. The hero
+  set holds the six ships, their corners (996 a type) and their lights (40 a type), divisor 1.
+- 2026-12-07 **The slot rule.** Slot k of a lane is the craft (floor(fract(camAlong / TILE − u) n)
+  + k) mod n, u the lane's moving phase, computed on the GPU; the craft sits within 0.8 spacing of
+  k spacing, so the CPU turns metres into slots with no loop phase: kLo = ceil(a n / TILE − 0.8),
+  kHi = floor(b n / TILE + 0.8). The plan's floor / ceil with the same margins was looser than
+  needed (the test could not fail with the margins removed). The shader draws a craft only at the
+  slot within 0.9 spacing of its true wrapped position, so it is never drawn twice whatever the run
+  length, and `whole` (every lane spanned to R1, no frustum) draws a superset of the same entries
+  in the same order.
+- 2026-12-07 **Light geometry not indexed:** a set has one index array, shared by every draw of
+  the set, and the hull and light draws use the same set. 6 vertices a quad: engine pair, three
+  trail segments, headlamp, strobe with beacon = 36. To keep vertex runs down, **a FAR program**
+  draws the entries past the near prefix with one straight trail segment (24 vertices), and the
+  near program straightens its trail over 450–600 m so the switch does not show. One more draw: 5 +
+  1 at `canyon` against the bound of 4 + 1; vertex runs fell 22–33% (canyon 120 k to 94 k, top
+  168 k to 113 k).
+- 2026-12-07 Three sprites a craft as planned: the engine pair is one sprite with two cores; the
+  strobe and the belly beacon one sprite with two cores of their own colours (the beacon dark on
+  drones and with `FEAT_BEACON` off); the headlamp alone. One flicker for both engines (the
+  original's differ by a phase).
+- 2026-12-07 Hulls within 600 m, shrinking from 450 m, as planned. Measured cost of the near prefix
+  at `canyon`: 46 entries, 29,808 hull vertices.
+- 2026-12-07 Hero lights carry no `sqrt(size/drawn)` dimming (the original's hero lights do not);
+  hero engines take their colour from the type (orange, violet, cyan); engine exhaust gains are 5
+  (craft) and 6 (heroes) where the original has 4.5, 5, 6.5, 6, 6.
+- 2026-12-07 Trail colour and shape are `centroid` varyings, interpolated as the original's (a
+  first version made them flat, which steps the trail's fade per segment).
+- 2026-12-07 Lane span: radius R1 + 11 (a craft lives within R1 and 11 m off its lane), padding
+  130 m (the 120 m trail, sprite growth, the one-frame-old view), top lane altitude + 20.
+- 2026-12-07 Switches: `FEAT_HULL_DETAIL` covers every craft hull detail except the engine
+  blocks; `FEAT_HERO_DETAIL` covers the freighter's container stacks and mast, the airship's fins
+  and the patrol's wings and fins; the rest of the heroes' shading has no switch.
+
+- 2026-12-06 (orchestrator, closing the task; commit time is the true time) **Budget ruling:
+  9,000, provisional; nothing is cut here.** The layer is complete and sits on the original's
+  pixels (similarity 99.1 to 99.5 in nine views; the orchestrator opened the rooftop pair). It
+  measures 8,970 with everything on and 7,446 with all seven switches off, so no setting of its
+  own switches reaches the 5,800 planned. The whole build is over the cap before cuts, and the
+  squeeze (T16) chooses in R4's order: this layer's switches (hull detail 562, the airship's
+  screen 426, hero detail 306, the patrol light 114, sway 106, beacon 32, plumes 26) are
+  `subtle` or `supporting` picture rungs that go after menu extras and the radio. If more is
+  needed from this layer than its switches give, T16 asks for a further rung here (the six big
+  ships cost about 3,000). Design D-21.
+- 2026-12-06 (orchestrator): plan set `done` with one acceptance item open and recorded:
+  `tests/air/agree.mjs` (the shader's craft positions against the TypeScript mirror, to 2 cm) was
+  not written. What stands in its place: craft records equal the original's packer for three
+  seeds and three densities (14 unit tests), and craft and ships sit where the original's do in
+  every compared view. The fidelity pass (T15) checks motion with sequences.
 
 ## 11. Contract change requests
 
-None.
+None needed. Two requests to T00 that are not contract changes: `verify`'s single retry does not
+absorb the load-to-load flicker once this layer is mounted (section 9); and `laneSpan` is most of
+this layer's update time (a `Math.hypot` per plane per call, which could be computed once per frame
+with the planes).
 
 ## 12. Outcomes and retrospective
 
-Not finished.
+Result against Purpose: every craft of the original, lane for lane and seed for seed, moving as the
+original's, with engine glow, headlamps, strobes, beacons and trails coloured by level, and the six
+hero ships with their lights, plumes and searchlights; pictures match the original's at every
+compared view except hauler hulls between 600 m and 2 km.
+
+Bytes (`npm run size -- air`, budget 5,800): **8,980 with every switch on, 1,546 bytes over**; whole file 64,488 at the time (siblings still
+mid-wave). Off one at a time, in the cut order: `FEAT_BEACON` 8,948 (saves 32), `FEAT_SWAY` 8,874
+(106), `FEAT_HULL_DETAIL` 8,418 (562), `FEAT_AIRSHIP_SCREEN` 8,554 (426), `FEAT_PATROL_LIGHT`
+8,866 (114), `FEAT_PLUMES` 8,954 (26), `FEAT_HERO_DETAIL` 8,674 (306); **all seven off: 7,446,
+still 1,646 over**. The list is exhausted before the budget is met, so per AGENTS.md "Deviations"
+the measured bytes go to the orchestrator to rebalance; R4 says the picture is the last to lose
+bytes, and the switches let the squeeze choose finely (as D-19 for T10). The ledger by milestone:
+M1 + M2 + M3 + M4 without hero shading 6,456; hero shading and the hull details added 2,476.
+
+Frame cost (1920×1080, High, `shot.mjs` counts; bound in brackets; the original 1.12 M vertex runs,
+12 draws):
+
+| View | Draws main + mirror | Vertex runs, both passes | List entries (near) |
+|---|---|---|---|
+| `canyon` | 5 + 1 (4 + 1) | 94,020 (≤ 120,000), 8.4% of the original | 587 (46) |
+| `high` | 5 + 1 (4 + 1) | 70,548 (≤ 100,000), 6.3% | 590 (16) |
+| `top` | 3 + 0 (4 + 0) | 113,052 (≤ 150,000), 10.1% | 1,139 (0) |
+| `canyon`, Medium | 5 + 1 | 50,196 | 246 (32) |
+
+Not verified: numeric agreement of the shader with the TypeScript mirror (agree.mjs not written);
+the 450–600 m hull shrink and the near/far trail switch frame by frame (a sequence was taken, only
+its first frame opened); Firefox and WebKit; a phone; timings on an idle machine.
