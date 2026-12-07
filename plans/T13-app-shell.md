@@ -1,12 +1,12 @@
 ---
 id: T13-app-shell
 title: The page
-status: done
+status: in-progress
 depends_on: [T03, T04, T05, T06, T07, T08, T09, T10, T11, T12]
 owns: [src/main.ts, src/app/**, tests/app/**, plans/T13-app-shell.md]
 reads: [architecture.md, AGENTS.md, src/**, docs/original/behaviour.md]
 budget: 2900
-updated: 2026-12-06
+updated: 2026-12-07
 ---
 
 # T13: the page
