@@ -139,6 +139,7 @@ from the reviewing tool's own output, not from the command that was typed.
 
 | Round | When | What was reviewed | Reviewer | Model as reported | Findings | Confirmed | Fixed in |
 |---|---|---|---|---|---|---|---|
+| 1 | 2026-12-06 22:26 | The engine, helper, contracts, plan, post, every layer, audio, camera and the pack and shader-minify tools at `a344a90` (not the app shell or governor, still stubs) | Codex (`codex exec` 0.171.0, read-only) | `gpt-6.2-astra` | 16 | being confirmed: 3, 5 and 15 confirmed by the orchestrator reading the code; 16 dismissed (browsers deliver no animation frames to a hidden page) | pending |
 
 ## Decisions made for the operator
 
