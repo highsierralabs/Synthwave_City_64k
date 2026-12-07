@@ -26,7 +26,7 @@ orchestrator edits and commits them, with `RUN: ` subjects.
 | [T09-beams](T09-beams.md) | Searchlights, pillars, laser fans, flares | T00, T02, T03 | 3,000 |
 | [T10-holograms](T10-holograms.md) | Billboards and their art, wire holograms, ticker rings | T00, T02, T03 | 8,200 |
 | [T11-audio](T11-audio.md) | The five stations, the voices, the mix, the beat | T00 | 6,500 |
-| [T12-camera](T12-camera.md) | Tour, free look, free flight, collision, input | T00, T02 | 7,600 |
+| [T12-camera](T12-camera.md) | Tour, free look, free flight, collision, input | T00, T02 | 8,100 |
 | [T13-app-shell](T13-app-shell.md) | The page: boot, title, menu, HUD, settings, messages | T03 to T12 | 2,900 |
 | [T14-performance](T14-performance.md) | The governor, the lab page, the measurements against the original, the phone checkpoint | T13 | 500 |
 | [T15-fidelity-pass](T15-fidelity-pass.md) | Every reference view compared and retuned; the fidelity findings | T13 | 0 |

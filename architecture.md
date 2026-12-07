@@ -433,7 +433,7 @@ packed bytes as `npm run size` measures them (the build repeated with that modul
 | T07 street | 6,800 | 16,241 | | T14 governor | 500 | n/a |
 
 On 2026-12-06 T10 was raised to 7,000 and then 8,200 (D-19, D-23), T12 to 7,600 (D-20), T08 to
-9,000 (D-21) and T07 to 7,400 (D-22); the table shows the
+9,000 (D-21), T07 to 7,400 (D-22), and T12 again to 8,100 (D-24); the table shows the
 starting values. With those the budgets no longer sum under the cap: the measured file and the
 cut ladder below decide, not the table.
 | | | | | **Sum** | **64,000** | reserve about 600 on paper; see D-16 |
@@ -690,6 +690,7 @@ nothing else runs while one of them is editing.
 | D-21 | 2026-12-06: the air traffic's budget is 9,000, provisionally; nothing cut by the task | Built whole it measures 8,970 and matches the original view for view; its own seven switches reach only 7,446. The squeeze decides in R4's order; the six big ships (about 3,000) are the further rung if one is needed |
 | D-22 | 2026-12-06: the street life's budget is 7,400, provisionally; nothing cut by the task | Measured 7,374 whole. The motorcycles and the people in alleys and on plazas, which the operator asked for in the original, stay; its five subtle switches (448 together) are rungs for the squeeze |
 | D-23 | 2026-12-06: the wire holograms over the plazas are built (holograms' budget 8,200, provisional); the holograms' four subtle treatments (glitch, fringing, rolling bar, bob and sway) are not built | A supporting feature named in §1.1 outranks subtle ones; the build is over the cap before cuts, so subtle features that would be the first picture rungs to go are not worth building. They are entered in the fidelity ledger as cut |
+| D-24 | 2026-12-06: the camera closes at 8,056 bytes (budget 8,100, provisional) | Tested whole (36 unit tests, 20 real-event input checks). With the gamepad, photo mode and viewpoints off it is 7,318; those are the first rungs of the squeeze |
 | D-12 | Review rounds are done by Codex (`gpt-6.2-astra`); browser testing by a Claude agent that wrote none of the code | The operator's standing direction for these builds; Codex cannot drive a browser on this machine |
 
 ## 10. Open risks
