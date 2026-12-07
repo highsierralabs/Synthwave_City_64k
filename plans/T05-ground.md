@@ -1,12 +1,12 @@
 ---
 id: T05-ground
 title: Streets, plazas and the wet reflection
-status: ready
+status: done
 depends_on: [T00, T02, T03]
 owns: [src/ground/**, tests/ground/**, plans/T05-ground.md]
 reads: [architecture.md, AGENTS.md, src/contracts.ts, src/common.glsl, src/gl.ts, src/engine.ts, src/plan/index.ts, docs/original/picture.md]
 budget: 5000
-updated: 2026-12-07
+updated: 2026-12-06
 ---
 
 # T05: streets, plazas and the wet reflection
@@ -59,6 +59,30 @@ Three choices this plan makes, with reasons:
    scales, thresholds and amplitudes are the original's.
 3. **Lamps from the visible list.** One record per Medium lamp position, 12,800 in all.
 
+**Amended 2026-12-06 against the files as built (the files win; Decision log):**
+
+- `src/common.glsl` names have no `sc_` prefix: `hashu`, `unit`, `bits`, `hash21` (2 `hashu`),
+  `hash33` (5), `place`, `wrap`, `farFade`, `fog`, `fogAmount`, `fogColor`, `pal`, `cube()`,
+  `quad()`, `rec(n)`, `project`, `sprite`, `minSize`, `isAvenue`, `gridLine`, `corridorHalf`,
+  `roadHalf`, `cellData(ivec2)`, `line`, `pulse`, `detail`. Its `noise()` is four `hash21`, i.e. 8
+  `hashu`, so the ground keeps its own 4-hash wrapped noise (choice 2 above).
+- Projection (engine.ts `passCamera`): clip z = d - 2, w = d (near 1, no far), so NDC depth is
+  1 - 2/d. `z = 0.9999 w` is the depth of d = 20,000 m: behind everything modelled (FAR 14,000)
+  and in front of the sky (1.0). T00's probe floor uses 0.99999 (window 0.999995); the ground's
+  window depth 0.99995 is in front of it, so with LEQUAL the ground shows whichever is drawn first.
+- Beat slots (contracts.ts): pulse `(1 - fract(beat))^3` is `uTime.w` (the original's `uBeat.x`),
+  beats mod 64 `uTime.z` (so the plaza wave's `fract(beat)` is `fract(uTime.z)`), bar phase
+  `uBeat.x`. Glow is `uLevel.z`, wetness `uLook.x` (1, unused: Decision log), motion `uLook.z`,
+  tier `uRes.z`, density `uRes.w`, R0/R1 `uFade.xy`, metres per pixel at 1 m `uFade.z`.
+- The mirror image is unit 1 (`T1`); the engine already allocates it with mips
+  (`target(..., mips 1)`, LINEAR_MIPMAP_LINEAR) and calls `mipmaps(mirror)` after the mirror pass,
+  so the "needs from T00" item is met. On Low unit 1 is null and the FAKE program never samples it.
+- Variant defines must be the build's reserved names (`FAR`, `MIRROR`), which the GLSL minifier
+  leaves alone: the disc's Low (FAKE) program is `#define FAR`; `lamp.glsl` is the posts by
+  default and the glows with `#define FAR`.
+- `cube()` reads `gl_VertexID` itself, so three boxes per instance cannot share it: the posts use
+  a local `box(v)` with the same formula.
+
 ## 3. Scope
 
 Owned: `src/ground/**`.
@@ -99,6 +123,15 @@ Consumed (T00's and T02's; cited, not copied):
   widths), `FEAT_GND_STOP`, `FEAT_GND_FLOOR`, `FEAT_GND_SLABS`, `FEAT_GND_ZEBRA`, `FEAT_GND_POOLS`,
   `FEAT_GND_POSTS`.
 
+As built (2026-12-06): `addLayer(order, draw, mirror)` with `O_GROUND` (40, after `O_BUILD`,
+`O_STREET`, `O_AIR`, before `O_SKY`) for the posts and then the disc (equal orders draw in
+registration order, so the posts are drawn first and hide the disc under them), `O_SPRITES` with
+mirror 1 for the glows. `addSet(records, 1, cellOf, 760, reach 8, top 12)`; `drawSet(set, verts,
+first, count)`; `setNear`, `setCount`; `tier` from engine.ts. The disc is `drawInst(null, 4320, 1)`
+(720 quads from `gl_VertexID`; the 48 centre quads are degenerate on one side, 1,392 real
+triangles as the original). The glows draw 6 vertices a record (one lamp) on Low and Medium and
+12 on High (two lamps at -20 and +20 m along the road); the posts 108 (three boxes) and 216.
+
 Provided: `init()`: compiles four programs (disc REFL, disc FAKE, posts, glows), builds the lamp
 records from the grid constants (no plan data needed), registers the set and three layers.
 
@@ -107,9 +140,11 @@ before the sky; **mipmaps on the mirror target, generated after the mirror pass,
 filtering** (the asphalt reads it at about mip 4; without mips five taps show five ghost images);
 ambient and the four fog numbers in `F`; `sc_hashu` callable by name; the six switches.
 
-Lamp record (one texel): tile x and z of the Medium lamp's pole base, an orientation code 0 to 3
-(road along x or z, which side), and the road's grid-line index (its parity gives the colour,
-orange on even lines and cyan on odd; `index mod 4 == 0` marks an avenue: head 9 m, else 7 m).
+Lamp record (one texel; amended 2026-12-06): tile x and z of the Medium lamp's pole base, and the
+unit direction from the pole towards the road centre (x, z). The road's grid-line index is derived
+in the shader from the pole's coordinate across the road, `floor(fixed / CELL + 0.5)` (its parity
+gives the colour, orange on even lines and cyan on odd; `index mod 4 == 0` marks an avenue: head
+9 m, else 7 m; 40 is a multiple of 4, so the unwrapped index gives the same answers).
 Layout as `layout.ts:143-168`: pairs facing across every road, pole `roadHalf + 0.9` from the
 centre line, head 1.7 m inside the curb, Medium spacing 80 m from half a spacing past each
 crossing. High spacing is 40 m, at -20 m and +20 m from each Medium position: every instance draws
@@ -185,29 +220,29 @@ shows a ring sweeping out on the beat. A tile-edge shot (camera x 6,395 to 6,405
 
 | Id | Feature | Class | End state |
 |---|---|---|---|
-| GND-01 | asphalt | supporting | |
-| GND-02 | puddles | supporting | |
-| GND-03 | wet reflection | signature | |
-| GND-04 | fake reflection (Low) | supporting | |
-| GND-05 | neon curb | signature | |
-| GND-06 | lane markings | supporting | |
-| GND-07 | street centre line | supporting | |
-| GND-08 | avenue median tube | supporting | |
-| GND-09 | zebra crossings (`FEAT_GND_ZEBRA`) | subtle | |
-| GND-10 | stop bars (`FEAT_GND_STOP`) | subtle | |
-| GND-11 | sidewalk slabs (`FEAT_GND_SLABS`) | subtle | |
-| GND-12 | block floor grid (`FEAT_GND_FLOOR`) | subtle | |
-| GND-13 | compose and block tint | mechanism | |
-| GND-14 | plazas and the beat wave | supporting | |
-| GND-15 | lamp pools (`FEAT_GND_POOLS`) | subtle | |
-| GND-16 | far-field sparkle | subtle | |
-| GND-17 | lamp posts (`FEAT_GND_POSTS`) | subtle | |
-| GND-18 | lamp glows | supporting | |
+| GND-01 | asphalt | supporting | simplified: the original's colour and formula; value noise of 4 hashes (patches land elsewhere, A5); the 2 m octave and the 0.2 m grain on High only (puddle share at Medium -2.8% street, -14.8% looking down) |
+| GND-02 | puddles | supporting | kept (formula and thresholds; shapes differ with the hash) |
+| GND-03 | wet reflection | signature | kept on High (5 taps, both ripple fields); simplified on Medium: 3 taps of the same variance half a mip higher, one ripple field. Seen beside the original in street, plaza, low-miami: sun, lamps and towers streaked down the road, near-mirror puddles and plazas |
+| GND-04 | fake reflection (Low) | supporting | kept on Low only (not computed under the real one); streaks from 1D noise over the bearing |
+| GND-05 | neon curb | signature | kept (formula, spill) |
+| GND-06 | lane markings | supporting | kept (carriageway only) |
+| GND-07 | street centre line | supporting | kept |
+| GND-08 | avenue median tube | supporting | kept (flow, +35% on the pulse) |
+| GND-09 | zebra crossings (`FEAT_GND_ZEBRA`) | subtle | kept, behind the switch |
+| GND-10 | stop bars (`FEAT_GND_STOP`) | subtle | kept, behind the switch |
+| GND-11 | sidewalk slabs (`FEAT_GND_SLABS`) | subtle | kept, behind the switch; tone from 1 hash; grain only on High |
+| GND-12 | block floor grid (`FEAT_GND_FLOOR`) | subtle | kept, behind the switch |
+| GND-13 | compose and block tint | mechanism | kept (the no-op `uWet` terms dropped) |
+| GND-14 | plazas and the beat wave | supporting | kept (sequence: a ring sweeps out each beat) |
+| GND-15 | lamp pools (`FEAT_GND_POOLS`) | subtle | kept, behind the switch |
+| GND-16 | far-field sparkle | subtle | kept, beyond R0 only, 1 hash per octave |
+| GND-17 | lamp posts (`FEAT_GND_POSTS`) | subtle | simplified: three boxes (straight tapered pole, arm, head), near list only, in both passes |
+| GND-18 | lamp glows | supporting | kept (the original's sprite), drawn from the visible list |
 
 Bytes: `npm run size -- ground` at most 5,000, with each switch's saving recorded.
 
-Frame cost. Draws a frame: disc 1, posts 1, glows 2 (main and mirror) at Medium and High; 3 at Low;
-against the original's 5. Instances: glows only for listed lamps within `R1` and in view (the
+Frame cost. Draws a frame: disc 1, posts 2, glows 2 (main and mirror) at Medium and High (amended
+2026-12-06: posts in the mirror, Decision log); 3 at Low; against the original's 5. Instances: glows only for listed lamps within `R1` and in view (the
 original: 12,800 or 25,600 in both passes), posts only within 760 m (the original: 2,048 or 4,096
 in both passes). Per ground pixel, the commitment, counted from the code at the end:
 
@@ -218,6 +253,11 @@ in both passes). Per ground pixel, the commitment, counted from the code at the 
 | `texelFetch` (cell data) | 4 | 4 | 4 | 4 |
 | Mirror taps | 5 | 5 | 3 | 0 |
 | `atan`, `pow(x, 900)` | 1, 1 | 0, 0 | 0, 0 | 1, 1 |
+| **As built, counted from `ground.glsl`** | | | | |
+| Hashes within `R0`, at most | about 76 | 25 (4 + 4 + 4 + 4 damp and grain, 1 slab, 4 + 4 ripples) | 13 (4 + 4, 1, 4) | 13 (4 + 4, 1, 2 + 2 streaks) |
+| Hashes beyond `R0`, at most | about 76 | 27 in principle (+2 sparkle), 19 in fact: beyond 2,500 m the footprint is at least 2,500 x 2 tan 31 deg / height, over 0.56 m below a 5,300 px tall buffer, where `detail` makes the 0.2 m grain and the 0.8 m ripple 0 and skips their hashes | 15 | 15 |
+| `texelFetch`, mirror taps, `fwidth` | 4, 5, 3 | 4, 5, 3 | 4, 3, 3 | 4, 0, 3 |
+| `pow` | about 13 | 13 `gline` (12 markings where the carriageway is, 1 curb) | 13 | 13 + glint |
 
 What goes at Medium, in the order the inventory calls it least visible: the fake computed under
 the real reflection (no visible change, 16 hashes, the `atan` and the glint); the second ripple
@@ -237,11 +277,61 @@ outside `src/ground/` and this plan is written.
 
 ## 8. Progress
 
-- [ ] Not started.
+- [x] 2026-12-06 Plan checked against the files as built; sections 2 and 4 amended (Decision log).
+- [x] 2026-12-06 M1: `src/ground/ground.glsl` (disc, REFL and FAR=FAKE), `lamp.glsl` (posts,
+  FAR=glows), `lamps.ts` (records), `index.ts` (set, programs, three layers). First shot
+  `--layers probe,ground,post --view street`: the sun and the probe's towers mirrored in the road,
+  curbs, median tube, dashes, posts and glows; no console error or shader log. Compare `street`
+  (ground, post): the same picture as the original at the same camera (alignment by
+  `.tmp/T05/align.mjs`: dx 0, dy 0 at street, side, plaza, low, high, far).
+- [x] 2026-12-06 Constant depth on SwiftShader (`--mode software`, probe, street and low): the same
+  picture as the GPU; difference GPU against software mean 0.28 / 0.27 levels, 192 / 205 pixels of
+  1,440,000 over 32 levels, all on window and box edges (rasteriser antialiasing), none along a
+  box's base where it meets the road (`shots/T05/diff_street.png`, `diff_low.png`).
+- [x] 2026-12-06 M2 and M3 (surfaces, markings, plazas, lamps) built with M1 and compared:
+  street, side, plaza, low, high, far, top, edge, roof at High; street, high at Medium; street at
+  Low; low-miami and high-midnight with the sky. Puddle share without the 2 m octave (Medium
+  against High, scratch mask shots): -2.8% at street, -14.8% looking down from 12 m, under the
+  plan's 20%, so the mid weight stays 0.7.
+- [x] 2026-12-06 Posts drawn in the mirror too (Decision log): compare `street --q medium`.
+- [x] 2026-12-06 M4: FAKE on Low compared (`street --q low`); far-field sparkle seen in `high` and
+  `far`; hashes counted from the code (section 6 table); switch sizes in section 12.
+- [x] 2026-12-06 Sequences: forward along the avenue from 28 m (8 frames, 1.3 m a step) and from
+  120 m at pitch -0.9 (8 frames, 0.7 m a step), crops stacked by `.tmp/T05/montage.mjs`
+  (`shots/T05/fwd_m.png`, `above_m.png`): dashes, curbs, median, zebras and lamp rows move with the
+  camera and do not crawl. Plaza, 8 frames 0.07 s apart (`wave_m.png`): a ring sweeps from the hub
+  to the outer rings over one beat, the hub flashes at its start. Tile edge (camera at x 6,400 and
+  6,395): no seam.
+- [x] 2026-12-06 `tests/ground/lamps.test.ts` (layout against the original's rule, invariants),
+  shown failing with the setback sabotaged (0.9 to 1.9 m: 2 failed) and passing; `npm run
+  check:task -- T05` PASS.
+- [x] 2026-12-06 `FEAT_GND_POSTS` made to cut the posts' GLSL and program too (it saved nothing
+  before); every switch off compiles and draws (`shots/T05/all_off.png`, no shader log). `npm run
+  verify -- --layers probe,ground,post`: VERIFY OK. Final `check:task -- T05` PASS. Outcomes
+  written; status done.
 
 ## 9. Surprises and discoveries
 
-None yet.
+- 2026-12-06: the reference view `top` sits 12 px lower in the original than here (best offset of
+  the pair dy -12, dx 0; every other view 0, 0). The original's harness fly camera clamps pitch to
+  +-1.55 every frame (`dev/flyCamera.ts:31` at the original), so its straight-down
+  `-pi/2 + 0.001` is drawn at -1.55: 0.02 rad at 2,400 m is 48 m, 12 px at 4 m a pixel. Not a
+  ground defect; for T01 and T15 when they judge the `top` pair.
+- 2026-12-06: the original's ground ends at its camera's far plane (14 km, a straight line across
+  the screen); this build's has no far plane, so the disc runs to its 24.5 km rim, a slight curve
+  just below the horizon (seen in `high` and `far` without the sky). With the sky drawn the band
+  between is fog on both sides (the ground at the fog cap 0.96, the sky's haze below the horizon)
+  and no edge shows (`shots/T05/sky_high.png`, compare `high` with sky).
+- 2026-12-06: at Medium the original's streaks under the near lamps are brighter than this build's
+  were with only the glows mirrored: its posts are in the mirror, and their L3 heads (7 x the lamp
+  colour) make most of the streak (compare `street --q medium`, `shots/T05/cmp-q1` against
+  `cmp-q1b`).
+- 2026-12-06: mirror format on the real ground (T03's open check): `--layers post,sky,probe,ground
+  --view street`, `--param fmt=aaa` (RGBA16F mirror) against `fmt=aba` (R11F_G11F_B10F): mean
+  0.23 levels, max 3, no pixel over 8 at Medium; mean 0.20, max 4 at High.
+- 2026-12-06: the whole-app build failed for a while on a sibling's half-written file
+  (`src/camera/rig.ts` importing names `src/camera/tour.ts` did not yet export); `size --off` was
+  retried later as AGENTS.md says.
 
 ## 10. Decision log
 
@@ -251,6 +341,30 @@ None yet.
   lamp spacing by uniform branches. Low has its own FAKE program.
 - 2026-12-06 (planner): posts and the disc are not drawn in the mirror; glows are (they make the
   reflected rows of lights); the original reflected posts too, which the blur hides.
+- 2026-12-06 (executor): plan amended to the files as built (section 2, "Amended"; section 4,
+  "As built" and the lamp record): common.glsl names without `sc_`; beat, glow, tier and fade
+  slots as contracts.ts has them; the mirror's mips are already the engine's; variant defines are
+  `FAR` (the only names the minifier keeps besides `MIRROR`); a local `box(v)` for the posts; the
+  lamp record carries the direction to the road and the line index is derived from position.
+- 2026-12-06 (executor): `uWet` (`uLook.x`) is not read: it is 1 in both builds and nothing
+  changes it (picture.md 2.1); the original's `mix(1.5, 1, uWet)` and `* uWet` are no-ops.
+- 2026-12-06 (executor): **the posts are drawn in the mirror pass too**, reversing the planner's
+  entry above: without them the streaks under the near lamps were visibly dimmer than the
+  original's at Medium (Surprises). Cost: one draw and the near records' boxes again at half size
+  (264 near records x 108 vertices at Medium in `street`).
+- 2026-12-06 (executor): the mirror is read at `gl_FragCoord.xy / uRes.xy` (exact for a ground
+  point, since the mirror image is aligned with the main view); only the streak direction `rup`
+  goes through `uMirrorVP`.
+- 2026-12-06 (executor): every noise, the slab tone, the plaza and the far sparkle run only where
+  their mask or detail factor is above 0 (branches after the three `fwidth`); markings only where
+  the carriageway mask is above 0.
+- 2026-12-06 (executor): the posts are three boxes (a pole tapered from 0.17 to 0.08 m, an arm,
+  the 1.24 x 0.18 x 0.40 m head), not the original's bent four-sided tube; the pole and the arm
+  are held at 1.1 px at least. Lamps at the High spacing are drawn as two per record at -20 and
+  +20 m, so one set and one list serve every tier.
+- 2026-12-06 (executor): the far-field sparkle takes one `hashu` per lattice cell (jitter from
+  the low two bytes, lit and colour from the top 16 bits) instead of `hash33` (5); the Low streaks
+  use a 1D noise over the bearing (2 hashes) instead of a 2D one at a fixed row (4 or 8).
 
 ## 11. Contract change requests
 
@@ -258,4 +372,43 @@ None.
 
 ## 12. Outcomes and retrospective
 
-Not finished.
+**Result against Purpose.** The ground draws the original's picture: wet asphalt with puddles that
+mirror the towers, the sun and the lamps (High, Medium) or the fake wet look (Low), neon curbs round
+every block to the horizon, lane markings, the avenue tubes pulsing on the beat, zebras, stop bars,
+slabs, block floors, plazas with the beat wave, lamp rows with glows and pools, and the sparkle on
+the plain beyond R0. Looked at beside the original (`npm run compare`, layers `ground,post` and
+`sky,ground,post`): street, side, plaza, low, high, far, top, edge, roof at High; street and high at
+Medium; street at Low; low-miami, high-midnight. Differences seen: puddle and streak shapes (other
+hashes, A5); posts straight instead of bent; at Medium a smoother asphalt (no 2 m octave or grain);
+the disc's rim at 24.5 km instead of the original's 14 km far plane (hidden by the sky's haze).
+
+**Bytes** (`npm run size -- ground`, marginal packed; it moves with the siblings' code because
+deflate shares context: 3,872, 3,718, 3,758 and 3,782 in four runs on 2026-12-06): **3,782 of
+5,000**. Switch savings, each alone: `FEAT_GND_STOP` 48 (3,758 to 3,710), `FEAT_GND_FLOOR` 32,
+`FEAT_GND_SLABS` 104, `FEAT_GND_ZEBRA` 32, `FEAT_GND_POOLS` 150, `FEAT_GND_POSTS` 402 (3,782 to
+3,380, after its GLSL and `prog` were put behind the switch); all six off 2,986 (saves 796). No
+cut was needed.
+
+**Frame cost** (`shot.mjs` counts; ground only unless said). High `street`: main 3 draws, 95,520
+vertices, 31,840 triangles (disc 1,440 incl. 48 degenerate, posts 264 near records x 2 lamps x 36
+triangles, glows 2,848 listed records x 2 lamps x 2); mirror 2 draws, 30,400 triangles. Medium
+`street` (probe present): main 14,544 triangles, mirror 13,104 (posts and glows). Low `street`:
+13,104 triangles, 3 draws. The original: 200,048 triangles a pass at High, 100,720 at Medium and
+Low, both passes on the mirrored tiers, 5 draws: this build submits about 16% (High), 14% (Medium)
+and 13% (Low) of it. Lamp glows listed: 2,848 of 12,800 records at High `street` (the original
+draws 25,600 lamps per pass); posts only for the near part of the list (264 records). Per ground
+pixel: the "as built" rows of the section 6 table (High 25 hashes at most within R0, Medium 13, Low
+13; 4 `texelFetch`; 5 / 3 / 0 mirror taps; `atan` and the 900 power on Low only).
+
+**Checks run.** Every shot printed the NVIDIA renderer (SwiftShader with `--mode software`) and no
+console error or shader log. `npm run verify -- --layers probe,ground,post`: packed against
+unminified and culled against whole, 16 of 16 views "same", 0 differing pixels each, VERIFY OK.
+`npm run check:task -- T05`: PASS. Unit test shown failing and passing (Progress).
+
+**Not verified.** The whole-app `npm run verify` (all layers) timed out waiting for the page
+(`page.waitForFunction: Timeout 60000ms`) while siblings were mid-work; with the ground alone it
+passes. `npm run smoke` (the packed file in Chromium, Firefox and WebKit) was not run: the
+session's permission check refused the command. Firefox and WebKit were therefore not tried with
+this layer. No timing taken (siblings share the GPU). The ground under buildings, street life and
+the other layers' real geometry was not seen (only T00's probe boxes). A phone's `mediump` and the
+human check H-T04-1 (the wet look on the operator's phone) remain.
