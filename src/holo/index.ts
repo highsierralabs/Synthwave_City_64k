@@ -3,11 +3,22 @@
 //
 // DEV review aid: ?holoAtlas=1 lays the advert atlas over the page with the inks re-coloured
 // (A magenta, B cyan, white-hot white), as the original's previewAtlas did.
-import { canvasTex, bindTex } from '../gl';
-import { touch } from '../engine';
-import { S, S_SEED, TEX_ATLAS } from '../contracts';
+import { ADD, bindTex, canvasTex, gl, prog, state } from '../gl';
+import { addLayer, addSet, cellTop, drawSet, setCount, setNear, touch } from '../engine';
+import { O_HOLO, S, S_SEED, TEX_ATLAS } from '../contracts';
+import { siteCount, sites } from '../plan/index';
 import { layerSeed, rngSeed } from '../rand';
 import { drawAtlas } from './atlas';
+import { cells, FEAT_HOLO_TICKERS, pack, reach, recs, top } from './pack';
+import panelSrc from './panel.glsl';
+import tickerSrc from './ticker.glsl';
+
+let panels = 0;
+let tickers = 0;
+let tickerProg: WebGLProgram;
+let atlas: WebGLTexture;
+let near: WebGLProgram;
+let far: WebGLProgram;
 
 /** Compiles the programs, registers sets, layers and updates with the engine. Called once by the app
  *  after boot(), before run(). */
@@ -34,5 +45,35 @@ export function init(): void {
       document.body.append(v);
     }
   }
-  bindTex(TEX_ATLAS, canvasTex(canvas));
+  atlas = canvasTex(canvas);
+
+  // ---- the records (pack.ts): 0 panels, 1 tickers
+  pack(sites, siteCount, cellTop);
+  const set = (j: number, nearRadius: number): number => addSet(new Float32Array(recs[j]!), j ? 3 : 4, new Uint16Array(cells[j]!), nearRadius, reach[j], top[j]);
+  panels = set(0, 300);
+  near = prog(panelSrc);
+  far = prog(panelSrc, '#define FAR\n');
+  if (FEAT_HOLO_TICKERS) {
+    tickers = set(1, 0);
+    tickerProg = prog(tickerSrc);
+  }
+  addLayer(O_HOLO, draw, 1);
+}
+
+function draw(pass: number): void {
+  state(ADD);
+  // Bound at every draw: gl.ts creates and resizes textures on whatever unit is active, so a
+  // binding made once in init does not survive (section 9).
+  bindTex(TEX_ATLAS, atlas);
+  const n = setNear(panels);
+  gl.useProgram(far);
+  // The mirror pass shows the near panels only, through the FAR program.
+  if (pass) return drawSet(panels, 12, 0, n);
+  drawSet(panels, 12, n, setCount(panels) - n);
+  gl.useProgram(near);
+  drawSet(panels, 18, 0, n);
+  if (FEAT_HOLO_TICKERS) {
+    gl.useProgram(tickerProg);
+    drawSet(tickers, 24, 0, setCount(tickers));
+  }
 }

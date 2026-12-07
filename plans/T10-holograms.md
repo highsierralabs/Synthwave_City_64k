@@ -5,8 +5,8 @@ status: in-progress
 depends_on: [T00, T02, T03]
 owns: [src/holo/**, tests/holo/**, plans/T10-holograms.md]
 reads: [architecture.md, AGENTS.md, src/contracts.ts, src/common.glsl, src/gl.ts, src/engine.ts, src/plan/index.ts, docs/original/moving.md]
-budget: 7000
-updated: 2026-12-07
+budget: 8200
+updated: 2026-12-06
 ---
 
 # T10: holographic billboards
@@ -328,24 +328,24 @@ touch-first device, drawn in the time measured at M1.
 
 | Id | What | Class | End state |
 |---|---|---|---|
-| HOLO-01 | Floating ad panels, two-sided | signature | |
-| HOLO-02 | Scanlines | supporting | |
-| HOLO-03 | Flicker | supporting | |
-| HOLO-04 | Glitch bands | subtle | |
-| HOLO-05 | Colour fringing | subtle | |
-| HOLO-06 | Wipe between two ads | supporting | |
-| HOLO-07 | Rolling bar | subtle | |
-| HOLO-08 | Frame and corner brackets | supporting | |
-| HOLO-09 | Projector lamp and fan | supporting | |
-| HOLO-10 | Bob, sway, lean | subtle | |
-| HOLO-11 | Distance treatment | supporting | |
-| HOLO-12 | Wire solids over plazas | supporting | |
-| HOLO-13 | Wire stage (glow, cone, floor rings) | supporting | |
-| HOLO-14 | Ticker rings | supporting | |
-| HOLO-15 | The ad atlas (generated, D-10) | with HOLO-01 | |
-| HOLO-16 | Station billboards | supporting, operator request | |
-| HOLO-15 | Bespoke motifs: palm, car, planet, can, cassette, bowl, eye, bolt | with HOLO-01 | |
-| HOLO-12, 14 | Reflections in the wet street | (original: reflected) | |
+| HOLO-01 | Floating ad panels, two-sided | signature | kept: the original's placement, fit, inks x3.1, mirrored behind at 82%, near and far programs, keep keys live by tier; ads fixed at High's assignment on every tier (D12) |
+| HOLO-02 | Scanlines | supporting | kept: the original's formula, box-filtered, faded by 2 pixels a line |
+| HOLO-03 | Flicker | supporting | kept: computed per panel per frame in the vertex shader |
+| HOLO-04 | Glitch bands | subtle | cut (not built: the 7,000 line, D15) |
+| HOLO-05 | Colour fringing | subtle | cut (not built, D15); one texture read a pixel instead of two |
+| HOLO-06 | Wipe between two ads | supporting | kept, behind FEAT_HOLO_WIPE (152 bytes); texture() instead of textureGrad (D10) |
+| HOLO-07 | Rolling bar | subtle | cut (not built, D15) |
+| HOLO-08 | Frame and corner brackets | supporting | kept, beat-brightened |
+| HOLO-09 | Projector lamp and fan | supporting | simplified: lamp as the original; fan near only, its streak two sines (D13) |
+| HOLO-10 | Bob, sway, lean | subtle | cut (not built, D15) |
+| HOLO-11 | Distance treatment | supporting | kept: lift and ink-A veil 150 to 1,500 m, graze fade, 0.14 within 3 m |
+| HOLO-12 | Wire solids over plazas | supporting | cut (not built, D15): the plaza view lacks the original's large wire solids |
+| HOLO-13 | Wire stage (glow, cone, floor rings) | supporting | cut (not built, D15) |
+| HOLO-14 | Ticker rings | supporting | kept, behind local FEAT_HOLO_TICKERS (632 bytes); main pass only |
+| HOLO-15 | The ad atlas (generated, D-10) | with HOLO-01 | simplified (M1, D4): every cell the original's advert, generated; 10 single-use rule motifs and the taglines behind switches (D8) |
+| HOLO-16 | Station billboards | supporting, operator request | simplified (M1, D5): the five stations from the contract table, one heavy wordmark style |
+| HOLO-15 | Bespoke motifs: palm, car, planet, can, cassette, bowl, eye, bolt | with HOLO-01 | kept, each behind its FEAT_MOTIF_* (620 together) |
+| HOLO-12, 14 | Reflections in the wet street | (original: reflected) | simplified: panels mirrored (FAR, near prefix); tickers not mirrored; wires not built |
 
 Human checks (operator, at the phone checkpoint and the end): the ads are fun to read (the
 original's H-T09-1); text holds up with the phone's own fonts (H-T09-2); the five stations'
@@ -373,11 +373,33 @@ its switch from the commit that adds it, so turning one off never needs an edit.
   the 2,000 at which the plan says stop. **Status `blocked`: waiting on the orchestrator's budget
   decision** (section 12 lays out the numbers and the options). Nothing else blocks: no contract
   change is needed.
-- [ ] M2 panels, M3 treatment, M4 tickers and wire solids, M5 subtle features and mirror: not
-  started. To resume: read section 12, then start M2 in `src/holo/index.ts` and a new
-  `src/holo/holo.glsl` (one source, `#define FAR` for the far draw); the atlas is already on unit 3
-  and the ad index to rectangle formula is `adRect` in `atlas.ts` (cells 0..15 wide, 16..23 tall,
-  in the original's cell order, so round-robin assignment gives each panel the original's advert).
+- [x] 2026-12-06 (second executor) The orchestrator's ruling read; status back to `in-progress`,
+  budget 7,000.
+- [x] 2026-12-06 Bounded pass on the generator's core (D8): every single-use rule motif behind a
+  local switch, the copy's taglines behind `FEAT_HOLO_SUBLINES`, two compactions tried and dropped.
+  Atlas dump beside the original's: every cell still the same advert (`shots/T10/atlas_onoff.png`,
+  all switches on left, all off right).
+- [x] 2026-12-06 M2 panels: `src/holo/panel.glsl` (near 18 vertices, `FAR` 12), `src/holo/pack.ts`
+  (records), `src/holo/index.ts` (set, draws, mirror). 6,032 bytes after M2.
+- [x] 2026-12-06 M3 treatment in the same shader: scanlines, flicker, frame and brackets, lamp and
+  fan (near only), distance lift and veil, graze, near dimming, the wipe behind `FEAT_HOLO_WIPE`.
+  6,514 bytes after M3.
+- [x] 2026-12-06 M4 tickers: `src/holo/ticker.glsl`, behind the local `FEAT_HOLO_TICKERS`.
+  7,286 bytes, **over the 7,000 line with a supporting feature in: stopped adding features, as the
+  ruling says** (D15). A compaction pass on what was built (D10, D11) brought it to 7,268; moving
+  the packer to a testable file cost 16 (7,284; 7,300 in the final run, the other modules' context
+  moving it).
+- [x] 2026-12-06 Tests: `tests/holo/pack.test.ts` (8 tests: partner inks, packing, round robin,
+  keep keys, wipe laps, ticker laps, both shaders' atlas formulas against `adRect`), each seen
+  failing once against a sabotaged packer or shader. `npm run check:task -- T10` PASS (14 tests).
+- [ ] **Not built (the 7,000 line):** M4 wire solids (`HOLO-12`) and their stage (`HOLO-13`);
+  M5 glitch (`HOLO-04`), fringe (`HOLO-05`), rolling bar (`HOLO-07`), bob, sway and lean
+  (`HOLO-10`). Not done: the fill measurement of section 6 (blended fragments per target pixel,
+  with minus without the layer) and the Midnight and Miami pictures. To resume, if the orchestrator
+  frees bytes: wires as planned in section 5 M4 (a static mesh through `setMesh`, a third program,
+  the draw in `draw()` after the tickers, behind a `FEAT_HOLO_WIRES` switch); the subtle features
+  go in `panel.glsl` behind their existing switches (the original's code for each is in its
+  `shaders.ts` PANEL_VERT and PANEL_FRAG).
 
 M1 evidence (2026-12-06, seed 1984, Chromium on the RTX 4070 SUPER unless named):
 
@@ -426,6 +448,56 @@ What the pictures show, mine beside `shots/T10/ref/atlas_stations.png` (the orig
 - Firefox and WebKit lay out every cell like Chromium (the squeeze to width holds); the stock
   strip's monospace face differs by engine. No errors in any of the three.
 
+M2 to M4 evidence (2026-12-06, seed 1984, Chromium on the RTX 4070 SUPER unless named; the machine
+was shared with sibling executors throughout):
+
+```
+npm run size -- holo        M1 + core pass 4,802 | M2 6,032 | M3 6,514 | M4 tickers 7,286 | final 7,300
+  final run, each line one switch group off (whole app, marginal bytes of holo):
+  all on 7,300 | FEAT_HOLO_WIPE off 7,148 (152) | eight FEAT_MOTIF_* off 6,680 (620)
+  FEAT_HOLO_TICKERS off 6,668 (632) | FEAT_HOLO_SUBLINES off 7,014 (286)
+  every local atlas switch off (10 rule-motif and copy switches) 6,512 (788)
+isolated generator (.tmp/T10/switches.mjs, minified module deflated alone; relative only):
+  all on 4,722 | GRID 39 | SKYLINE 88 | BULBS 60 | CHECKER 95 | LASERS 26 | BARS 56
+  HALFTONE 46 | MOON 28 | SPEED 25 | SUBLINES 224 | all ten 726 | TRIANGLES 0 (switch removed)
+npm run check:task -- T10   PASS (typecheck 0, tests 14/14, imports 0, plan 0)
+counts (shot.mjs, holo only):  mega view main 3 draws 3,360 vertices, mirror 1 draw 120 vertices
+  high q2 main 3 draws 3,570 vertices (268 of 1000 panels and 13 of 33 tickers listed, 7 near)
+  high q0 main 3 draws 1,734 vertices (125 panels listed), mirror none (Low has no mirror)
+  plaza station camera main 2 draws 2,934 vertices before tickers; 1,000 panel records, 33 tickers
+texture reads a pixel: panel image 1, lamp 0, fan 0, ticker 1 (fringe not built)
+atlas memory: 2048 x 2048 RGBA8 16 MiB, about 21.3 MiB with mips; 1024 (touch) 4 MiB, 5.3 MiB
+atlas draw (DEV console, drawAtlas only, not the upload): 2048 81 / 77 / 80 ms; 1024 77 / 77 / 81 ms
+  with --cpu 4: 2048 434 / 379 / 387 ms; 1024 377 / 392 / 384 ms (machine busy; not worse than M1's
+  101 and 614)
+other engines (.tmp/T10/xb.mjs on a kept bundle): Firefox and WebKit draw the panels, no errors
+software rasteriser (--mode software): draws, no shader errors
+```
+
+What the pictures show (`npm run compare`, original above, this build below):
+
+- `canyon` (holo and post only): every panel stands where the original's does and shows the same
+  advert family; frames and brackets match; the original's wire solids and floor rings are absent.
+- `mega`: the ticker ring reads "KIRO 3.33 ORBT 4.10 KVLT" in both, same place, same LED look;
+  side panels match. `roof`, `high`, `low`, `street`: holograms small or off screen in both, no
+  visible difference beyond the wire solids.
+- `plaza`: the original's large wire icosphere, its cone and floor rings are missing here (not
+  built); the MIRA panel shows rings where the original shows its sine wave (M1).
+- Plaza station camera (`--cam 4275,57,1012,0,0`) beside `C:\highsierralabs\Synthwave_City\shots\T09\
+  city_plaza.png`: same panel, size and place; the original's "P L A Z A" is light spaced type,
+  here the heavy wordmark (M1); after D9 the columns and wordmark are ink A like the original's.
+- 30 m in front of and behind that panel (`shots/T10/front30.png`, `behind30.png`): legible from
+  both sides, the back mirrored to read left to right and dimmer (82%); scanlines, frame,
+  brackets, lamp visible.
+- Wipe (`shots/T10/wipe_sheet.png`, 10 frames 4 s apart on a switching panel): KILOVOLT to STRATA
+  and back, the diagonal style with its torn bright edge mid-wipe.
+- Fly-through (`--move 0,0,-3`, 9 frames): a dim wash with scanlines at 3 m, never white (clipped
+  0.00% in every frame). Loop seam (`--t 4095.9` and `--t 0.1`): the same advert and wipe state;
+  the scanline creep and flicker jump once (they run on seconds, which wrap: cosmetic).
+- Tickers scrolling (`--dt 0.25`): 1,797 of 2,500 pixels in the band differ between frames.
+- Firefox, WebKit (`shots/T10/xb_sheet.png`): same panel in all three; WebKit fills the wordmark's
+  gradient without the white-hot end (cyan), the canvas engine's own difference.
+
 ## 9. Surprises and discoveries
 
 - 2026-12-06 **The grammar itself, not the copy or the pictures, is most of the generator's
@@ -441,6 +513,20 @@ What the pictures show, mine beside `shots/T10/ref/atlas_stations.png` (the orig
   3 s start-up allowance. The original's 63 to 75 ms was its own measurement on the same machine.
 - 2026-12-06 `canvasTex` uploads linear RGBA8 (the original decoded sRGB); dim inks are written at
   the original's decoded levels (D3).
+
+- 2026-12-06 **A texture bound once in `init` does not stay bound.** `gl.ts`'s `texParams` (used
+  by `tex`, `canvasTex`, `floatTex` and `target`) binds the new texture to whatever unit is active,
+  and `bindTex` leaves its unit active. The atlas bound to unit 3 at the end of `init` was replaced
+  by this layer's own record texture (`addSet` -> `floatTex`) a few lines later: panels drew black
+  alone and garbage over the probe. Any later allocation (a resize's `target()`) can do the same to
+  any unit. Worked round by binding the atlas at every draw (two GL calls a frame). Reported to the
+  orchestrator for T00 (section 11).
+- 2026-12-06 The panels cost more than the plan guessed: M2 (records, set, two programs, the
+  image) 1,230 bytes against 850 + 300; M3 482; tickers 632 against 400.
+- 2026-12-06 The generic per-kind loop (panels and tickers in one pass) cost about 130 bytes over
+  the panels-only loop when tickers are off; with tickers on it is the cheaper form.
+- 2026-12-06 Pictures: the original's `shots/T09/mega.png` predates its own reference views; the
+  live `npm run compare` was the one to trust (it matched).
 
 ## 10. Decision log
 
@@ -499,13 +585,114 @@ What the pictures show, mine beside `shots/T10/ref/atlas_stations.png` (the orig
     with the CPU slowed four times. Nothing may make that worse; say what it is at the end.
   Design D-19.
 
+- D8 2026-12-06 Generator core pass (ruling). Tried: merging the stacked letter `V` into the
+  wordmark case (+4 bytes, dropped); a switch for the nested triangles (saves 0: they share the
+  rings' loop; dropped). Kept: ten local switches (GRID, SKYLINE, BULBS, CHECKER, LASERS, BARS,
+  HALFTONE, MOON, SPEED rule motifs; SUBLINES for the copy's taglines), each free when on (terser
+  folds `if (true)` and the `(T ? '...' : '')` concatenations: 4,722 isolated before and after).
+  A rule motif switched off draws nothing; the advert keeps its words and other motifs. The core's
+  shape was left alone: the M1 executor's compaction already showed its bytes are structure.
+- D9 2026-12-06 Plaza's billboard ink pattern 1 -> 0, after the station camera beside the
+  original's picture: its columns and wordmark are now ink A (cyan there), as the original's. Same
+  advert, same cell.
+- D10 2026-12-06 Panels and tickers sample with `texture()`, not `textureGrad`: the coordinates'
+  derivatives are continuous over the image (the margin is masked with `step`, not clamped), and
+  the only seam, where the wipe changes the rectangle within a 2 x 2 quad, is under the wipe's
+  bright edge. Saved part of 18 bytes with D11.
+- D11 2026-12-06 Records: panels 4 texels (x y z seed; w h yaw key; ink A, ink B, wipe laps, wipe
+  style; ad A, ad B), tickers 3 (x y z seed; w h d key; ink A, ink B, repeats, laps): the common
+  first ten floats are packed by one line. A ticker's strip is its record id mod 4 in the shader,
+  its ring corners a formula, not two tables.
+- D12 2026-12-06 Ads and inks are assigned as the original does at density 1 (High) for every
+  tier; at Medium and Low the original re-ran its round robin over the kept panels, so the same
+  panel could show another advert there. Here a lower tier shows a subset of High's panels with
+  High's adverts (tiers change live with no upload).
+- D13 2026-12-06 The fan's streak is two sines, not the original's noise (four hashes a pixel on
+  the layer's largest area). The `FAR` program differs only by vertex count (no fan); scanlines
+  stay in it (they fade to their average by themselves past 2 pixels a line).
+- D14 2026-12-06 The atlas is bound at every draw (section 9).
+- D15 2026-12-06 **Stopped adding at 7,286 bytes with tickers in** (ruling: "if the layer passes
+  7,000 with signature and supporting features in, stop adding and report"). Not built: wire
+  solids and their stage, glitch, fringe, rolling bar, bob/sway/lean. The squeeze can buy the
+  layer back under 7,000 without touching the panels' art: tickers off (632), or taglines off (286),
+  or the eight bespoke motifs (620) or the single-use rule motifs (788 with the taglines).
+
+- 2026-12-06 (orchestrator; the commit time is the true time) **Second ruling: build the wire
+  holograms; do not build the subtle features.** The layer is at 7,300 with panels, their
+  treatment and the tickers in.
+  - **HOLO-12, the wire holograms over the plazas, are built** (behind `FEAT_HOLO_WIRES`, cost
+    measured). They are a `supporting` feature that the design's first section names, and the
+    plaza view shows them missing. Supporting features rank above every `subtle` rung in the
+    build, so room for them is found at the squeeze by turning subtle switches off elsewhere.
+    Budget 8,200, provisional: stop and report if the wire solids alone pass 900.
+  - **HOLO-13 (the wire stage) only as far as it is nearly free**: the inner glow if it reuses the
+    wire program; no cone, no floor rings unless they cost under 100 bytes together.
+  - **M5's subtle features are not built**: glitch bands (HOLO-04), colour fringing (HOLO-05),
+    the rolling bar (HOLO-07), bob, sway and lean (HOLO-10). They would be the first picture
+    rungs to go, and the build is over the cap before cuts. Enter each in the fidelity table as
+    cut, with the reason and the planner's byte estimate, marked as an estimate.
+  - Finish the checks the last pass left: the fill measurement of section 6, Midnight and Miami
+    pictures, the Velvet, Starport and Obsidian station cameras. WebKit drawing the wordmark
+    gradient without its white-hot end goes in the plan as a known difference with a picture.
+  - The switch names requested in section 11 are granted; the orchestrator has them added to
+    `src/features.ts` after this wave, with `FEAT_HOLO_WIRES`. Keep the local consts until then.
+  Design D-23.
+
 ## 11. Contract change requests
 
-None.
+1. **Switch names for `src/features.ts`** (T16 owns it; additive). Until granted, these are local
+   `const`s in this layer's files and `npm run size -- holo --off` cannot reach them; they were
+   measured by flipping the const (section 8 evidence). Add under `// holograms (T10)`:
+
+   ```
+   export const FEAT_HOLO_TICKERS = true;   // HOLO-14 ticker rings (632 bytes)
+   export const FEAT_HOLO_SUBLINES = true;  // the copy's taglines (286)
+   export const FEAT_MOTIF_GRID = true;     // rule motifs used by one advert each (isolated bytes):
+   export const FEAT_MOTIF_SKYLINE = true;  //   grid 39, skyline 88, bulbs 60, checker 95, lasers 26,
+   export const FEAT_MOTIF_BULBS = true;    //   bars 56, halftone 46, moon 28, speed lines 25
+   export const FEAT_MOTIF_CHECKER = true;
+   export const FEAT_MOTIF_LASERS = true;
+   export const FEAT_MOTIF_BARS = true;
+   export const FEAT_MOTIF_HALFTONE = true;
+   export const FEAT_MOTIF_MOON = true;
+   export const FEAT_MOTIF_SPEED = true;
+   ```
+
+   When granted, T10 replaces the local consts in `src/holo/atlas.ts` and `src/holo/pack.ts` with
+   imports from `../features` (a two-line change each). `FEAT_HOLO_WIRES` is not asked for: wires
+   are not built.
+2. **Defect report for T00, `src/gl.ts`** (not a request to change a contract): `texParams` binds
+   to the active unit, so creating or resizing any texture replaces whatever a layer bound on the
+   last unit `bindTex` touched (section 9). Either bind on a scratch unit inside `texParams`
+   (`gl.activeTexture(33984 + 7)` first; unit 7 is post's, so another spare) or document that
+   layers bind at every draw. T10 binds at every draw and needs nothing.
 
 ## 12. Outcomes and retrospective
 
-Stopped at M1, `blocked` on a budget decision that is the orchestrator's (section 5's gate rule).
+**Second executor, 2026-12-06: stopped at the ruling's 7,000 line, plan left `in-progress`.**
+
+Result against Purpose: the floating advert panels are in, with their art, the hologram treatment,
+the projector lamp and fan, the wipe, the five station billboards, and the ticker rings round the
+megatowers; side by side with the original (canyon, mega, plaza station camera) the panels stand
+in the same places, show the same advert family and read the same way. Missing against Purpose: the
+wire holograms turning over the plazas (and their stage), and the subtle features (glitch, fringe,
+rolling bar, bob and sway).
+
+Bytes (whole app, marginal): 7,300 with every switch on, against the provisional 7,000. Every switch
+off (wipe, tickers, the eight bespoke motifs, the ten local atlas switches): 5,124, the floor of
+panels with their art. Each switch's cost is in section 8; the cheapest way back under 7,000
+without touching the panels' art is the taglines (286) or the tickers (632).
+
+Frame cost: 3 draw calls in the main pass (far panels, near panels, tickers), 1 in the mirror (near
+panels, FAR program); about 3,400 to 3,600 vertices at the High views counted; one texture read a
+pixel for panel images and ticker text, none for lamp and fan. Fans drawn only within 300 m.
+
+Not verified: the fill budget of section 6 (blended fragments per target pixel with minus without
+the layer; not measured); the Midnight and Miami pictures; Velvet, Starport and Obsidian station
+cameras (only Plaza's was compared); any phone (the 1024 atlas was timed, not looked at in a
+panel); the panels' look on a phone's own fonts.
+
+First executor: stopped at M1, `blocked` on a budget decision that is the orchestrator's (section 5's gate rule).
 
 **The numbers.** The generator and its upload measure 4,802 marginal packed bytes with every
 switch on, about 4,150 with the eight bespoke motifs off; the plan's gate was 2,640 and its stop line

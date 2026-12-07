@@ -23,6 +23,22 @@ import {
 } from '../features';
 import { rnd } from '../rand';
 
+// Local switches, named as they should be in src/features.ts (plans/T10-holograms.md section 11
+// asks for them; until granted they are flipped here). Each single-use rule motif draws nothing when
+// its switch is off; the advert keeps its other motifs and its words.
+const FEAT_MOTIF_GRID = true; // perspective grid floor (ZEPHYRA)
+const FEAT_MOTIF_SKYLINE = true; // skyline with lit windows (STRATA TOWERS)
+const FEAT_MOTIF_BULBS = true; // marquee bulbs (ARCADE)
+const FEAT_MOTIF_CHECKER = true; // chequered floor (PLAZA's billboard)
+const FEAT_MOTIF_LASERS = true; // lasers converging (STARPORT's billboard)
+const FEAT_MOTIF_BARS = true; // equaliser bars (SUNSET FM tall, CLUB PARALLAX)
+const FEAT_MOTIF_HALFTONE = true; // halftone (KILOVOLT, GRAVBALL)
+const FEAT_MOTIF_MOON = true; // crescent moon (VELVET, HOTEL)
+const FEAT_MOTIF_SPEED = true; // speed lines (HYPERLINE, OBSIDIAN; the car's fallback)
+/** The copy's taglines: small lines and the tails of sublines that do not name the product. */
+const FEAT_HOLO_SUBLINES = true;
+const T = FEAT_HOLO_SUBLINES;
+
 /** Wide adverts (0..15), then tall ones (16..23), then the four strips. */
 export const WIDE_ADS = 16;
 export const TALL_ADS = 8;
@@ -128,9 +144,11 @@ function motif(m: string, x: number, y: number, w: number, h: number): void {
       for (let i = 0; i < 6; i++) c.fillRect(cx - r, cy + r * (0.08 + i * 0.15), 2 * r, r * (0.025 + i * 0.022));
       break;
     case 'g': // perspective grid floor
-      for (let i = -12; i <= 12; i++) c.moveTo(cx + i * w / 60, y), c.lineTo(cx + i * w / 10, y + h);
-      for (let j = 0; j < 8; j++) c.moveTo(x, y + h * (j / 7) ** 2), c.lineTo(x + w, y + h * (j / 7) ** 2);
-      c.stroke();
+      if (FEAT_MOTIF_GRID) {
+        for (let i = -12; i <= 12; i++) c.moveTo(cx + i * w / 60, y), c.lineTo(cx + i * w / 10, y + h);
+        for (let j = 0; j < 8; j++) c.moveTo(x, y + h * (j / 7) ** 2), c.lineTo(x + w, y + h * (j / 7) ** 2);
+        c.stroke();
+      }
       break;
     case 'c': // chevrons
       for (let k = Math.min(h, w / 2.2), px = x, y0 = cy - k / 2; px < x + w - k * 0.6; px += k * 0.55) {
@@ -140,13 +158,15 @@ function motif(m: string, x: number, y: number, w: number, h: number): void {
       c.fill();
       break;
     case 'k': // skyline with lit windows
-      for (let px = x; px < x + w;) {
-        const bw = s * (0.15 + 0.2 * rnd()), bh = h * (0.3 + 0.7 * rnd());
-        paint(DIMS[0]!);
-        c.fillRect(px, y + h - bh, bw - 3, bh);
-        paint(ink(1));
-        for (let wy = y + h - bh + 6; wy < y + h - 6; wy += 9) for (let wx = px + 4; wx < px + bw - 9; wx += 8) if (rnd() < 0.5) c.fillRect(wx, wy, 4, 5);
-        px += bw;
+      if (FEAT_MOTIF_SKYLINE) {
+        for (let px = x; px < x + w;) {
+          const bw = s * (0.15 + 0.2 * rnd()), bh = h * (0.3 + 0.7 * rnd());
+          paint(DIMS[0]!);
+          c.fillRect(px, y + h - bh, bw - 3, bh);
+          paint(ink(1));
+          for (let wy = y + h - bh + 6; wy < y + h - 6; wy += 9) for (let wx = px + 4; wx < px + bw - 9; wx += 8) if (rnd() < 0.5) c.fillRect(wx, wy, 4, 5);
+          px += bw;
+        }
       }
       break;
     case 'b': // burst
@@ -154,8 +174,8 @@ function motif(m: string, x: number, y: number, w: number, h: number): void {
       poly(cx, cy, r, 16, 0.62);
       c.fill();
       break;
-    case 'r': // concentric rings
     case 't': // nested triangles
+    case 'r': // concentric rings
       for (let i = 5; i > 0; i--) {
         paint(ink(i & 1));
         poly(cx, cy + (m == 't' ? r * 0.15 : 0), r * i / 5, m == 't' ? 1.5 : 40);
@@ -163,56 +183,70 @@ function motif(m: string, x: number, y: number, w: number, h: number): void {
       }
       break;
     case 'e': // equaliser bars
-      for (let i = 0; i < 12; i++) {
-        const bh = h * (0.25 + 0.75 * rnd());
-        paint(grad(y, y + h, 2, 0));
-        for (let k = y + h - h / 10; k > y + h - bh; k -= h / 10) c.fillRect(x + i * w / 12, k, w / 12 - 3, h / 10 - 3);
+      if (FEAT_MOTIF_BARS) {
+        for (let i = 0; i < 12; i++) {
+          const bh = h * (0.25 + 0.75 * rnd());
+          paint(grad(y, y + h, 2, 0));
+          for (let k = y + h - h / 10; k > y + h - bh; k -= h / 10) c.fillRect(x + i * w / 12, k, w / 12 - 3, h / 10 - 3);
+        }
       }
       break;
     case 'h': // halftone, shrinking to one side
-      paint(DIMS[1]!);
-      for (let px = 4; px < w; px += 12) for (let py = 4; py < h; py += 12) c.moveTo(x + px, y + py), c.arc(x + px, y + py, 5 * (1 - px / w), 0, 7);
-      c.fill();
+      if (FEAT_MOTIF_HALFTONE) {
+        paint(DIMS[1]!);
+        for (let px = 4; px < w; px += 12) for (let py = 4; py < h; py += 12) c.moveTo(x + px, y + py), c.arc(x + px, y + py, 5 * (1 - px / w), 0, 7);
+        c.fill();
+      }
       break;
     case 'l': // speed lines
-      for (let i = 0; i < 24; i++) c.fillRect(x + rnd() * w * 0.6, y + rnd() * h, w * rnd() * 0.4, 2);
+      if (FEAT_MOTIF_SPEED) {
+        for (let i = 0; i < 24; i++) c.fillRect(x + rnd() * w * 0.6, y + rnd() * h, w * rnd() * 0.4, 2);
+      }
       break;
     case 'm': // crescent moon
-      paint(grad(cy - r, cy + r, 2, 0));
-      c.arc(cx, cy, r * 0.7, 0, 7);
-      c.fill();
-      paint(ink(3));
-      c.beginPath();
-      c.arc(cx + r * 0.3, cy - r * 0.2, r * 0.6, 0, 7);
-      c.fill();
+      if (FEAT_MOTIF_MOON) {
+        paint(grad(cy - r, cy + r, 2, 0));
+        c.arc(cx, cy, r * 0.7, 0, 7);
+        c.fill();
+        paint(ink(3));
+        c.beginPath();
+        c.arc(cx + r * 0.3, cy - r * 0.2, r * 0.6, 0, 7);
+        c.fill();
+      }
       break;
     case 'q': // marquee bulbs round the rectangle
-      // Round dots of a dashed stroke, in two inks.
-      c.lineCap = 'round';
-      c.lineWidth = 8;
-      c.setLineDash([0, 20]);
-      for (let i = 0; i < 2; i++) paint(ink(i * 2)), c.lineDashOffset = i * 10, c.strokeRect(x, y, w, h);
-      c.setLineDash([]);
+      if (FEAT_MOTIF_BULBS) {
+        // Round dots of a dashed stroke, in two inks.
+        c.lineCap = 'round';
+        c.lineWidth = 8;
+        c.setLineDash([0, 20]);
+        for (let i = 0; i < 2; i++) paint(ink(i * 2)), c.lineDashOffset = i * 10, c.strokeRect(x, y, w, h);
+        c.setLineDash([]);
+      }
       break;
     case 'x': // perspective chequered floor
-      for (let j = 0; j < 6; j++) {
-        const y0 = y + h * (0.6 + 0.4 * (j / 6) ** 1.6), y1 = y + h * (0.6 + 0.4 * ((j + 1) / 6) ** 1.6);
-        const k0 = (y0 - y) / h * 2 - 1, k1 = (y1 - y) / h * 2 - 1;
-        for (let i = -8; i < 8; i++) {
-          paint(DIMS[(i + j) & 1]!);
-          c.beginPath();
-          c.moveTo(cx + i * w / 8 * k0, y0), c.lineTo(cx + (i + 1) * w / 8 * k0, y0);
-          c.lineTo(cx + (i + 1) * w / 8 * k1, y1), c.lineTo(cx + i * w / 8 * k1, y1);
-          c.fill();
+      if (FEAT_MOTIF_CHECKER) {
+        for (let j = 0; j < 6; j++) {
+          const y0 = y + h * (0.6 + 0.4 * (j / 6) ** 1.6), y1 = y + h * (0.6 + 0.4 * ((j + 1) / 6) ** 1.6);
+          const k0 = (y0 - y) / h * 2 - 1, k1 = (y1 - y) / h * 2 - 1;
+          for (let i = -8; i < 8; i++) {
+            paint(DIMS[(i + j) & 1]!);
+            c.beginPath();
+            c.moveTo(cx + i * w / 8 * k0, y0), c.lineTo(cx + (i + 1) * w / 8 * k0, y0);
+            c.lineTo(cx + (i + 1) * w / 8 * k1, y1), c.lineTo(cx + i * w / 8 * k1, y1);
+            c.fill();
+          }
         }
       }
       break;
     case 'z': // lasers converging on the centre
-      for (let i = 0; i < 16; i++) {
-        paint(ink(i & 1));
-        c.beginPath();
-        c.moveTo(cx, cy), c.lineTo(x + w * rnd(), i & 2 ? y : y + h);
-        c.stroke();
+      if (FEAT_MOTIF_LASERS) {
+        for (let i = 0; i < 16; i++) {
+          paint(ink(i & 1));
+          c.beginPath();
+          c.moveTo(cx, cy), c.lineTo(x + w * rnd(), i & 2 ? y : y + h);
+          c.stroke();
+        }
       }
       break;
     case 'y': // invented glyphs
@@ -336,30 +370,30 @@ function column(lines: string[], x: number, y: number, w: number, h: number): vo
 // station is not on air. Strips: items led by their ink (0 1 2) or a separator (> chevrons,
 // u d up and down arrows, * diamond, # glyphs). Invented words only.
 export const ADS =
-  'L1Ol|W%11|F%10|D%10|w%12 ALL NIGHT|BLIVE' +
-  '^B2l|WHYPERLINE|-|sMAGLEV EXPRESS|wDOWNTOWN IN 4 MIN' +
-  '^L0rm|W%21|F%20|s%22 / LATE HOURS|BON AIR' +
-  '^L0s|W%01|F%00|BON AIR|sALL NIGHT SYNTH' +
-  '^N2|WZEPHYRA|sMOTORS|@gC|wVECTOR GT / TWIN TURBO' +
-  '^L1zb|W%31|F%30|s%32 NONSTOP|D%30~L0N|WNOVA COLA|sICE COLD|wSINCE 2088|BNEW' +
-  '^B1xI|W%41|F%40|s%42 / OPEN TIL CLOSE~R1K|WKIRO|sNOODLE BAR|wOPEN 25 HRS|BHOT' +
-  '^L2P|WORBIT|sAIRLINES|wFLY THE NEON SKY|-|wGATE 88 / NOW BOARDING' +
-  '^L0sH|WCOSTA|ONEON|sBEACH CLUB / SUBLEVEL 3' +
+  'L1Ol|W%11|F%10|D%10|w%12' + (T ? ' ALL NIGHT' : '') + '|BLIVE' +
+  '^B2l|WHYPERLINE|-|sMAGLEV EXPRESS' + (T ? '|wDOWNTOWN IN 4 MIN' : '') +
+  '^L0rm|W%21|F%20|s%22' + (T ? ' / LATE HOURS' : '') + '|BON AIR' +
+  '^L0s|W%01|F%00|BON AIR' + (T ? '|sALL NIGHT SYNTH' : '') +
+  '^N2|WZEPHYRA|sMOTORS|@gC' + (T ? '|wVECTOR GT / TWIN TURBO' : '') +
+  '^L1zb|W%31|F%30|s%32' + (T ? ' NONSTOP' : '') + '|D%30~L0N|WNOVA COLA|sICE COLD' + (T ? '|wSINCE 2088' : '') + '|BNEW' +
+  '^B0xI|W%41|F%40|s%42' + (T ? ' / OPEN TIL CLOSE' : '') + '~R1K|WKIRO|sNOODLE BAR' + (T ? '|wOPEN 25 HRS' : '') + '|BHOT' +
+  '^L2P|WORBIT|sAIRLINES' + (T ? '|wFLY THE NEON SKY|-|wGATE 88 / NOW BOARDING' : '|-') +
+  '^L0sH|WCOSTA|ONEON|sBEACH CLUB' + (T ? ' / SUBLEVEL 3' : '') +
   '^N1|WLIVE ABOVE IT ALL|sSTRATA TOWERS|BLEVEL 400|@k' +
-  '^L0r|WMIRA 9|sPERSONAL A.I. COMPANION|-|wSHE REMEMBERS EVERYTHING' +
-  '^R1c|WMEGAMALL|sLEVEL 88|BSALE -50%|wEVERYTHING. ALWAYS.' +
-  '^L0hZ|WKILOVOLT|sENERGY DRINK|-|wSTAY UP FOREVER' +
-  '^L2M|WMAGNETA|sCHROME C-90|-|wRECORD THE NIGHT' +
-  '^L1E|WOKU|sOPTICS|wSEE IN NEON|G' +
-  '^B0h|sGRAVBALL FINALS|WCRIMSON VS COBALT|BLIVE|wTONIGHT / CHANNEL 404' +
+  '^L0r|WMIRA 9|sPERSONAL A.I. COMPANION|-' + (T ? '|wSHE REMEMBERS EVERYTHING' : '') +
+  '^R1c|WMEGAMALL|sLEVEL 88|BSALE -50%' + (T ? '|wEVERYTHING. ALWAYS.' : '') +
+  '^L0hZ|WKILOVOLT|sENERGY DRINK|-' + (T ? '|wSTAY UP FOREVER' : '') +
+  '^L2M|WMAGNETA|sCHROME C-90|-' + (T ? '|wRECORD THE NIGHT' : '') +
+  '^L1E|WOKU|sOPTICS' + (T ? '|wSEE IN NEON' : '') + '|G' +
+  '^B0h|sGRAVBALL FINALS|WCRIMSON VS COBALT|BLIVE' + (T ? '|wTONIGHT / CHANNEL 404' : '') +
   '^N0|VK|VI|VR|VO|@K|sNOODLE BAR' +
   '^N2|@m|VH|VO|VT|VE|VL|BVACANCY' +
-  '^B1q|VA|VR|VC|VA|VD|VE|sOPEN ALL NIGHT' +
+  '^B1q|VA|VR|VC|VA|VD|VE' + (T ? '|sOPEN ALL NIGHT' : '') +
   '^N0|WNOVA|@N|WCOLA|sICE COLD' +
-  '^N1|WOPEN|@r|F25|sHRS|wWE NEVER CLOSE' +
+  '^N1|WOPEN|@r|F25|sHRS' + (T ? '|wWE NEVER CLOSE' : '') +
   '^N0|@sH|F%00|W%01|@e|BON AIR' +
   '^N2|G|G|G|G|G|G|sLEVEL 88' +
-  '^N1|sCLUB|@t|WPARALLAX|@e|wDANCE TIL DAWN' +
+  '^N1|sCLUB|@t|WPARALLAX|@e' + (T ? '|wDANCE TIL DAWN' : '') +
   '^2NVC|u|088.08|2HYPR|d|112.40|2KIRO|u|03.33|2ORBT|d|14.10|2KVLT|u|0125.0' +
   '^2GRAVBALL FINALS TONIGHT|x|2SKYLANE 4 DELAYS|x|1RAIN OF LIGHT AT MIDNIGHT|x|2%11 %10 FM|x' +
   '^>|1NOVA COLA|>|2HYPERLINE|>|0KIRO NOODLE BAR|>|2KILOVOLT' +
