@@ -56,6 +56,45 @@ Open cost items found while building, for this task to measure and settle:
 - **Uniform tier branches in the sky and ground shaders** (T04, T05): register pressure on a
   phone; the plans allow splitting by define.
 
+- **Start-up time** (T00's start-up work, 2026-12-06): from a fresh profile the first frame takes
+  about 1.6 s in Chromium here (1.9 s with the CPU slowed four times), about 7.5 s in Firefox and
+  WebKit, against the original's 1.9 s; the design's starting value is 1 s. Nearly all of it is
+  linking 27 programs; the towers (765 ms alone, a 70.8 k-character translated fragment shader),
+  the air hulls (about 580 each) and the ground disc (about 470 each) are the heavy ones. Android
+  Chrome's compiler is not the one measured. The lab page shows the time to the first frame so the
+  phone can say what it is there; the levers are fewer or cheaper programs (variants, tier
+  branches).
+- **List ids are uploaded as floats** since that work (4 bytes an id instead of 2): the per-frame
+  upload doubled in size. Measure it in M2.
+- **Fill** (T09, T10): the beams fill 70% of the original's against a 60% target; the holograms'
+  share in this build's own mirror pass and a phone frame with a wire solid in view were not
+  measured (T01's overdraw runner now reads the mirror target: fixed in the maintenance pass).
+- **The street lists' CPU cost** (T07): 5 to 12 percent over its 0.2 ms bound with the CPU slowed
+  six times on a busy machine; measure it idle.
+
+### Reconciled with what was built (orchestrator, 2026-12-06)
+
+Where a line here disagrees with the sections below, this wins; the code wins over both.
+
+- **The operator's instruction for the checkpoint** (run log, design D-25): they may not be
+  available when it is asked, and with no answer shortly the run stops cleanly and is resumed
+  later. So M4 must leave everything a fresh session needs: the packed candidate and
+  `dist/lab.html` reproducible from a command, a one-command local server for the two files
+  (`127.0.0.1` only, port 5210; the operator adds the tailnet mapping themselves; no `tailscale`
+  command is ever run by this build), the exact words of what the operator is asked to do, and
+  what each answer would change, all written in this plan. M5 is done by whoever resumes.
+- **Feature switches set for the cap** are in `src/features.ts` (recorded in
+  `plans/T16-squeeze.md`); measure the build as it ships, and say which switched-off features
+  would cost frame time if the squeeze brought them back.
+- `npm run gate` now has seven steps (check, build, hashes, units, ready, verify, plans-check);
+  `npm run smoke` prints the first frame and its completion on the GPU, and `-- --phone` the
+  capped frame rates. `verify` passes only on identical pictures (AGENTS.md).
+- **Take timings only when nothing else runs.** The orchestrator starts this task alone in the
+  tree and runs nothing beside it; say in the report if a number looks disturbed anyway.
+- The engine exports `onTier`, `frameMs`, `cpuMs`, `scale`, `tier`, `frames`, `touch`,
+  `setScale`, `setTier`; `setTier` clamps the scale into the tier's range. The app (T13) keeps
+  the Detail row and the stored tier in step through `onTier`.
+
 ## 3. Scope
 
 Owned: `src/gov.ts`, `tests/gov/**`, `dev/lab/**`, `docs/PERF.md`. This task is also a **serial
