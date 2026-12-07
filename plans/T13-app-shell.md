@@ -40,6 +40,60 @@ the menu, full screen and Back to tour. This is where the parts become the one f
 - The container (T00's `tools/pack`) hands the program a document and runs it; everything the user
   sees, including `<title>` and the metadata, comes from the program's one markup string.
 
+### Reconciled with what was built (orchestrator, 2026-12-06)
+
+This plan was drafted before the contracts existed. Where a line below disagrees with sections 3
+to 6, **the line below wins**; the code wins over both.
+
+- **The seed lives in `S`.** `S` is a `Float64Array` (`src/contracts.ts`), so `S[S_SEED]` holds
+  every seed exactly. The app writes `S[S_SEED]` (and nothing else has to) **before**
+  `boot(canvas)`; `boot` calls `buildPlan` itself. The app never calls `buildPlan`. So
+  "Surveying the city" and "Raising the towers" cannot be two calls: show one status before
+  `boot` and the next before the layers' `init` calls (the program compiles are the long part),
+  with a painted frame between.
+- **Device defaults are the engine's.** `boot` sets `touch` (1 on a touch-first device), the
+  tier (Medium on touch, High otherwise) and `S[S_CAP]` (60 on touch, 0 otherwise). The app
+  applies stored settings and `?q=` **after** `boot`, with `setTier`, `setMood(m, 1)` and
+  plain writes to `S` (`S_CAP` 0, 60 or 30; `S_SOUND` 0 off, 1 on; `S_STATION`; `S_CRT` 0 or
+  0.7; `S_MOTION` 0 or 1, kept live from the media query's change event).
+- **Hooks that exist:** `onLost(fn)` (context lost), `onTier(fn)` (the governor or anyone changed
+  the tier: keep the Detail row and the stored setting in step), `frameMs`, `cpuMs`, `scale`,
+  `tier`, `frames`, `touch` exported from `src/engine.ts`. The governor (`src/gov.ts`) is a stub
+  until T14; call `govInit()` as the stub entry does.
+- **The entry today** is T00's stub (`src/main.ts`, `src/app/index.ts` with an empty
+  `appStart`): it shows the order the modules were tested in. You replace both files.
+- **Stations.** `STATION_TABLE` (one packed string) and `STATIONS` are in `src/contracts.ts`;
+  the menu reads them. With `FEAT_STATIONS5` off only the first three are on air: the Radio row
+  and the R key follow it. With `FEAT_CRT` off the Screen row has nothing to set: hide it.
+- **Audio:** `audioStart()` only inside a gesture handler (it makes the playback-audio
+  declaration for an iPhone on Silent, design R9, before it creates the context: do not create
+  or resume a context anywhere else); `audioMute(on: boolean)`; `audioStation(i)`;
+  `audioHidden(on)`.
+- **Camera:** `cameraInit(canvas, onAction)` with the `ACT_*` codes of `src/contracts.ts`
+  (`ACT_VIEW + n` for a viewpoint); `cameraInput(false)` when the menu opens and `true` when it
+  closes; `cameraMode(0)` for Back to tour; the camera writes `S[S_MODE]`. `tests/camera/*.input.mjs`
+  show how an input scenario is written for `npm run input`; yours go in `tests/app/`.
+- **The page has no doctype** (the container writes none), so it renders in quirks mode in every
+  engine; Firefox says so in its console. Write CSS that does not depend on standards mode, and
+  look at the menu in all three engines.
+- **The cap and the switches.** `src/features.ts` is not yours. With every switch on the
+  assembled file will be several thousand bytes over 65,536, and `npm run gate` fails at the
+  build step until switches are off. Use `npm run build -- --off FEAT_A --off FEAT_B` (and the
+  same on `size`, `smoke`, `shot`) for your candidate. In M4, measure the ladder in the order of
+  design §5.1 (menu extras: the stats overlay, photo mode, the gamepad, the keys table, the
+  title's ornament, and last of them the typed seed field; then the radio: `FEAT_AMBIENCE`,
+  then `FEAT_VARIANTS` and `FEAT_SWING` in the order of T11's plan, then `FEAT_STATIONS5`;
+  then `subtle` picture switches, cheapest loss of fidelity per byte first,
+  using each layer plan's own switch table), and **report the list that brings the file to at
+  most 65,280** (256 bytes of room) with the bytes each rung saved, measured cumulatively in that
+  order. The orchestrator sets the defaults in `src/features.ts`. Every row and key whose switch
+  is off must vanish cleanly (no dead button, no dead key, no keys-table row).
+- **Bytes are the first risk, so measure first.** The budget of 2,900 is a starting value; the
+  planner's own estimate was 3,000 to 3,600. Report the number after M1 in Progress and keep
+  going; do not stop for it. What matters is the whole file and that nothing the operator asked
+  for in the original (full screen, Back to tour, the City row, the Radio row with frequencies)
+  is lost.
+
 ## 3. Scope
 
 Owned: `src/main.ts`, `src/app/**`, `tests/app/**`.
