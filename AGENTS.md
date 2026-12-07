@@ -352,6 +352,50 @@ per-frame CPU budget for the whole program is in §5; a layer's share of it is c
 - Playwright's WebKit build here has **no Web Audio at all** (`AudioContext` is undefined), so no
   audio check runs in it; Firefox's `OfflineAudioContext` has no `suspend()` [O: T11].
 
+## Porting the original's shaders and layers (learned in wave 2)
+
+- **Names differ from the original's.** `common.glsl` has no `sc_` prefix (`hashu`, `hash21`,
+  `line`, `pulse`, `laps`, `ray`, `screen`, `place`, `fogAmount`). The original's
+  `uBeat = (pulse, bar phase, beat mod 16, energy)` is split here: the pulse is `uTime.w` and the
+  other three are `uBeat.xyz`. Its `uGlow` is `uLevel.z`, its `uMotion` is `uLook.z`. A port that
+  keeps the original's swizzles reads the wrong beat: two layers did, and found it only beside
+  the original [O: T08, T10].
+- **Only plain `#ifdef FEAT_X` and `#ifndef FEAT_X` lines are resolved by the build.**
+  `#if defined(FEAT_X)` is never true, and an `#ifdef` on any other name ships as written. The
+  only define names the minifier leaves alone for shader variants are `FAR` and `MIRROR`
+  [O: T05, T09]. A switch saves nothing until the GLSL and the program it guards are behind it
+  too [O: T05].
+- A hash split into 10-bit fields gives 0 once in 1,024 values; the original's
+  `step(r, share)` with a share of 0 then lights spurious points. Centre the field [O: T04].
+- **`drawSet` binds one set's records to unit 4**, so everything one draw reads must be in one
+  set (the air layer keeps lanes, hull corners and craft in one). An indexed set cannot also draw
+  non-indexed: use two sets over the same table [O: T07, T08]. `recAt` is vertex-only; a
+  fragment shader reads the record texture with `texelFetch(T4, ...)` [O: T07].
+- **A new or resized texture is bound on whichever unit is active** (`texParams` in `gl.ts`), so
+  a texture you bound once in `init` can be silently replaced. Bind what you sample at every
+  draw [O: T10; reported to T00].
+- The engine's block pre-test uses the largest `reach` of any cell-listed set, so one set with a
+  very long reach slows the walk for every layer. The beams fill their own list instead
+  [O: T09].
+- Updates run before the camera's update, so `laneSpan` and `cellSeen` see the previous frame's
+  view; pad by what a frame can move (12 m covers the tour) [O: T07].
+- The ground is at depth 0.9999 (20 km): anything at or above y = 0 nearer than that draws in
+  front; nothing may be modelled below y = 0. Order: posts and the ground disc at `O_GROUND`,
+  glow sprites at `O_SPRITES` [O: T05].
+- Towers are mirrored to the far fade with the whole visible list and the `MIRROR` program
+  [O: T06].
+- **`npm run size -- <module>` drifts by 50 to 150 bytes while other modules change**, because
+  the compression context is shared. Compare two variants back to back, never against a number
+  from an hour ago [O: T05, T09].
+- A plain `npm run compare` with no `--view` re-renders every reference view into
+  `shots/compare/`: always name the view. The `top` pair is offset by about 12 pixels because
+  the original's harness clamps pitch to 1.55 rad; it is the reference camera, not a layer
+  [O: T05, T06].
+- Do not delete "the newest folder" in a shared scratch directory such as `.tmp/shot/`: it may
+  be a sibling's. Bundle into your own `.tmp/T##/` [O: T09].
+- No command that waits on standard input (`python -`, `cat > /dev/null && ...`, a heredoc into
+  an interpreter): it hangs in the background [O: T03, T07, T10].
+
 ## Web Audio
 
 - Create or resume the `AudioContext` inside a gesture handler. One made earlier starts
