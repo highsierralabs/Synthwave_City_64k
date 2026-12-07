@@ -129,7 +129,7 @@ operator's answer word for word.
 
 | Id | Raised | Agreed item | What | State | Design tag after |
 |---|---|---|---|---|---|
-| DC-01 | 2026-12-07 04:45 | A2, requirement R6 (b): "GPU time per frame at most 60% of the original's" | How (b) is measured: as shipped with vsync on it reads 130%; with the GPU at full clock 15%; as GPU busy time per second 47% | Open: to be asked with the phone checkpoint. The full-clock reading is used provisionally (D-28) | |
+| DC-01 | 2026-12-07 04:34 | A2, requirement R6 (b): "GPU time per frame at most 60% of the original's" | How (b) is measured: as shipped with vsync on it reads 130%; with the GPU at full clock 15%; as GPU busy time per second 47% | Open: to be asked with the phone checkpoint. The full-clock reading is used provisionally (D-28) | |
 
 ### DC-01: how R6 (b) is measured
 
