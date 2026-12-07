@@ -1,7 +1,7 @@
 ---
 id: T13-app-shell
 title: The page
-status: ready
+status: done
 depends_on: [T03, T04, T05, T06, T07, T08, T09, T10, T11, T12]
 owns: [src/main.ts, src/app/**, tests/app/**, plans/T13-app-shell.md]
 reads: [architecture.md, AGENTS.md, src/**, docs/original/behaviour.md]
@@ -271,26 +271,26 @@ and `?t=` if the engine offers a way to pin its clock (else cut, recorded).
 
 | Id | Feature | End state |
 |---|---|---|
-| APP-01 | Boot order, title over the flying city, progress | |
-| APP-02 | Title and menu: every row, Esc, ≡, landscape fit | |
-| APP-03 | HUD: chip, hint, toast, touch buttons, notice | |
-| APP-04 | Stats overlay (`FEAT_STATS`) | |
-| APP-05 | Sound starts on the first ENTER only | |
-| APP-06 | Mood | |
-| APP-07 | Detail, now live | |
-| new | Frame rate row and first-run cap | |
-| APP-08 | Full screen | |
-| APP-09 | Back to tour on touch | |
-| APP-10 | City row (`FEAT_SEED` for the typed field), `?seed=`, New | |
-| APP-11 | Radio row and R | |
-| APP-12 | Stored settings (the unused volume is dropped) | |
-| APP-13 | First-run tier, step-down | |
-| APP-14 | URL parameters | |
-| APP-15 | Messages (no-script text only if the container carries it) | |
-| APP-16 | Debug API (tooling only; the smoke run's flags stay) | |
-| APP-17 | Page metadata | |
-| APP-18 | UI colours and type; title stripes and shadows (`FEAT_LOGO`) | |
-| CAM-09 | Photo mode's effect (`FEAT_PHOTO`) | |
+| APP-01 | Boot order, title over the flying city, progress | kept: title and status painted at about 25 ms in all three engines, "Raising the towers" shown through the compile; the city flies behind the menu. Simplified: four statuses, no progress bar (nothing can follow the compile), no loading glow |
+| APP-02 | Title and menu: every row, Esc, ≡, landscape fit | kept; simplified look (one letter-spacing, one panel style, flat pressed colour, no loading glow); title size `min(9vw,14vh)` so a phone on its side keeps the title on one line and the menu scrolls; the original's extra tightening below 30rem tall was cut (30 bytes) |
+| APP-03 | HUD: chip, hint, toast, touch buttons, notice | kept; fades by `Element.animate`; the hint wraps instead of running off a narrow phone |
+| APP-04 | Stats overlay (`FEAT_STATS`) | kept behind the switch, three lines (fps, frame and CPU ms; scale, tier, city; radio, speed, altitude); no draw or triangle counts (not exported in the shipped build) and no audio state. Off in the candidate |
+| APP-05 | Sound starts on the first ENTER only | kept: `audioStart` only in ENTER/Resume and Esc-resume handlers, wrapped so a browser without Web Audio still enters (Playwright WebKit) |
+| APP-06 | Mood | kept (menu eased and silent, T with a toast, stored, `?mood=`) |
+| APP-07 | Detail, now live | kept: `setTier`, no reload; the governor's changes come back through `onTier` |
+| new | Frame rate row and first-run cap | kept: 30 / 60 / Display; first run is the engine's (60 on touch-first, display otherwise) |
+| APP-08 | Full screen | kept: standard API with `navigationUI: 'hide'` (passed the packed-file test), state from `fullscreenchange`, hint where there is no API, nothing when launched standalone. Simplified: no webkit-prefixed pair (iPad Safari before 16.4 gets the hint); standalone detected by `display-mode` only |
+| APP-09 | Back to tour on touch | kept |
+| APP-10 | City row (`FEAT_SEED` for the typed field), `?seed=`, New | kept; with `FEAT_SEED` off the row shows the number and New |
+| APP-11 | Radio row and R | kept, frequencies on the buttons, caption "NAME freq · GENRE"; three stations with `FEAT_STATIONS5` off. Simplified: no per-button title (the caption names the station) |
+| APP-12 | Stored settings (the unused volume is dropped) | kept: one key `sc64`, a comma record, each field validated alone |
+| APP-13 | First-run tier, step-down | kept (first-run tier is the engine's device default; the original's memory/cores rule is gone, as designed) |
+| APP-14 | URL parameters | kept `?seed=`, `?q=low|medium|high` (this load), `?mood=sunset|midnight|miami`, `?autostart=1`; cut `?t=` (the engine has no way to pin the live clock) |
+| APP-15 | Messages (no-script text only if the container carries it) | kept: no WebGL2 (shortened: "Try a current browser, with hardware acceleration switched on."), start-up failure with the error, context lost with reload on restore; no no-script text (the container carries none) |
+| APP-16 | Debug API (tooling only; the smoke run's flags stay) | cut from the shipped file; DEV only `window.__A` (S, the kept tier, the mark) for tests |
+| APP-17 | Page metadata | simplified: title, viewport with `viewport-fit=cover`, theme colour, `apple-mobile-web-app-capable`, an orange sun-disc icon; cut: description, `mobile-web-app-capable`, the status-bar style, the icon's stripes (about 70 bytes together) |
+| APP-18 | UI colours and type; title stripes and shadows (`FEAT_LOGO`) | simplified palette (ink, magenta, cyan, yellow, orange, paper); stripes, two drop shadows and the overlay scanlines behind `FEAT_LOGO` (off in the candidate); reduced motion stops the transitions |
+| CAM-09 | Photo mode's effect (`FEAT_PHOTO`) | kept behind the switch (HUD hidden, menu turns it off); off in the candidate |
 
 ## 7. Idempotence and recovery
 
@@ -302,20 +302,182 @@ turned back on in one pass. Nothing outside this folder is written.
 
 ## 8. Progress
 
-- [ ] Not started.
+- [x] 2026-12-06 M1: `src/app/settings.ts` (pure: seed, stored record, step-down) with
+  `tests/app/settings.test.ts` (11 tests, shown failing once with a sabotaged `stepDown` and seed
+  limit); `src/app/index.ts` (one markup string, one style string, the HUD, the menu, the
+  handlers) and `src/main.ts` (boot order, a painted frame before each slow step and between the
+  layers' inits). **App bytes after M1: 5,388** packed (whole file 70,906 against 65,518 with T00's
+  stub app and main, same build, `.tmp/T13/real.mjs`), against the budget of 2,900. First version
+  was 6,240; the style was cut from about 2,040 to 1,478 quick bytes (one letter-spacing, one panel
+  look, fewer colours) and the fades moved to `Element.animate`.
+- [x] 2026-12-06 M2, M3: every row, ENTER/Resume, Esc, the keys' toasts, the touch buttons, full
+  screen, the City row, stored settings, messages; `tests/app/a-desktop`, `b-touch`, `c-messages`
+  `.input.mjs` drive the PACKED file (all switches on, 70,898 bytes): 31 checks, all ok.
+- [x] 2026-12-06 M4: the ladder measured (quick and real, section 12); the candidate (40 switches
+  off) built into `.tmp/T13/cand.html` (`node .tmp/T13/cand.mjs`) at **65,252 bytes**; app bytes
+  in it 4,306 (65,252 against 60,946 for T00's stub app and main with the same switches).
+- [x] 2026-12-06 Boot order changed after T00's start-up work (orchestrator's note): inits back to
+  back, no paint between them, no progress bar (section 10). Every check re-run on the 65,252
+  candidate: `npm run check:task -- T13` PASS; `npm run smoke -- --file .tmp/T13/cand.html` SMOKE OK
+  (Chromium on the RTX 4070 SUPER, first frame 1,146 ms; Firefox 5,987 ms; WebKit 6,169 ms);
+  `--phone` SMOKE OK (672 x 1497, 60.0 frames/s at 165 ticks/s; harness 30.0 / 59.9 / 164.9);
+  `SC_PACKED=.tmp/T13/cand.html npm run input` INPUT OK (50 ok, 30 of them the app's, no FAIL).
+- [ ] Left for others: `npm run gate` with default switches (needs `src/features.ts`, T16 / the
+  orchestrator); first frame within 1 s here and 3 s at CPU 4x (T00's start-up work; not met by
+  Firefox and WebKit, 1,146 ms in Chromium; the 4x run not made); the human checks of section 6.
 
 ## 9. Surprises and discoveries
 
-None yet.
+- **The app is 5.3 kB packed, not 2.9 kB** [O]: a full menu (eight rows, the City form, the HUD,
+  touch buttons, messages, stored settings, step-down) with one lean style string. The style alone
+  is about 1,400 quick bytes, the markup and text about 800, the code about 2,600.
+- **`npm run smoke` failed WebKit on the real app, not on the stub** [O], until T00's smoke began
+  waiting up to 60 s for the first frame: the app paints its title and yields, so `load` came
+  before WebKit's 6 to 8 s first frame and outside the 3 s window [mechanism I]. Fixed by T00.
+- **Firefox blocks the page through the compile** [O]: the title and status paint at 25 ms, but a
+  screenshot taken at 0.7 s waits until the menu is up (about 5.7 s), while Chromium and WebKit
+  show "Raising the towers" then (`shots/T13/f-*-early.png`). T00's start-up work.
+- **Playwright's WebKit has no `AudioContext`**, so `audioStart` threw and ENTER did nothing
+  there; ENTER now enters whatever `audioStart` does [O].
+- **A synthetic `visibilitychange` must bubble**: the browser's does (the engine and the app
+  listen on window) [O].
+- **`dist/` is shared**: a sibling rebuilt it all-on between my build and my test. Candidate
+  tests use `.tmp/T13/cand.html` with `SC_PACKED` (tests/app/lib.mjs) [O].
+- **Real per-rung savings are noisy**: zopfli's choices move a rung by up to about 100 bytes
+  (FEAT_PHOTO 8 quick, 104 real; FEAT_SWING 8 quick, 98 real), and other modules changed while I
+  measured (the candidate moved 65,212 to 65,292 in an hour with no change of mine). Only the
+  whole-file number of a candidate is firm.
+- With `FEAT_STATS` off the camera still reports H (`KEYS` in `src/camera/rig.ts` lists `KeyH`
+  always, unlike `KeyP`), so H is swallowed with nothing shown: a dead key in T12's paths.
 
 ## 10. Decision log
 
-None yet.
+- 2026-12-06 Visible words are lower case in the source and capitals by CSS, so the menu, the
+  toasts, `?mood=` and `?q=` share one spelling.
+- 2026-12-06 Buttons carry their action in `value`; one click handler per button calls `press`.
+  A menu choice is "row, choice", so `sync` sets every `aria-pressed` in one loop.
+- 2026-12-06 Toast and hint fade with `animate({opacity: [k, 0]})`: the opacity is clamped at 1
+  until the last 1/k of the time, so no timers and no CSS for the fade (-60 quick bytes).
+- 2026-12-06 The touch help joined the keys table under `FEAT_KEYS` ("the controls help"): it is
+  the touch form of the same menu extra, and the HUD hint still teaches the controls.
+- 2026-12-06 Each switch's CSS rides with it (`FEAT_SEED`, `FEAT_KEYS`, `FEAT_STATS`,
+  `FEAT_PHOTO`, `FEAT_CRT`): -154 and -50 quick bytes in the candidate.
+- 2026-12-06 Cut for bytes, all measured back to back: the description meta, the status-bar style
+  and `mobile-web-app-capable` metas, the icon's stripes (-46 quick together); the tightening
+  below 30rem tall (-30, replaced by the title's `min(9vw,14vh)`); the radio buttons' titles; the
+  loading glow (now plain ink); `?t=`.
+- 2026-12-06 **The ladder** (section 12): menu extras in the design's order, then T11's radio
+  order, then `FEAT_CRT` (a menu option, off by default, so no default picture is lost), then
+  every `subtle` and unclassed picture switch ranked by visible loss per byte (my judgement from
+  the layer plans and `docs/original/picture.md`; the street-level and close-up details first,
+  the far-view ones (`FEAT_SKY_LIGHTS`, `FEAT_GND_POOLS`) last). No `signature` or `supporting`
+  switch is in the candidate list.
+- 2026-12-06 **Boot order (final, after T00's background linking):** `appPage` (markup, settings
+  and the address into S, "Booting the grid"), a paint, "Surveying the city", a paint, `boot`,
+  `appBoot` (tier from storage, `?q=`, step-down; frame cap; the mark saved; `onTier`,
+  `onLost`), "Raising the towers", then post, sky, ground, buildings, street, air, beams, holo
+  back to back, `govInit`, `cameraInit`, `run`, and `appReady` polls until four frames are
+  drawn ("Ready", the menu, ENTER focused). The status stays on "Raising the towers" through the
+  compile, which `run` waits for while the page paints. Nothing draws before `run`'s loop.
+- 2026-12-06 The progress bar is cut (about 60 bytes): nothing can follow the compile, and three
+  steps of a bar said no more than the status line (orchestrator's note: do not fake one).
 
 ## 11. Contract change requests
 
-None.
+- (Withdrawn: smoke waiting for the first frame. T00 made that change while this task ran.)
+- **To T12, `src/camera/rig.ts`:** `KeyH` in `KEYS` only with `FEAT_STATS`, as `KeyP` is with
+  `FEAT_PHOTO` (camera imports features already), so H is not a dead key when the stats are off.
+- **To T16 / the orchestrator, `src/features.ts`:** the defaults for the cap, section 12.
 
 ## 12. Outcomes and retrospective
 
-Not finished.
+**Result against Purpose.** The file opens on the title over the flying city, ENTER starts the
+sound, the menu has every row (Screen only with `FEAT_CRT`), choices are remembered, the HUD says
+the mode and how to steer, and a touch-first phone has the menu, full-screen and Back to tour
+buttons. Everything the operator asked for in the original is in the candidate: full screen on
+Android (row and HUD button, `navigationUI: 'hide'` tested in the packed file), Back to tour, the
+City row (`?seed=` and New; the typed field is `FEAT_SEED`, off in the candidate), the Radio row
+with frequencies (three stations with `FEAT_STATIONS5` off), the menu not pausing the music, a
+station chosen before ENTER not starting the sound. R9: `audioStart` is called only from the ENTER,
+Resume and Esc-resume handlers, and the packed-file test saw the session set to `playback` before
+the context was made.
+
+**Bytes.** App and entry: 5,348 with every switch on (70,882 against 65,534 for T00's stub app and
+main, same build), 4,306 in the candidate; budget 2,900. `npm run size -- app` prints 12,352: its
+stub of `src/app/index.ts` also drops the audio module, which only the app imports now, so that row
+is not the app's cost.
+
+**The ladder** (cumulative, in this order; real bytes are `npm run build`'s pipeline,
+`.tmp/T13/realladder.mjs`, all on 70,890 at the time; sources of other tasks changed during the
+25-minute run, so single rungs are noisy by up to about 100 bytes and only the candidate's whole
+number below is firm):
+
+| # | Switch | Rung | Saves | Cumulative | Viewer loses |
+|---|---|---|---|---|---|
+| 1 | FEAT_STATS | menu extra | 258 | 258 | the H stats overlay |
+| 2 | FEAT_PHOTO | menu extra | 104 | 362 | P photo mode |
+| 3 | FEAT_GAMEPAD | menu extra | 232 | 594 | gamepad flying |
+| 4 | FEAT_KEYS | menu extra | 194 | 788 | the keys table / touch help in the menu |
+| 5 | FEAT_LOGO | menu extra | 128 | 916 | title stripes, glows, scanlines |
+| 6 | FEAT_SEED | menu extra | 144 | 1,060 | typing a city number (New and `?seed=` stay) |
+| 7 | FEAT_AMBIENCE | radio | 96 | 1,156 | fly-by whooshes and the bed |
+| 8 | FEAT_SWING | radio | 98 | 1,254 | Plaza's swing |
+| 9 | FEAT_VARIANTS | radio | 272 | 1,526 | per-station instruments |
+| 10 | FEAT_STATIONS5 | radio | 104 | 1,630 | Starport and Plaza stations |
+| 11 | FEAT_CRT | picture (menu option, off by default) | 114 | 1,744 | the Screen row's CRT look |
+| 12 | FEAT_GND_POSTS | subtle | 368 | 2,112 | lamp posts (glows stay) |
+| 13 | FEAT_HULL_DETAIL | subtle | 668 | 2,780 | lit hull details on near craft |
+| 14 | FEAT_BLD_SHOP_ROOMS | subtle | 344 | 3,124 | shop interiors |
+| 15 | FEAT_BLD_PLANT | subtle | 146 | 3,270 | roof plant |
+| 16 | FEAT_BEAM_MOTES | subtle | 112 | 3,382 | motes in the beams |
+| 17 | FEAT_BLD_HELIPADS | subtle | 120 | 3,502 | helipads |
+| 18 | FEAT_SKY_CLOUDS | subtle | 128 | 3,630 | thin low cloud wisps |
+| 19 | FEAT_BUS_WINDOWS | subtle | 114 | 3,744 | bus windows and sign, van door window |
+| 20 | FEAT_CAR_TRIM | subtle | 176 | 3,920 | car skirts, stripes, taxi sign, light bars |
+| 21 | FEAT_BLD_GLASS | subtle | 120 | 4,040 | sky reflection in glass |
+| 22 | FEAT_BLD_ROOMS | subtle | 256 | 4,296 | rooms behind near windows |
+| 23 | FEAT_SWAY | subtle | 98 | 4,394 | flying traffic's weave, bank, bob |
+| 24 | FEAT_BLD_SHAPES | subtle | 144 | 4,538 | neon shapes in shop windows |
+| 25 | FEAT_GND_SLABS | subtle | 74 | 4,612 | slab joints |
+| 26 | FEAT_GRAIN | unclassed (post) | 40 | 4,652 | film grain (dither stays) |
+| 27 | FEAT_CA | unclassed (post) | 88 | 4,740 | chromatic aberration |
+| 28 | FEAT_BLD_BARS | subtle | 64 | 4,804 | glazing bars |
+| 29 | FEAT_BLD_REVEAL | subtle | 72 | 4,876 | window reveals |
+| 30 | FEAT_BLD_RING_SIGNS | subtle | 72 | 4,948 | ring signs |
+| 31 | FEAT_SKY_BAND | subtle | 24 | 4,972 | milky star band |
+| 32 | FEAT_PLUMES | unclassed | 24 | 4,996 | hero ships' exhaust plumes |
+| 33 | FEAT_GND_STOP | subtle | 112 | 5,108 | stop bars |
+| 34 | FEAT_GND_ZEBRA | subtle | 56 | 5,164 | zebra crossings |
+| 35 | FEAT_GND_FLOOR | subtle | 16 | 5,180 | block floor grid |
+| 36 | FEAT_COAT | subtle | 26 | 5,206 | the long-coat walker |
+| 37 | FEAT_WHEEL_RING | subtle | 22 | 5,228 | wheel accent rings |
+| 38 | FEAT_BEACON | subtle | 66 | 5,294 | belly beacons |
+| 39 | FEAT_SKY_LIGHTS | subtle | 176 | 5,470 | sparkling city lights on the horizon |
+| 40 | FEAT_GND_POOLS | subtle (supporting at street level) | 104 | 5,574 | lamp light pools |
+| next | FEAT_HERO_DETAIL | supporting | 234 | 5,808 | freighter containers and mast, airship fins, patrol wings |
+| then | FEAT_PATROL_LIGHT | supporting | 158 | 5,966 | patrol craft's searchlight cone |
+| then | FEAT_HOLO_WIPE | supporting | 114 | 6,080 | wipe between adverts |
+
+**The candidate** = rungs 1 to 40, built after the last change of this task: **65,252 bytes**, 28
+under 65,280 and 284 under the cap. It needs every `subtle` picture switch and every unclassed one;
+the four holo switches ROLL, FRINGE, GLITCH, BOB save 0 (never built). If a later build of the same
+list lands above 65,280, the next rung is FEAT_HERO_DETAIL, the first `supporting` one.
+
+**Frame cost.** The page draws nothing per frame: no timers (fades are `animate`), the stats
+refresh every 400 ms only with `FEAT_STATS` and its class on, the title's dim is a translucent
+gradient on the overlay (no `filter` on the canvas), and the overlay is `visibility: hidden`
+while running.
+
+**Looked at** (`shots/T13/`, packed file): title, HUD and menu in Chromium, Firefox and WebKit at
+1280 x 720, at 448 x 998 ratio 3 with touch, at 998 x 448 and 360 x 640; the loading title
+("Raising the towers") in Chromium and WebKit; the no-WebGL2 message and the lost-context notice.
+Seen and fixed on the way: the title's italic Y clipped in WebKit (padding), WebKit's serif ENTER
+(`system-ui` without a fallback), the hint running off a phone (now wraps), two-line labels (label
+column 7rem), the title on two lines with a phone on its side (`min(9vw,14vh)`), the City row's
+number top-aligned with `FEAT_SEED` off. No title picture of the original exists in
+`docs/reference/`; I compared against the original's `index.html` styles, not a rendering.
+
+**Not verified.** A real phone or tablet (Full screen, Back to tour, City and Radio rows: H-T12-7,
+H-T12-8 still open); Safari on an iPhone (R9 is checked only as the order of calls); the start-up
+times at CPU 4x; first frame within 1 s (Chromium 1,146 ms, Firefox and WebKit about 6 s);
+`npm run gate` with default switches; the webkit-prefixed full screen of old iPads (cut).

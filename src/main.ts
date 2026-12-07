@@ -1,12 +1,16 @@
-// STUB by T00, owned by T13, which replaces this file: the entry of the shipped file
-// (plans/T13-app-shell.md). The stub wires every module the way the app will, so the whole program
-// bundles, packs and runs from the first day: a canvas, boot, each module's init, the governor and
-// the camera, then the loop.
-import { appStart } from './app/index';
+// The entry of the shipped file: the boot order (plans/T13-app-shell.md M1 and its Decision log;
+// behaviour.md APP-01; design 5.6). Owner: T13. The page and everything the user sees is src/app.
+//
+// The title and "Booting the grid" are painted first, then "Surveying the city" before boot (the
+// plan and the context). Then "Raising the towers", and every init back to back: prog() only
+// queues each program, and run() waits for the links (gl.ts ready(), polled once a frame), so the
+// page keeps painting that status through the compile, and a paint between inits would only delay
+// queueing (orchestrator's measurement: 1,919 to 1,754 ms to the first frame without them).
+// Nothing draws before run's loop starts.
+import { appAction, appBoot, appFail, appPage, appReady, appStatus } from './app/index';
 import { boot, run } from './engine';
 import { govInit } from './gov';
 import { cameraInit } from './camera/index';
-import { audioStart } from './audio/index';
 import { init as post } from './post/index';
 import { init as sky } from './sky/index';
 import { init as ground } from './ground/index';
@@ -16,13 +20,17 @@ import { init as air } from './air/index';
 import { init as beams } from './beams/index';
 import { init as holo } from './holo/index';
 
-// The page is created by the payload: the viewport (without it a phone lays the page out 980 px wide).
-document.head.innerHTML = '<meta name=viewport content="width=device-width,initial-scale=1">';
-const canvas = document.createElement('canvas');
-canvas.style.cssText = 'position:fixed;inset:0;width:100%;height:100%';
-document.body.style.cssText = 'margin:0;background:#000';
-document.body.append(canvas);
-if (boot(canvas)) {
+/** Resolves after the next paint. */
+const paint = (): Promise<unknown> => new Promise((r) => requestAnimationFrame(() => setTimeout(r)));
+
+async function start(): Promise<void> {
+  const canvas = appPage();
+  await paint();
+  appStatus(1);
+  await paint();
+  if (!boot(canvas)) return appFail(0);
+  appBoot();
+  appStatus(2);
   post();
   sky();
   ground();
@@ -32,8 +40,9 @@ if (boot(canvas)) {
   beams();
   holo();
   govInit();
-  cameraInit(canvas, () => {});
-  appStart();
-  addEventListener('pointerup', audioStart);
+  cameraInit(canvas, appAction);
   run();
-} else document.body.append('This needs WebGL2.');
+  appReady();
+}
+
+start().catch(appFail);
