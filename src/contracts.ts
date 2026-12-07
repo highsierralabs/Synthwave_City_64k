@@ -249,7 +249,8 @@ export const O_SPRITES = 80;
 
 // ---- texture units (sampler T<n> reads unit n) ---------------------------------------------------
 /** 0 pass input (post), 1 mirror image, 2 cells (both bound by the engine every pass), 3 billboard
- *  atlas (its owner binds it), 4 instance records (drawSet binds them), 5 to 7 post's. */
+ *  atlas (its owner binds it), 4 instance records (drawSet binds them), 5 post's, 6 free, 7 the
+ *  helper's scratch unit (textures are created and mipmapped there; no shader samples it). */
 export const TEX_INPUT = 0;
 export const TEX_MIRROR = 1;
 export const TEX_CELLS = 2;
