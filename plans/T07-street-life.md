@@ -370,6 +370,18 @@ handover at 240–320 m shows a pop or a double that tuning does not remove, mov
   (section 6), bytes measured (section 6). `npm run check:task -- T07`: `PASS T07-street-life`.
 - [ ] Over budget: 7,358 against 6,800; 6,980 with all five "first to go" switches off. Waiting on
   the orchestrator (section 12).
+- [x] 2026-12-07 review round 1, finding 11 (`.tmp/review/r1-findings.md`), confirmed and fixed:
+  at High (density 1) a cell with share 1 (lowrise alleys, or a plaza) asked for
+  `240 + 6` slots, so `fillPeople` emitted a sixteenth group, entry `15 * 1600 + cell` >= 24000,
+  which `people.glsl` reads as a block face of sidewalk (seed 1984, plaza cell 1503: entry 25503,
+  sidewalk line 37, block 23). That group's own slots (240 to 255) are never shown in a cell, so
+  the count is now capped at 240 (15 entries) in `src/street/lanes.ts`. This is this build's
+  encoding, not the original's (it keeps cells and sidewalks in separate instance fields). New
+  test in `tests/street/lanes.test.ts` (a camera in every cell, sidewalks off, every entry below
+  24000): failed before (`camera in cell 0: expected 25559 to be less than 24000`), passes.
+  Pictures `--view street` and `--view plaza` (sky, ground, buildings, street, post) before and
+  after: 0 differing pixels; vertices 56,424 to 56,328 and 57,696 to 57,408. Bytes (`npm run
+  size -- street`, back to back): +6 marginal, -8 file.
 
 ## 9. Surprises and discoveries
 

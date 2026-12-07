@@ -190,8 +190,9 @@ export function fillPeople(list: Uint16Array, span: Span, SPAN: Float64Array, se
         const ez = Math.max((fz + dz) * CELL - camZ, camZ - (fz + dz + 1) * CELL, 0);
         if (ex * ex + ez * ez >= radius * radius || !(ALLEY[cell * 16 + 3]! + ALLEY[cell * 16 + 11]! || district == D_PLAZA)
           || !seen(fx + dx, fz + dz, 0, 3)) continue;
-        // An alley's slot belongs to alley place slot mod 6, so a few more slots than people.
-        for (let sub = 0; sub * PEOPLE_K < Math.round(240 * density) * CROWD[district]! + 6; sub++) list[n++] = sub * 1600 + cell;
+        // An alley's slot belongs to alley place slot mod 6, so a few more slots than people; never
+        // past 240 (15 entries), where no slot is shown and an entry would read as a sidewalk's.
+        for (let sub = 0; sub * PEOPLE_K < Math.min(Math.round(240 * density) * CROWD[district]! + 6, 240); sub++) list[n++] = sub * 1600 + cell;
       }
     }
   }

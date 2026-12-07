@@ -141,6 +141,21 @@ describe('car lists', () => {
     expect(entries).toBeLessThanOrEqual(CAR_CAP);
   });
 
+  it('every cell entry stays below the sidewalk range at full density (review round 1, finding 11)', () => {
+    buildAlleys();
+    const list = new Uint16Array(PEOPLE_CAP);
+    let cells = 0;
+    // A camera in the middle of each cell, sidewalks off: every entry is a cell's (people.glsl reads
+    // 24000 and up as a block face of sidewalk). Seed 1984's plaza cell 1503 is among them.
+    for (let cell = 0; cell < CELLS * CELLS; cell += 1) {
+      const cx = cell % CELLS, cz = Math.floor(cell / CELLS);
+      const n = fillPeople(list, () => 0, OUT, () => 1, (cx + 0.5) * CELL, 2, (cz + 0.5) * CELL, 1);
+      for (let i = 0; i < n; i++) expect(list[i]!, `camera in cell ${cell}`).toBeLessThan(24000);
+      cells += n ? 1 : 0;
+    }
+    expect(cells).toBeGreaterThan(1000);
+  });
+
   it('people lists stay within their capacity', () => {
     buildAlleys();
     const list = new Uint16Array(PEOPLE_CAP);
