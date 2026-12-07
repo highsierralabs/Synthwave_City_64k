@@ -35,7 +35,8 @@ describe('hologram records', () => {
     let nt = 0;
     for (let i = 0; i < plan.siteCount; i++) if (plan.sites[i * SI_N] == K_TICKER) nt++;
     expect(panels.length).toBe(panelSites.length);
-    expect(panels.length).toBe(1000);
+    // The original's 1,000 panels and this build's 594 extra billboards (architecture.md D-31).
+    expect(panels.length).toBe(1594);
     expect(tickers.length).toBe(nt);
     expect(cells[0]!.length).toBe(panels.length);
     panels.forEach((r, n) => {
