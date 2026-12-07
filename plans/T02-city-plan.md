@@ -341,6 +341,13 @@ failure. Nothing outside this folder is written.
   float32. Seen failing first (`expected +0 to be 27444` with the assignment taken out), then
   `tests/plan` 78 of 78 with every golden digest unchanged. Bytes: see T09's note (the plan and the
   beams were measured together).
+- [x] 2026-12-07 review round 1, finding 9 (`.tmp/review/r1-findings.md`), the original's
+  behaviour, left: `collide` skips a round box when the sphere's centre is above the roof and
+  outside the cylinder's radius, so it misses the upper rim. The original's `collide`
+  (`src/city/queries.ts` at 9e8f90c) has the same branch line for line, and on the reviewer's case
+  (seed 1984, box 298, sphere 1.8 m at 5385.013, 174.785, 121.200) both return false and leave
+  the point where it was (`node .tmp/R1/collide.mjs`, the original extracted read-only with
+  `git show`). No change; golden digests untouched.
 
 ## 9. Surprises and discoveries
 
