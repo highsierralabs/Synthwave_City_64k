@@ -33,6 +33,35 @@ the original" rests on pictures someone opened, not on each layer's own check.
   were hard to get right there: bloom washing out the frame, holograms losing against lit
   facades, fog hiding the tile repeat. Read its findings before starting.
 
+### Handed over by earlier tasks (orchestrator, 2026-12-07)
+
+Differences from the original seen while building, reviewing and testing, for this task to look
+at beside the original and settle (fix, or enter in the ledger with the reason):
+
+- **Street** (T07): the tail lamps of the cars ahead glow more weakly than the original's in the
+  street view; cars between 640 and 880 m are a little dimmer.
+- **Ground** (T05; the stranger's test): puddle shapes differ from the original's; at viewpoint 1
+  a purple, car-shaped smear sits on the road in every frame with no car above it
+  (`shots/STRANGER/t16_ghost_00.png`, `_06`, `_11`): a puddle, or a reflection that should not
+  be there? The lamp post is straight where the original's bends (posts are switched off for the
+  cap at the moment).
+- **Air** (review round 1's executor): in the hero-ship views the original's freighter hull is a
+  lighter purple than this build's.
+- **Holograms** (T10; the stranger's test): at viewpoint 6 (Plaza) the tester saw a light column
+  with rings and no wire solid over the plaza (`shots/STRANGER/t3_chromium_view6.png`): is one in
+  view there in the original? The cone and the bright floor ring under each solid are not built
+  (D-26). Art differences in three station billboards (Velvet's lettering, Starport's burst,
+  Obsidian's shard colour). WebKit draws gradient wordmarks in one flat colour.
+- **Beams** (T09): fill is 70% of the original's against a 60% target (T14 measures).
+- **Detail tiers** (the stranger's test): Medium and High could not be told apart on a desktop at
+  ratio 1 (same canvas size, same draw calls). Check what the original's two tiers change there.
+- **Motion not yet checked with sequences:** the air layer's craft positions against the
+  TypeScript mirror (T08's `agree.mjs` was never written), the ripple drift's reversal at 2048 s
+  (T05), the tour in motion after the camera-first update order (T00).
+- **Switched off for the cap** (`plans/T16-squeeze.md` Progress): every `subtle` picture switch.
+  Compare with the switches as the squeeze leaves them, and with everything on (`--off` none in a
+  scratch tree), so the ledger can say what each costs in the picture.
+
 ## 3. Scope
 
 Owned: `docs/compare/**`. This task is a **serial window**: while it runs nothing else does, and
