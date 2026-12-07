@@ -400,8 +400,14 @@ per-frame CPU budget for the whole program is in §5; a layer's share of it is c
 - The engine's block pre-test uses the largest `reach` of any cell-listed set, so one set with a
   very long reach slows the walk for every layer. The beams fill their own list instead
   [O: T09].
-- Updates run before the camera's update, so `laneSpan` and `cellSeen` see the previous frame's
-  view; pad by what a frame can move (12 m covers the tour) [O: T07].
+- The camera's update runs first (`addUpdate(fn, 1)`), then the engine computes the view, then the
+  other updates run: `laneSpan`, `cellSeen` and `discSeen` in an update see this frame's view
+  (`tests/engine/view-gpu.mjs`, in the gate). The street's 12 m pad and the air's 130 m pad still
+  include a frame of camera lag that no longer exists [O: T07; changed by T00 after review 1].
+- **Unit tests load `src/features.ts` with every switch on** (`vitest.config.mjs`), whatever the
+  release has switched off; the packed file as switched is checked by `npm run smoke` and
+  `npm run input`, whose app scenarios read the switch state from `src/features.ts` and the
+  build's `--off` list [O: T13's landing].
 - The ground is at depth 0.9999 (20 km): anything at or above y = 0 nearer than that draws in
   front; nothing may be modelled below y = 0. Order: posts and the ground disc at `O_GROUND`,
   glow sprites at `O_SPRITES` [O: T05].
