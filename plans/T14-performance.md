@@ -1,12 +1,12 @@
 ---
 id: T14-performance
 title: A cool phone
-status: draft
+status: in-progress
 depends_on: [T13]
-owns: [src/gov.ts, tests/gov/**, dev/lab/**, docs/PERF.md, plans/T14-performance.md]
+owns: [src/gov.ts, src/gov/**, tests/gov/**, dev/lab/**, docs/PERF.md, plans/T14-performance.md]
 reads: [architecture.md, AGENTS.md, src/**, tools/ref/**, docs/original/perf-baseline.md]
 budget: 500
-updated: 2026-12-06
+updated: 2026-12-07
 ---
 
 # T14: a cool phone
@@ -182,6 +182,74 @@ absence, bloom levels, target format, densities and radii, the probe's target, p
 the phone showed. Re-run M2. Record in `docs/PERF.md` what the operator reported, word for word,
 and what was changed because of it.
 
+### Ready for the checkpoint (M4, 2026-12-07)
+
+Everything the phone checkpoint needs, for whoever runs it (the orchestrator, or a fresh session
+resuming after D-25's clean stop). This section is the record; the run log says when it was asked.
+
+**(a) Rebuild the candidate and the lab pages** (from the build folder; about 40 s):
+
+```
+npm run build; npm run lab
+```
+
+`npm run build` writes `dist/synthwave-city-64k.html` (the candidate, 65,356 bytes on 2026-12-07);
+`npm run lab` writes `dist/lab.html` (every picture switch on) and `dist/lab-release.html` (the
+release's switches). Neither lab file is capped or shipped.
+
+**(b) Serve them** on 127.0.0.1 only, port 5210, stopping by itself after 45 minutes:
+
+```
+npm run serve -- --for 45
+```
+
+It blocks (run it in the background) and logs every request with its time, so you can see when
+the phone has opened a page. It serves only the files directly inside `dist/`; `/` lists them.
+The operator maps their own tailnet address to this PC's port 5210; this build runs no `tailscale`
+command. Stop it with Ctrl+C or let `--for` end it; check that nothing listens on 5210 afterwards.
+
+**(c) The words to give the operator** (replace ADDRESS with the address they use for this PC's
+port 5210):
+
+> The city is ready for your phone. Two pages, about 20 minutes, screen on the whole time
+> (set the screen timeout to 10 minutes or more first).
+>
+> 1. Open ADDRESS/lab.html. Wait for the menu (a few seconds).
+> 2. Tap the yellow LAB button (bottom left), then BENCH 60 s. Don't touch the phone for a minute.
+> 3. A block of text appears. Tap COPY and paste it into your reply (or take a photo). Tap CLOSE.
+> 4. Tap LAB, then in the mirror row tap off, then BENCH 60 s. Copy or photo again.
+> 5. Tap LAB, set mirror back to on, in the gov probe row tap fence 60%, then BENCH 60 s. Copy or
+>    photo again.
+> 6. Open ADDRESS/synthwave-city-64k.html?q=medium and tap ENTER. Leave it flying for 10 minutes
+>    at these settings, screen on, sound as you like.
+> 7. Reply with the three texts and: how warm the phone got (cool, warm or hot), whether the
+>    motion looked smooth, whether the picture looks good enough at the phone's size, and anything
+>    that looked or sounded wrong.
+
+Why each step: 2 is the build as it would ship (with every picture feature on, which is what the
+final squeeze will try to bring back); 4 says what the mirror costs on the phone; 5 says whether
+the GPU probe helps or, as on this desktop, walks the tier down; 6 is the candidate itself, which
+the lab cannot replace for heat (`?q=medium` starts at Medium whatever the lab left stored). If the
+operator has time for more, `ADDRESS/lab-release.html` and one bench there says what the
+switched-off features cost.
+
+**(d) What each answer changes in M5:**
+
+| The operator reports | It means | M5 does |
+|---|---|---|
+| Bench 1: about 60 frames/s, "long" under 1%, scale 1.00 with 0 changes; phone cool or warm after 10 min | Medium holds 60 at full size with headroom the governor cannot see but the hand can | Nothing to the touch tier; `FEAT_PROBE` stays off and its code can go (T16 gets about 0 bytes back, it is already off); record the readings in `docs/PERF.md` |
+| Bench 1 holds 60 at scale 1.00, but the phone is hot after 10 min | The work per frame is too much for the phone's sustained power, though it meets the deadline | Lower Medium's cost: ratio cap 1.5 to 1.25 (or Medium's scale range to 0.6 to 0.85), then the mirror target smaller (0.5 to 0.35); if bench 3 held its tier with fewer scale changes, turn `FEAT_PROBE` on (80 to 100 bytes of the 180 of room) |
+| Bench 1: scale changes, or tier ends at L | The phone cannot hold Medium at full size | Compare bench 2: if the mirror off holds 60 at 1.00, make Medium's mirror smaller or drop layers from it on touch; otherwise lower the ratio cap. Check the floor's render height (Decision log) |
+| Bench 2 (mirror off) clearly better than bench 1 (more frames, fewer scale changes, fence median well down) | The mirror pass is the phone's main cost | Smaller mirror target on Medium, fewer mirrored layers, or no mirror mipmaps on touch (hand-over item) |
+| Bench 3 (probe on) ends at L or many scale changes while bench 1 held 1.00 | The busy-share target fights the phone's clock as it did here | `FEAT_PROBE` stays off; T16 may cut its code |
+| Bench 3 holds Medium with few changes, its "past 60%" share is small, and the phone was hot | The fence is a usable headroom signal on this phone | `FEAT_PROBE` on in the release; re-run M2 |
+| "timer query: median ..." (offered) | Android Chrome exposes the timer | A timer-query probe could replace the fence (more bytes; only if the fence misreads) |
+| First frame over 3 s | Start-up on the phone is slow | Fewer or cheaper programs on the touch tier (the towers' fragment shader first) |
+| Smooth "no", though benches say 60 | Pacing, not throughput: p99 and max intervals; the cap's 3 ms tolerance at 120 Hz | Look at p99/max in the texts; tune the engine's cap tolerance (T00's) |
+| Picture "not good enough" (soft) at the phone's size | Too few pixels | Raise Medium's ratio cap or scale floor, measured against heat |
+| Something looked wrong (bands, specks, black blocks) | A phone-only precision or format defect (16-bit `mediump`, R11F mirror) | Reproduce with the lab's targets switch (16F, 11F, 8bit) and the software rasteriser; owner plan fixes |
+| No answer | D-25 | The run stops cleanly; this section is how to resume |
+
 ## 6. Validation and acceptance
 
 - `npm run check:task -- T14` exits 0; the governor's unit tests pass and were seen failing.
@@ -208,15 +276,161 @@ another task's path is one logged step that can be reverted alone.
 
 ## 8. Progress
 
-- [ ] Not started.
+- [x] (2026-12-07) Started, M1 to M4 only (M5 is for whoever resumes after the phone checkpoint).
+  Packed file at the start: 65,428 bytes, 108 bytes of room, `gov` still T00's stub.
+- [x] (2026-12-07) M3, the rule: `tests/gov/rule.test.ts` (9 tests) written first and seen failing
+  against a placeholder that returned the scale unchanged (5 failed, the 4 "holds still" cases
+  passed); then `src/gov/rule.ts`; 9 of 9 pass. `src/gov.ts` applies it, with the fence probe
+  behind `FEAT_PROBE`.
+- [x] (2026-12-07) Bytes: the first rule (three counters) cost 186 packed bytes, the probe 88 more
+  (65,702). Rewritten around one counter: governor 146, probe about 100. Every rule variant measured
+  lands between 65,574 and 65,612 without the probe (zopfli noise of about 40), all over the cap.
+  `FEAT_PROBE` off (step 2 of the brief): 65,574, still 38 over. `FEAT_HERO_DETAIL` off (step 3, the
+  first rung): **65,356, room 180** (it bought 218). The probe was tried back on (65,436, room 100)
+  and then left off for the reason in the Decision log.
+- [x] (2026-12-07) M1: `npm run lab` builds `dist/lab.html` (every picture switch on, and the probe
+  with a runtime switch) and `dist/lab-release.html` (the release's switches). Opened in Chromium
+  phone emulation from `file://` and over http (`scripts/serve.mjs`), and in WebKit phone emulation
+  from `file://`: no console error; the panel's switches change what they say (mirror off: draws
+  44 to 34, triangles 50 k to 36 k; street off: 47 k); a bench ran and its summary was copied
+  (Clipboard API on http(s)/file, the textarea fallback elsewhere). Pictures: `shots/T14/`.
+- [x] (2026-12-07) M3, the proof: `npm run smoke -- --phone` now loads the packed file with an
+  injected GPU load (each full-screen triangle drawn again N times): load 120, Medium's scale 1.0 to
+  0.70, back to 1.0 6.8 s after the load went; load 600, Medium to Low in 12 s, never back up in
+  12 s without load, and Low again after a reload (canvas 380 x 848). Plus a WebKit phone run of
+  the product (a hand-over item).
+- [x] (2026-12-07) After post's split that load no longer loaded the GPU (`smoke --phone` failed:
+  the scale did not move; each repeated post draw had become ten times cheaper). The load is now
+  a full-screen shader of N iterations a pixel drawn after the final pass, adding 0 to the picture,
+  with N grown by half every 4 s until the scale moves: N 50,625, Medium 1.0 to 0.9, back to 1.0
+  1.8 s after the load went; 4N = 202,500, Medium to Low in 7.8 s, never back up in 12 s without
+  load, Low after a reload. SMOKE OK.
+- [x] (2026-12-07) M2, first pass (`.tmp/T14/measure-all.sh`, logs `.tmp/T14/m-*.txt`): both
+  builds at P Medium and D High, three runs each, audio, R7. GPU at P: 4.04 ms a frame as shipped
+  against the original's 2.04, post 2.5 ms of it. Found the cause (one post program), split it
+  (Decision log), pictures identical, 0 bytes.
+- [x] (2026-12-07) M2, second pass (`.tmp/T14/measure-2.sh`, `m2-*.txt`): this build again, the
+  uncapped copy, the lists, WebKit, R7. `docs/PERF.md` written: R6 (a), (c), (d) met; **(b) missed
+  as worded** (2.650 ms against 2.035, 130%) while the same frame with the GPU kept busy is 15% of
+  the original's; R7 met (p95 6.2 ms). Every hand-over item measured or left with a reason
+  (`docs/PERF.md`, last table).
+- [x] (2026-12-07) M4: "Ready for the checkpoint" (section 5) written: commands, the serve script
+  (tried: 200, 404 out of `dist/`, 405 for POST, `--for` ends it), the operator's steps, the
+  answer table. `dist/` rebuilt after the last change (65,356 bytes; both lab files).
+- [x] (2026-12-07) Final checks on the tree as left: `npm run check:task -- T14` PASS (9 tests);
+  `npm run gate` GATE OK (verify OK); `npm run smoke` SMOKE OK (Chromium p95 6.2 ms; WebKit's
+  picture is the menu over a blank canvas, Surprises); `npm run smoke -- --phone` SMOKE OK;
+  `npm run input` INPUT OK. No server, browser or watcher left running.
+- [x] 2026-12-07 (orchestrator) The block below is taken over as design change request DC-01
+  (`docs/RUN_LOG.md`, "Design changes"; design D-28): put to the operator with the phone checkpoint,
+  with the full-clock reading recommended and used provisionally. The plan is `in-progress` again:
+  nothing in M5 waits on the answer except the wording of the R6 table.
+- [ ] **Blocked (2026-12-07): R6 (b) as worded cannot be met by doing less work while R5's cap
+  stands** (`docs/PERF.md`, "Why (b) misses"). R6 is agreed (architecture.md 7, A2): the operator
+  chooses between accepting the miss, measuring (b) with the GPU at full clock (15%, met), or by
+  GPU busy time per second (47%, met). Nothing in M5 waits on it except the wording of the R6
+  table; the checkpoint can be asked as M4 says.
+- [ ] M5 (whoever resumes): with the operator's answers, the table at the end of "Ready for the
+  checkpoint".
 
 ## 9. Surprises and discoveries
 
-None yet.
+- **A fence made outside the frame's task is not flushed** (Chromium 156 on the RTX, 2026-12-07):
+  the governor's first probe (a `fenceSync` in a timeout after the frame) read busy on 93% of
+  frames while the timer query read 1.7 ms a frame, and stepped Medium to Low in 8 s. With
+  `gl.flush()` after the fence: 1% busy while idle under the menu.
+- **A busy-share target fights the GPU's clock** [O on the RTX; I for a phone]: even flushed, on
+  the tour with vsync on the fence was still out at 10 ms (60% of the 60 cap) on 8% of frames, in
+  bursts, while the timer query's median was 2 ms; the rule then walked Medium to Low in 15 s on a
+  GPU about twenty times the phone's. The lab's own fence (made in the frame's task, polled every
+  millisecond or so) read median 5 to 8 ms and was past 60% of the interval on 3 to 36% of frames
+  depending on the minute. A GPU that lowers its clock when it idles stretches a light frame; a
+  governor that answers by lowering the resolution never reaches a floor it is happy with. Whether
+  the phone does the same is what the lab's "fence ... past 60%" line will say.
+- **This desktop's display now ticks at 165 Hz**, not 144 (every smoke run today: 164 to 165
+  ticks a second). A 60 cap then draws every 12.1 or 18.2 ms; the rule's long-frame line (1.4 x
+  the target, 23.3 ms) is clear of both.
+- **WebKit here draws the phone viewport (448 x 998 at ratio 3) at 9 to 18 frames a second**
+  (the lab and the product), first frame 6.0 s; its renderer string says only "Apple GPU". The
+  governor lowered the scale there within a few seconds, as it should.
+- **One post program for four passes cost four to ten times the work of the passes themselves**
+  on this GPU (Decision log, post is three programs). The same shape (uniform branches by tier in
+  one program) is in the sky and ground shaders (a hand-over item): the next place to look.
+- **A capped build reads ten times its work in GPU time with vsync on** (`docs/PERF.md`): 0.227
+  ms a frame with the GPU busy, 2.650 ms capped at 60 with vsync on; the original, uncapped, reads
+  1.35 times its busy figure. This is what makes R6 (b) miss as worded.
+- **WebKit loses its frames to the menu's overlay** (`docs/PERF.md`): 44 frames a second over the
+  title and menu, 60 after ENTER, 64 with the overlay hidden; the overlay's full-screen gradient is
+  the largest single rule (55 without it). For T13, if an iPhone ever matters: only while the menu
+  shows.
+- **`npm run measure -- --only overdraw` returns no passes for this build** (`.tmp/T14/m-O-64k.json`:
+  `segs` empty, no error). The fill hand-over item stays unmeasured; tools/ref is T01's.
+- **The lists' walk is 0.16 ms at 6x CPU** with the real mix of sets (0.022 at 1x), over §5.3's
+  0.1 ms if that is meant at 6x, as T00 expected.
+- **Playwright's WebKit blanks a WebGL2 canvas resized mid-run** (`docs/PERF.md`, R5 section;
+  `.tmp/T14/wkmin.html` reproduces it with a canvas that only clears to red). The governor now
+  steps the scale in WebKit (it draws this page at 40 to 45 frames a second at 1280 x 720), so
+  `npm run smoke`'s WebKit picture is the menu over an empty canvas (mean 26.7, 1,954 colours; it
+  passes). A window resize did the same before the governor existed. Not this build's defect as
+  far as the minimal page shows; whether Safari does it is not known.
+- **`performance.now()` resolves to 0.1 ms** on these pages (not cross-origin isolated), so the
+  engine's `cpuMs` and every per-frame CPU figure taken in the page are in tenths.
+- **Writing a script through a heredoc halved its backslashes again** (a regular expression in
+  `scripts/lib/features.mjs`, fixed with the file tool before anything ran it). AGENTS.md says so.
 
 ## 10. Decision log
 
-None yet.
+- 2026-12-07, **plan owns `src/gov/**`.** The pure rule needs a file that imports nothing from the
+  browser; `src/gov/rule.ts` sits in the governor's own module for the import rules (module id
+  `gov`), so `scripts/lib/imports.mjs` needs no change. Nobody else owned the folder.
+- 2026-12-07, **the rule** (`src/gov/rule.ts`): long frame = interval over 1.4 x the target (the
+  cap's interval, 60 a second uncapped), or the probe busy; a leaky count (x 0.95 a frame) over 3
+  steps the scale down 0.1, and at the tier's floor answers "the tier below"; nothing in the first
+  120 frames or the 30 after a step; up 0.1 only 300 frames after the last step and once the
+  count is under 0.01. Why 1.4: a 60 cap on a 144 Hz display alternates 13.9 and 20.8 ms, and 20.8
+  is 1.25 x 16.7 to the hundredth; at 165 Hz it is 12.1 and 18.2. One counter for start, pause and
+  calm: half the bytes of three. The tier step goes through `setTier`, whose `onTier` callback in
+  the app (T13) stores it as the tier to keep: remembered for free.
+- 2026-12-07, **`FEAT_PROBE` off in the release** (the governor's own switch; brief step 2). The
+  fence at 60% of the interval walked a desktop twenty times the phone's down to Low (Surprises);
+  shipping it blind could do the same to every phone. Kept in the code with `gl.flush()`; the lab
+  carries it behind a runtime switch (off by default, as released), so the operator can try it.
+  Turning it on costs about 80 to 100 bytes; room now 180. M5 decides with the phone's numbers.
+- 2026-12-07, **`FEAT_HERO_DETAIL` off** (brief step 3, the first rung allowed): the governor
+  without the probe was 38 bytes over (65,574). Off bought 218 bytes (65,356, room 180).
+  Fidelity cost: the hero craft's detail (`AIR-10` containers and mast, `AIR-11` fins, `AIR-12`
+  wings and fins; T08's fidelity table). `src/features.ts` is T16's: noted in its Progress.
+- 2026-12-07, **the lab builds two files**, not one with a switch: the picture switches are decided
+  at build time (`#ifdef` and `const`), so a runtime switch between the switch sets would mean
+  shipping both. `lab.html` turns on every picture switch (sections T03 to T10 of
+  `src/features.ts`) and `FEAT_PROBE`; `lab-release.html` has the release's.
+- 2026-12-07, **the lab duplicates `src/main.ts`'s boot order** in `dev/lab/index.ts`, with
+  `devLayer(name)` before each layer's init, so the engine's new DEV-only `devOff` can switch a
+  layer off by name. The two must be kept in step: the lab's header says so; `src/main.ts` (T13's)
+  was not edited.
+- 2026-12-07, **the governor's lowest render height** (the orchestrator's question about the
+  street's 12 m pad, good down to about 215 px). Render height = CSS height x min(ratio,
+  tier's cap) x scale; floors: Low 0.5 at cap 1, Medium 0.6 at 1.5, High 0.7 at 2. On the Pixel 9
+  Pro XL [I: CSS sizes from its 1344 x 2992 panel at ratio 3, browser bars estimated]: portrait
+  about 870 to 998 CSS px tall, so at least 435 px at Low's floor; **landscape about 390 CSS px
+  with the address bar (448 full screen), so 195 px at Low's floor (224 full screen)**, and 351 at
+  Medium's. Only Low's floor in landscape goes under 215. Not changed here (it would be the tier
+  table in `src/contracts.ts`, T00's): either set the pad for 190 px, or raise Low's scale floor
+  from 0.5 to 0.56 (0.56 x 390 = 218), which costs no bytes. The lab's summary prints the CSS size,
+  so the checkpoint gives the real landscape height if the operator turns the phone.
+- 2026-12-07, **post is three programs** (`src/post/index.ts`, `src/post/post.glsl`, T03's; noted
+  in its Progress). M2's first pass showed post costing 2.5 ms of the shipped frame's 4.0 at the
+  phone's viewport (the final pass alone 1.13 ms; the original's whole post 0.07). With the GPU kept
+  busy (a scratch copy with the touch cap off, vsync off) the frame was 0.395 ms and still the final
+  pass 0.118 of it: one program held all four passes, so every pass paid for the largest one's
+  registers [I: the cause; O: the effect]. Split by the build's reserved defines (`MIRROR` the first
+  down, `FAR` the final): busy GPU 0.395 to 0.233 ms a frame (post 0.249 to 0.078), final pass
+  0.118 to 0.012. **Measured effect on the file: 0 bytes** (65,356 at level max before and after).
+  Pictures identical (`verify` OK; software rasteriser street view, 0 of 1,440,000 pixels differ).
+  The final pass alone in its own program was tried first: 0.288 ms.
+- 2026-12-07, **`scripts/serve.mjs`** (T00's path): 127.0.0.1 only, port 5210 by default, files
+  directly inside `dist/` only, `/` lists them, `cache-control: no-store`, every request logged,
+  `--for <minutes>` stops it by itself (the orchestrator's request). `npm run serve`.
 
 ## 11. Contract change requests
 
@@ -224,4 +438,19 @@ None.
 
 ## 12. Outcomes and retrospective
 
-Not finished.
+Not finished: M5 waits for the phone checkpoint, and the plan is blocked on R6 (b) (Progress).
+State at M4 (2026-12-07):
+
+- **Bytes:** the file is 65,356 (room 180). `npm run size -- gov`: 162 against the budget of 500
+  (the probe off). Paid for by `FEAT_HERO_DETAIL` off (218). Post's split: 0.
+- **Frame cost:** at the phone's viewport, 41 draws and 37,500 triangles a frame (60 and 2.1
+  million); GPU 0.227 ms with the GPU busy (15% of the original's), 2.650 ms as shipped with vsync
+  on (130%); main thread 0.41 to 0.46 ms (the original 0.46); audio 1.4 to 4 nodes a second.
+  Desktop High at 2560 x 1440: p95 6.2 ms.
+- **The governor:** frame-interval rule, scale then tier, never up a tier, remembered through the
+  app; proven on the packed file under an injected load. The probe is in the code and off.
+- **Not verified:** anything on the phone (the point of the checkpoint); the probe's usefulness
+  there; fill (the overdraw tool gave nothing); the sky and ground tier branches; that the
+  landscape render height at Low's floor is what the Decision log estimates; Firefox's frame rates
+  (no run here took them); sound (nobody listened); the governor in Firefox and WebKit under load
+  (only Chromium was loaded; WebKit's own slowness lowered its scale in the lab, as expected).
