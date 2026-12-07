@@ -149,6 +149,9 @@ say in. One line each, with where the reasoning is.
 | 2026-12-06 | Billboard art is generated from a grammar instead of the original's hand-drawn routines; the five station billboards are kept | `architecture.md` D-10, `plans/T10-holograms.md` |
 | 2026-12-06 | Detail changes live (no reload) and the menu gains a Frame rate row | `architecture.md` §3.9 |
 | 2026-12-06 | Firefox and WebKit are smoke-tested from Playwright's cached builds; nothing was installed for it | `architecture.md` §2.3, §6.1 |
+| 2026-12-06 | `npm run verify` shoots a differing pair a second time and fails only if the difference repeats: a one-level flicker of up to six pixels between loads of the same page was seen about once in twenty comparisons, cause not found. The sabotage test still fails | `plans/T00-foundation.md` Decision log, M5 |
+| 2026-12-06 | The canvas is drawn at the scene's resolution and the browser scales it to the screen, instead of a final full-resolution pass | `plans/T00-foundation.md` section 4.1; `plans/T03-post.md` |
+| 2026-12-06 | Plans T01 to T13 were set `ready` against the contracts as built, with each executor amending its plan's Interfaces as its first step, instead of the orchestrator rewriting twelve plans by hand | this log, "Progress" |
 
 ## Incidents
 
@@ -161,6 +164,18 @@ fault of the change. Added when they happen.
 | I-01 | 2026-12-06, design phase | The agent measuring the original was refused when it tried to write its report file ("Subagents should return findings as text, not write report files"); the three inventory agents had written theirs without trouble | Nothing lost: it returned the whole report as text, and the orchestrator wrote `docs/original/perf-baseline.md` from it | Closed. Later briefs ask for findings in the report and name files only for plans and code |
 | I-02 | 2026-12-06, design phase | A heredoc in the Bash tool stripped every backslash from a script the orchestrator was writing | A few minutes; the script was rewritten with the file tools | Closed. The rule is in `AGENTS.md` |
 | I-03 | 2026-12-06, design phase | The measuring run took 88 minutes, so the design was put to the operator with the CPU and audio baselines still open; the approval summary said so | R6 rows (c) and (d) had no baseline figure at approval | Closed at 17:25: figures filed, `architecture.md` §5.3 and D-14 |
+
+## Progress
+
+Units of work as they were checked and committed by the orchestrator. Times are local (Pacific).
+
+| When | Unit | Commit | Checked how |
+|---|---|---|---|
+| 2026-12-06 16:35 | Design 1 put to the operator | `fcff15d` | `plans-check --unowned` OK |
+| 2026-12-06 16:42 | Design 1 approved, tagged, private remote created, first push | `7540b19` | `plans-check --unowned` OK |
+| 2026-12-06 17:25 | The original's full frame-cost baseline filed | `ccad267` | read against the measuring agent's report |
+| 2026-12-06 17:39 | T00 foundation: all six milestones | `123284c` | the orchestrator ran `npm run gate` (GATE OK: 91 tests, hashes on the GPU, verify, plans-check), `npm run smoke` (three engines), `npm run size` (core 3,840 of 5,200), `check:task -- T00`, and opened a probe picture (towers with lit windows, the sun, their reflection in the mirror floor) |
+| 2026-12-06 17:41 | Pushed; wave 1 started: T01, T02, T03, T11, one Opus executor each | `91c8ef9` | gate green over the pushed tree |
 
 ## Resumptions
 
