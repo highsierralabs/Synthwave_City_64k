@@ -64,7 +64,8 @@ let touchFirst = 0;
 let free = 0;
 let running = 0;
 let entered = 0;
-let lost = false;
+/** True once the start-up cannot reach the menu: the context was lost, or appFail ran. */
+let stopped = false;
 let body: HTMLElement;
 let canvas: HTMLCanvasElement;
 let buttons: NodeListOf<HTMLButtonElement>;
@@ -149,7 +150,9 @@ function city(n: number): void {
 function go(): void {
   entered = running = 1;
   enterButton.textContent = 'resume';
-  flag('R', true);
+  // Inert from the moment it starts to fade (0.6 s): no tap, drag or Tab reaches the closing menu
+  // (review round 3, finding 6).
+  el('o').inert = flag('R', true);
   cameraInput(true);
   unfocus();
   hint();
@@ -166,7 +169,7 @@ function enter(): void {
 
 function openMenu(): void {
   running = 0;
-  flag('R', false);
+  el('o').inert = flag('R', false);
   if (FEAT_PHOTO) flag('P', false);
   cameraInput(false);
   enterButton.focus();
@@ -249,8 +252,9 @@ export function appPage(): HTMLCanvasElement {
     (FEAT_LOGO ? ';filter:drop-shadow(0 0 .18em #ff2bd6c0) drop-shadow(0 .04em #19f0ff)' : '') + '}' +
     // Everything hidden by a state, in one rule: the menu before Q, the loading line after it, the
     // full-screen icon not in use, Back to tour outside free flight, the chip in free flight on touch,
-    // the lost notice until L.
-    'g,.Q m{display:grid;gap:.8rem;width:min(34rem,100%)}m,.Q g,.O path:first-child,:not(.O)>w path+path,:not(.F)>w [value=b],.T.F c,:not(.L)>h{display:none}' +
+    // the lost notice until L, the title and menu once L (review round 3, finding 2: they covered the
+    // notice, and their controls stayed live).
+    'g,.Q m{display:grid;gap:.8rem;width:min(34rem,100%)}m,.Q g,.O path:first-child,:not(.O)>w path+path,:not(.F)>w [value=b],.T.F c,:not(.L)>h,.L o{display:none}' +
     'button{font:inherit;color:inherit;background:0;border:0;padding:.6em .2em;cursor:pointer}' +
     'm>button{justify-self:center;padding:.8em 2.4em;font:italic 800 1.35rem system-ui,sans-serif;color:#06021c;transform:skewX(-8deg);background:linear-gradient(#ffe14d,#ff7a1a 55%,#ff2bd6);box-shadow:.3rem .3rem #19f0ff}' +
     'r,' + (FEAT_KEYS ? 'x,' : '') + 'c,l,h,n button{background:#06021ca0;box-shadow:0 0 0 1px #9b4dff;border-radius:.3rem}' +
@@ -315,8 +319,9 @@ export function appPage(): HTMLCanvasElement {
   });
   if (FEAT_STATS)
     setInterval(() => {
-      // Only while it can be seen: not under the menu, not in a hidden tab (review round 2, finding 17).
-      if (running && !document.hidden && body.classList.contains('S'))
+      // Only while it can be seen: not under the menu, not in a hidden tab (review round 2, finding 17),
+      // not under photo mode (round 3, finding 11).
+      if (running && !document.hidden && body.classList.contains('S') && !(FEAT_PHOTO && body.classList.contains('P')))
         el('pre').textContent =
           `${Math.round(1000 / frameMs)} fps  ${frameMs.toFixed(1)} ms  cpu ${cpuMs.toFixed(1)} ms\n` +
           `scale ${scale.toFixed(2)}  tier ${tier}  city ${S[S_SEED]}\n` +
@@ -349,16 +354,19 @@ export function appBoot(): void {
   save();
   // Saving on hide only from here, once every stored field is restored: before, a hidden page (or
   // the no-WebGL2 page) wrote its defaults over the user's choices (review round 2, finding 6).
+  // Only on hiding: a tab coming back saved its stale settings over a newer tab's (review round 3,
+  // finding 4).
   addEventListener('visibilitychange', () => {
-    audioHidden(document.hidden);
-    save();
+    const hidden = document.hidden;
+    audioHidden(hidden);
+    if (hidden) save();
   });
   onTier((x) => {
     keep = x;
     sync();
     save();
   });
-  onLost(() => flag('L', (lost = true)));
+  onLost(() => flag('L', (stopped = true)));
   canvas.addEventListener('webglcontextrestored', () => location.reload());
 }
 
@@ -366,9 +374,9 @@ export function appBoot(): void {
  *  menu with ENTER focused, and enters at once with ?autostart=1 (no gesture, so no sound). */
 export function appReady(): void {
   if (frames < 4) {
-    // Not after a context loss: the loop has stopped and the fourth frame never comes (review round
-    // 2, finding 9).
-    if (!lost) requestAnimationFrame(appReady);
+    // Not once stopped: after a context loss the loop has stopped and the fourth frame never comes
+    // (review round 2, finding 9); after a failure shown the menu must not replace it (round 3, 1).
+    if (!stopped) requestAnimationFrame(appReady);
     return;
   }
   mark = -1;
@@ -383,8 +391,13 @@ export function appReady(): void {
   if (params.get('autostart') == '1') go();
 }
 
-/** A start-up that cannot go on: 0 for no WebGL2, else the error that stopped it. */
+/** A start-up that cannot go on: 0 for no WebGL2, else the error that stopped it. Also the window's
+ *  onerror (src/main.ts), so an error thrown in a frame before the menu shows here too (review round
+ *  3, finding 1); after the menu it writes only into the hidden loading line. The first error stays
+ *  (a frame that threw throws again each frame after it, with a later symptom). */
 export function appFail(e: unknown): void {
+  if (stopped) return;
+  stopped = true;
   const g = el('g');
   // g is a grid: the no-WebGL2 sentence goes in one <p>, or its bold word became a grid item on a
   // line of its own (the tester's t8 picture, M5).

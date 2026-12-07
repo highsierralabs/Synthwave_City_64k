@@ -50,4 +50,8 @@ async function start(): Promise<void> {
   appReady();
 }
 
+// An error thrown outside start(), in a frame before the menu (the engine's loop, appReady's polls),
+// shows the start-up failure message too (review round 3, finding 1). onerror's first argument is
+// the message; after the menu appFail writes only into the hidden loading line.
+onerror = appFail;
 start().catch(appFail);

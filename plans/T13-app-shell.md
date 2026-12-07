@@ -358,6 +358,19 @@ turned back on in one pass. Nothing outside this folder is written.
   7,460, WebKit 6,443, other jobs running); `--phone` SMOKE OK (60.0 frames/s at 165.3 ticks/s).
   Pictures `shots/T13/g-{chromium,firefox,webkit}-{desktop,phone,land}-{title,hud,menu}.png`,
   `g-allon-*` (Chromium and WebKit, all on), `g-nowebgl.png`; compared with `f-*` and `c-*-land-*`.
+- [x] 2026-12-07 Review round 3 (orchestrator's executor; findings 6, 2, 1, 4, 11 in this task's
+  files, 3, 5, 9, 10 in others'). New scenario `tests/app/e-review3.input.mjs`, run first on the
+  page before the fixes (`.tmp/R3/pre.html`, release switches, 65,356; `pre-allon.html`, 70,826)
+  with `.tmp/R3/run-one.mjs`: 6 "url changed to seed=816998" after a tap where New was 92 ms after
+  ENTER (desktop and phone, ENTER and Resume; Tab on the phone focused the credit link in `o`);
+  2 "at the notice: BUTTON in o" (title, menu after Esc, and lost at the first draw: "H1 in o");
+  1 `["","raising the towers"]` for ever with the first scene target's sample query answering
+  null; 4 stored "0,2,0,..." over the other tab's "0,2,30,1,1,..."; 3 gain 0.1849 after 1 s with
+  M pressed at audio time 0.021 s (and 0.0559 for the unmute with the sound stored off); 11 (all
+  on) the stats text changed under photo mode; 10 (DEV, FEAT_CRT) S_CRT 0 after a stored 0.7.
+  After the fixes every check passes on `.tmp/R3/fix3.html` (65,428) and `fix3-allon.html`
+  (70,930). `.tmp/R3/cross.mjs` ran 6, 2 and 1 in Chromium, Firefox and WebKit, desktop and phone
+  emulation (448 x 998, ratio 3, touch): CROSS OK; pictures `shots/R3/cross-*`.
 - [ ] Left for others: `npm run gate` with default switches (needs `src/features.ts`, T16 / the
   orchestrator); first frame within 1 s here and 3 s at CPU 4x (T00's start-up work; not met by
   Firefox and WebKit, 1,146 ms in Chromium; the 4x run not made); the human checks of section 6.
@@ -479,6 +492,34 @@ turned back on in one pass. Nothing outside this folder is written.
 - 2026-12-07 Not taken, for the orchestrator (visible or behavioural, measured at the release's
   switches, max): no favicon -88; one full-screen icon for both states -48; no theme colour and no
   `apple-mobile-web-app-capable` -32; the lost notice without its box -8.
+- 2026-12-07 **Review round 3 fixes** (each seen failing first, section 8). Bytes at the release's
+  switches, max / quick, whole file 65,356 / 68,416 before and **65,428 / 68,472** after all nine
+  (+72 / +56). The marginal cost of each, taken back out of the tree one at a time before the last
+  two reshapes (`.tmp/R3/loo.mjs`, tree 65,444 / 68,472; zopfli moves single numbers by up to
+  about 40): 6 +2 / +8 (measured in the tree before), 2 +8 / 0, 1 +40 / +16, 4 +32 / +8, 11 0 / 0
+  (byte-identical). Then 1's `appReady` went back to its old shape (the `stopped` test inside the
+  frame wait) and 4 read `document.hidden` once into a const: 65,428 / 68,472 (`.tmp/R3/v14b.mjs`;
+  -16 max together, quick unchanged).
+  - 6: `el('o').inert = flag('R', on)` in `go` and `openMenu`. `inert` takes the closing overlay
+    out of hit testing and out of the Tab order at once. Not taken: `pointer-events:none` in the
+    hiding rule (0 / 0) stops taps and drags but not Tab: Tab right after ENTER focused a menu
+    button, which Enter would then press (`.tmp/R3/f6css.html`, the scenario's Tab check).
+  - 2: `.L o{display:none}` in the one hiding rule: the title and menu go when the context is lost
+    (their controls with them; Enter on the focused ENTER does nothing), the notice shows over the
+    last frame.
+  - 1: `onerror = appFail` in `src/main.ts`, and `appFail` sets `stopped` (formerly `lost`) and
+    keeps the first error: an error thrown in a frame before the menu shows the start-up failure
+    message, and `appReady` stops polling. After the menu it writes only into the hidden loading
+    line, so nothing changes on screen and no listener is removed. Nothing harmless reaches it:
+    resource errors do not bubble to `onerror`, rejections go to `unhandledrejection`, and smoke
+    sees no uncaught error in three engines. **The error's text is muted in Chromium** ("Script
+    error.", `.tmp/R3/muted.mjs`): the container runs the program with `.then(eval)`, an eval with
+    no script frame, whose errors Chromium mutes; WebKit mutes every error of a `file://` page (not
+    over http); Firefox gives the text. Firefox shows "TypeError: can't access property 0,
+    Ia.getInternalformatParameter(...) is null". The engine was not changed.
+  - 4: save on `visibilitychange` only when hidden.
+  - 11: the stats timer also skips while P is on (`FEAT_PHOTO &&`), inside `FEAT_STATS`: 0 bytes at
+    the release.
 
 ## 11. Contract change requests
 
@@ -496,6 +537,12 @@ turned back on in one pass. Nothing outside this folder is written.
   `document.pointerLockElement` with `element` by `==`, true when both are undefined (before
   `cameraInit`, in WebKit on a phone), and then calls an `exitPointerLock` that may not exist; the
   page no longer calls it before `cameraInit`, so nothing is broken today.
+- Review round 3, **to T00 (`tools/pack/container.mjs`), an option:** `.then(t=>(0,eval)(t))` in
+  `UTF16L_TAIL` instead of `.then(eval)` lets Chromium report the program's errors with their text
+  (the start-up failure message then reads "Uncaught TypeError: Cannot read properties of null
+  (reading '0')" instead of "Script error.", seen in `.tmp/R3/cont.html`, a copy of the tree with
+  that change). Cost +20 bytes (ten UTF-16 characters of container overhead): 65,464 against
+  65,444 for the same tree at the time.
 
 ## 12. Outcomes and retrospective
 
