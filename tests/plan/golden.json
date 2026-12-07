@@ -1,0 +1,227 @@
+{
+  "commit": "9e8f90cd8bc58d1bcfa1c1d5ce364770d0609a48",
+  "files": {
+    "src/core/random.ts": "29c561d165aa72bd9a5224466a0b47cf853a61ff",
+    "src/core/math.ts": "d2bb6ca35ab7d9c70ba7efa5a7703268178fdff4",
+    "src/contracts/city.ts": "dd3e17b9bf6dd1d4100b99429d6f01323b0a0986",
+    "src/contracts/constants.ts": "a549f5b90e41da5d243185b83958ae99cf4abdfe",
+    "src/city/index.ts": "d54f5cfc098ce42dcc3e32063dba4c53d2fdc1ef",
+    "src/city/districts.ts": "1ddc75795a1db4da04e3c4dabd1f438ca9805a52",
+    "src/city/massing.ts": "bf81727a5dd51c2fc437ddffcfed6079f031fc94",
+    "src/city/lanes.ts": "373d1dcba72aa0d03ff8bc792d65ad8441bcb238",
+    "src/city/sites.ts": "d8f7021450fcaec1512c8bf63b157f875e39fd35",
+    "src/city/queries.ts": "2e605ff552cd83cc3f90ae8f6acabe0a4a2ed9d5"
+  },
+  "seeds": {
+    "1": {
+      "counts": {
+        "boxCount": 16772,
+        "buildingCount": 11052,
+        "laneCount": 520,
+        "siteCount": 2239,
+        "sitesByKind": [
+          1018,
+          64,
+          219,
+          55,
+          27,
+          823,
+          33
+        ],
+        "megaCount": 12,
+        "plazaCount": 80,
+        "peakCell": 388,
+        "roundBoxes": 279,
+        "landmarkCount": 93
+      },
+      "digests": {
+        "rng": "5e4fd1a95399fdded55e9654e38c832107e1d0a98d9005a4ca8f2597a5187757",
+        "districts": "9155b3720ee64158eeb1630dc63f7b38412465c6b48f82f4ced69e2bab5a2ddb",
+        "buildings": "f22b3e73b517621f5b0ad8ed59b5a66026dc26ada3e01fa7abf7e2105fe3c09b",
+        "boxes": "6591a91c8b026e1c450a876bd05e50ba40b11a7b36163d1bbbe5ab505ccafba2",
+        "cells": "f9e759bab2ed6cbf44a1b882c54fe726b60ce74a2c66f8f3cc1b8f735fa26959",
+        "lanes": "02bebe5602f7c41fd5880fcb992a498ce53a0cb10f14d8913678b5bea000adc1",
+        "sites": "a994c119da6e7ce1783d75c006ccdf0088974eb9e095f561ea8e789a43d7c067",
+        "landmarks": "ddc116c064ef3ceba99fcefce0330c0097fb2cfbf454c7786cef4cced89d5ebc",
+        "heightAt": "14480ac6856850a148ed78a61420a7374664f449e37ea3437cca64a78c281045",
+        "heightAtRound": "4e6e0ce5c822f20a6cbcdcbcb87a6ed59d4217c410cb81515b84843646bdd79f",
+        "collide": "d27a337cc46bd471501d5f759defb424598edba4d017b45384dc420a2b832eb7"
+      }
+    },
+    "7": {
+      "counts": {
+        "boxCount": 17179,
+        "buildingCount": 11631,
+        "laneCount": 520,
+        "siteCount": 2007,
+        "sitesByKind": [
+          963,
+          52,
+          196,
+          57,
+          15,
+          694,
+          30
+        ],
+        "megaCount": 11,
+        "plazaCount": 80,
+        "peakCell": 1402,
+        "roundBoxes": 162,
+        "landmarkCount": 92
+      },
+      "digests": {
+        "rng": "08fb5b80116a308b02830d37e3b129b6580e1f2b7d5ab5970dde9eb473cfe4c0",
+        "districts": "a86c653dc9bcd56a9095f831cb2d1d904aa63f6446ea5fcd265e2e76a0f71977",
+        "buildings": "32572026cb916baf39788695a440a0931cfbee75838853e740da556d06bf9c83",
+        "boxes": "c43d6fb6e7e3aac06e09421190879dcec050baa86eacb5a6757869b2523d3276",
+        "cells": "b917896ac2609c4b033810642da2de7732dd0e658c02e9ad2d4079324ccf68bf",
+        "lanes": "02bebe5602f7c41fd5880fcb992a498ce53a0cb10f14d8913678b5bea000adc1",
+        "sites": "d204b64e6a2f68ed3e052915549d99e7cfaf720a34604e542d73085db8555cb9",
+        "landmarks": "26e8086ac0dc1eff2427b99bdd84021a93bec075ff614ebf5de42a4ea1ce44d2",
+        "heightAt": "91e1896c40d0e82c43d0c871eb20756973507db316ec01c3df4a36a13d3a0a84",
+        "heightAtRound": "6e70757e5994028a73ea3a8eb5a56a95ae5126cfebd4c71f62b59dd34cdad761",
+        "collide": "7c19e74c72cb8368902807add953d19fe9b693ca06b927bcc42afdb1d3ff1a75"
+      }
+    },
+    "1984": {
+      "counts": {
+        "boxCount": 17001,
+        "buildingCount": 11257,
+        "laneCount": 520,
+        "siteCount": 2287,
+        "sitesByKind": [
+          1000,
+          57,
+          217,
+          59,
+          14,
+          907,
+          33
+        ],
+        "megaCount": 12,
+        "plazaCount": 80,
+        "peakCell": 1428,
+        "roundBoxes": 204,
+        "landmarkCount": 93
+      },
+      "digests": {
+        "rng": "17c048c34171da9f7fbb13595799053ed1431ea26248cc61e7b90f61c9d272ba",
+        "districts": "4f742fcdd763a31a5a8f617ead7230f3a87919787255e615c2ad0edbdde1bfe1",
+        "buildings": "05a70fe046af1108977cf5c1da2fca266ee33e41151da4b97e357bef4c7ab40c",
+        "boxes": "1f640518cb7a17d7d4720fbf920b07e43033defe2d0bdf1ee16dc57225cda5c4",
+        "cells": "6689ab6638dbe470f8121b585ec20260b919815555df331bda3170de6e50fbb2",
+        "lanes": "02bebe5602f7c41fd5880fcb992a498ce53a0cb10f14d8913678b5bea000adc1",
+        "sites": "f70b38b0b8e2c53671464a0086ffbabc0d4d22f3ea8ee631d223fbd649457818",
+        "landmarks": "e7f991cbfd0e88052266ac11ed0209ae539d387c7d4d9b3240ca57fea4aa2dc8",
+        "heightAt": "de7bf6a0eaa94c061b41157d44987cda5edad081d3f0f3674ae0c007e907ccd6",
+        "heightAtRound": "6c5f3ec7f7ba81e305edb8bf5509f28c73920577d6b64856c13b986b7da8df14",
+        "collide": "caa8d81eaee1e03b15a345d341976353b0efe72beeedd6d2efc58a67efee6b80"
+      }
+    },
+    "873145": {
+      "counts": {
+        "boxCount": 16548,
+        "buildingCount": 11065,
+        "laneCount": 520,
+        "siteCount": 2097,
+        "sitesByKind": [
+          967,
+          50,
+          195,
+          56,
+          15,
+          786,
+          28
+        ],
+        "megaCount": 11,
+        "plazaCount": 80,
+        "peakCell": 13,
+        "roundBoxes": 250,
+        "landmarkCount": 92
+      },
+      "digests": {
+        "rng": "bde327c79a1a125be1bc40afd1380e89ffb9d7d1ace9d2e65066da84c5fc8cbf",
+        "districts": "4f9f177b921f693dd4ddcf4488679c16f28710ce1a5bb2f011a046ac36ba07fc",
+        "buildings": "22e7fb66a8e749c6b7848332ff465715e257939e6c8e4b3d5300e039eaeb1b3e",
+        "boxes": "015ab30ac1a0277ab37e964301730d2dd794065dc610abf3dc900205387b1c41",
+        "cells": "80aa302de50090f3c244c1f1b609ec684190e2d27023933ff3b6146522026ac0",
+        "lanes": "02bebe5602f7c41fd5880fcb992a498ce53a0cb10f14d8913678b5bea000adc1",
+        "sites": "cfeae6e9e37d4ec93fb8c46e7db7e6162edeacf21af196a485cc95a9eb1b3e91",
+        "landmarks": "2dd13315b8833834e8c8d18b4e5e2ebeb9c8652ad6c4c97832c108f8ab01c551",
+        "heightAt": "791825f247dbf15dbd7471045c419a049800a93546cbd65e8c706c1663c39a8c",
+        "heightAtRound": "d59ad70bd76c19dfb8c23120a37fa46e522dbb4b1e631127a05928f87c6f6690",
+        "collide": "bd9bf9c05f0d8ddb4a89d0694718ce740875a57a90536bb120112a0577a7e4fd"
+      }
+    },
+    "2147483648": {
+      "counts": {
+        "boxCount": 16497,
+        "buildingCount": 11103,
+        "laneCount": 520,
+        "siteCount": 1973,
+        "sitesByKind": [
+          952,
+          56,
+          192,
+          53,
+          16,
+          671,
+          33
+        ],
+        "megaCount": 12,
+        "plazaCount": 80,
+        "peakCell": 684,
+        "roundBoxes": 223,
+        "landmarkCount": 93
+      },
+      "digests": {
+        "rng": "c2c2e36587914d9ba5863c5b06dd6eba2c204740c803af94187d1f5aea51c6e7",
+        "districts": "1cde9e8ed535f9bfeb0cfe4c15809e3c516169077e48291de470b4d1f544f027",
+        "buildings": "ed9b8e616d3139441f827addbcd096b44eafe1d42507752d394dfda689ba2d1c",
+        "boxes": "62a781b0a48def1e89380ce96ebfa8ae8899830dc196712a2f777325a6548cc4",
+        "cells": "365ebeae4bd123eeb73e8a62205544b6d6d7f811ae04f9b7a4c6724b33157245",
+        "lanes": "02bebe5602f7c41fd5880fcb992a498ce53a0cb10f14d8913678b5bea000adc1",
+        "sites": "f333de4ab9001d85eaa12ef5fb97f9edeef04acf714fa6eec6042b6345a0ba5d",
+        "landmarks": "17264a8061f9e01a75de13518909624538823b70a2f184abbe3e1bde123be7b5",
+        "heightAt": "10d2b5c8eb49fd68d5d06dbbc05e621756e8f575fbc41cba61501d25e7f67786",
+        "heightAtRound": "148eba34b3b42505cb003a5e8d3929e03e1969a2564b3022e0cd226bc2a696ba",
+        "collide": "c7f7ba839d973ea9b004cc31444bd7c4dc16dce95a434087d3ebb9f001459b8b"
+      }
+    },
+    "4294967295": {
+      "counts": {
+        "boxCount": 16972,
+        "buildingCount": 11129,
+        "laneCount": 520,
+        "siteCount": 2269,
+        "sitesByKind": [
+          1027,
+          60,
+          225,
+          53,
+          24,
+          849,
+          31
+        ],
+        "megaCount": 12,
+        "plazaCount": 80,
+        "peakCell": 779,
+        "roundBoxes": 264,
+        "landmarkCount": 93
+      },
+      "digests": {
+        "rng": "dd7f897ef5a0f45fecb3b2b679900d56bbd73cc92486a5572e53db842635402b",
+        "districts": "84d25024ed4a33553a1f78042cc854c3e3ebdf267387b6fc8193000bed4224d7",
+        "buildings": "8d5bd162ff0afee93bd1723c59cbf5f34c60e043a00580e2a4674cfc43c8b3e3",
+        "boxes": "299ded10a64eab08a08ffde00be034ae44c3354b5a1af39a9b20d4229608d834",
+        "cells": "35994a62c7d4b5b64f8fd58d81650041a57176ba0834cf79934a442367bce6e3",
+        "lanes": "02bebe5602f7c41fd5880fcb992a498ce53a0cb10f14d8913678b5bea000adc1",
+        "sites": "261e1c8a18a57f0597b90661b1b998d5f18d8de738c79d8449239d33426ea98b",
+        "landmarks": "0fbecc4d30600981dddd8ddeaefdb57ca4ae401bef138315abc30ec3382714fa",
+        "heightAt": "87f824867f84dc9b96aaa188467a3f0116bf9ac6e8c9f8e7b78a05eb969944b2",
+        "heightAtRound": "7e3f0afb5cbc12b6db393b65a9124b3b5a68ca70e25aedfb9086ee7f9764f103",
+        "collide": "eb488ce74f35cbbbb60371d7f54bff874ba2f9636d81ff23bfa6bfcd4defab80"
+      }
+    }
+  }
+}
