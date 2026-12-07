@@ -402,8 +402,13 @@ per-frame CPU budget for the whole program is in §5; a layer's share of it is c
   [O: T09].
 - The camera's update runs first (`addUpdate(fn, 1)`), then the engine computes the view, then the
   other updates run: `laneSpan`, `cellSeen` and `discSeen` in an update see this frame's view
-  (`tests/engine/view-gpu.mjs`, in the gate). The street's 12 m pad and the air's 130 m pad still
-  include a frame of camera lag that no longer exists [O: T07; changed by T00 after review 1].
+  (`tests/engine/view-gpu.mjs`, in the gate). The street's pad is 6 m and the air's 120 m since
+  then [O: T07; changed by T00 after reviews 1 and 2].
+- **Pictures from the GPU cannot decide a small difference**: the same tree rendered twice differs
+  in thousands of pixels in some views (grain and last-bit effects). Compare two variants on the
+  software rasteriser (`shot.mjs --mode software`), where a picture is repeatable [O: T00, review 2].
+- A tier change starts the render scale at the new tier's maximum (`setTier`); `frames` counts
+  frames that completed [O: T00, review 2].
 - **Unit tests load `src/features.ts` with every switch on** (`vitest.config.mjs`), whatever the
   release has switched off; the packed file as switched is checked by `npm run smoke` and
   `npm run input`, whose app scenarios read the switch state from `src/features.ts` and the
