@@ -1,7 +1,7 @@
 ---
 id: T03-post
 title: Bloom, grade and the targets
-status: in-progress
+status: done
 depends_on: [T00]
 owns: [src/post/**, tests/post/**, plans/T03-post.md]
 reads: [architecture.md, AGENTS.md, src/contracts.ts, src/common.glsl, src/gl.ts, src/engine.ts, docs/original/picture.md]
@@ -278,7 +278,13 @@ outside `src/post/` and this plan is written.
   VERIFY OK with post among the layers (16 views, packed against unminified, 0 differing pixels);
   probe scene looked at near (`street`, Medium), far (`far`, Midnight) and from above (`top`,
   Miami, Low); the DEV card is absent from the product bundle (`.tmp/T03/ship.mjs`).
-- [ ] Waits on other tasks (nothing else is left): the M2 gradient check on the real sky (T04:
+- [x] 2026-12-07 (orchestrator, from the fidelity pass: `plans/T15-fidelity-pass.md` and
+  `docs/compare/README.md`) Done by T15. Real sky: the cheaper scene format fails this plan's rule
+  on the GPU and on the software rasteriser at Medium and High (about 3,950 extra steps of more
+  than one level, up to 3 levels), so the scene stays half float, as decided (D-17). Mirror on the
+  real ground: the cheaper format differs by a mean of 0.21 to 0.24 levels, at most 4, with no
+  banding, and holds. The `sun`, `away`, `street` and `top` pairs are described in the README.
+  The item as first written: the M2 gradient check on the real sky (T04:
   `--layers sky,post --view away --mood 1`, A against `fmt=baa`, on both renderers, and at
   `--q 2`), the mirror check on the real ground (T05: `fmt=aba` against `aaa`), and
   `npm run compare -- --view sun|away|street|top` against the original (T01's tool does not exist
