@@ -9,6 +9,14 @@ number built from one tree is firm.
 
 ## The answer
 
+- **The release, after review round 8 (orchestrator, 2026-12-07): 65,412 bytes, 124 bytes of
+  room** (deflate 64,582 + container 830; terser set D; minified 144,653 characters; sha256
+  `b14ed43e97fd3983c0ef27a64bcb2e1375e4accd488de79db9c457c9c6f5d59e`, two builds alike). Round 8's
+  fixes cost 8 bytes net, all of it the tower shader skipping shop interiors above the shop band;
+  the switches are as T16 left them. Everything below is T16's record at 65,404 bytes, with two
+  counts corrected: 25 switches are off (15 picture, 6 menu, 4 radio), not 26 and 12. No further
+  switch was turned on with the room: the release file's shaders have not been compiled on the
+  phone, and a fix there would need bytes.
 - **Shipped: 65,404 bytes, 132 bytes of room** (deflate 64,572 + container 832; terser set D;
   minified 144,651 characters). The 128 bytes of room the orchestrator asked for in this window are
   kept (the plan's 256 is superseded: Decision log).
@@ -44,8 +52,8 @@ deflated alone), the rest 92,406 characters (42,084 deflated alone). Together th
 `npm run size` (marginal bytes, terser A and zlib 9 through the container's arithmetic, so the rows
 rank and attribute but do not add up to the file; its comparison builds do not hoist the shaders
 or alias `Math`, so the squeeze's two largest JavaScript-side steps are not in its rows): at M1
-(42 switches off), and at the end (26 off: the 16 picture switches T16 turned on add to the
-picture's rows).
+(42 switches off), and at the end (25 off: the 16 picture switches T16 turned on add to the
+picture's rows, and `FEAT_PROBE` was deleted).
 
 | Module | Budget | M1 | End | Plan |
 |---|---|---|---|---|
@@ -256,10 +264,10 @@ cheap unranked ones included (`FEAT_GND_FLOOR` 8, `FEAT_COAT` 8, `FEAT_SKY_BAND`
 | beams (T09) | `FEAT_BEAM_MOTES` | off | costs 208 | picture | unranked: nothing seen in T15's views |
 | beams (T09) | `FEAT_BEAM_STREAK` | on | saves 8 | picture |  |
 | beams (T09) | `FEAT_BEAM_RINGS` | on | saves 56 | picture |  |
-| holograms (T10) | `FEAT_HOLO_ROLL` | on | saves 0 | picture |  |
-| holograms (T10) | `FEAT_HOLO_FRINGE` | on | saves 0 | picture |  |
-| holograms (T10) | `FEAT_HOLO_GLITCH` | on | saves 0 | picture |  |
-| holograms (T10) | `FEAT_HOLO_BOB` | on | saves 0 | picture |  |
+| holograms (T10) | `FEAT_HOLO_ROLL` | on | saves 0 | picture | guards nothing: the effect was never built (`docs/FIDELITY.md` records it as cut) |
+| holograms (T10) | `FEAT_HOLO_FRINGE` | on | saves 0 | picture | guards nothing: never built |
+| holograms (T10) | `FEAT_HOLO_GLITCH` | on | saves 0 | picture | guards nothing: never built |
+| holograms (T10) | `FEAT_HOLO_BOB` | on | saves 0 | picture | guards nothing: never built |
 | holograms (T10) | `FEAT_HOLO_STAGE` | on | saves 72 | picture |  |
 | holograms (T10) | `FEAT_HOLO_WIPE` | on | saves 168 | picture |  |
 | holograms (T10) | `FEAT_MOTIF_BOLT` | on | saves -24 | picture |  |
@@ -307,7 +315,7 @@ only when nothing is left in the first two. As shipped:
 - **Menu extras: every rung off** (`FEAT_STATS`, `FEAT_PHOTO`, `FEAT_GAMEPAD`, `FEAT_KEYS`,
   `FEAT_LOGO`, `FEAT_SEED`).
 - **Radio: every rung off** (`FEAT_AMBIENCE`, `FEAT_SWING`, `FEAT_VARIANTS`, `FEAT_STATIONS5`).
-- **Picture: 12 switches off**: rank 11 (`FEAT_HERO_DETAIL`), 14 (`FEAT_SWAY`), 15
+- **Picture: 15 switches off**: rank 11 (`FEAT_HERO_DETAIL`), 14 (`FEAT_SWAY`), 15
   (`FEAT_GND_POOLS`), and the unranked `FEAT_GRAIN`, `FEAT_SKY_BAND`, `FEAT_GND_FLOOR`,
   `FEAT_GND_SLABS`, `FEAT_BLD_PLANT`, `FEAT_WHEEL_RING`, `FEAT_BUS_WINDOWS`, `FEAT_COAT`,
   `FEAT_BEACON`, `FEAT_PLUMES`, `FEAT_BEAM_MOTES`; `FEAT_CRT` is a menu option, off by default
