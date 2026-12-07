@@ -15,7 +15,7 @@
 // Reproducible: the same sources give the same bytes (no timestamps, no random names).
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { aliasGlobals, bundle, freshImport, hoistShaders, isStub, minifyAllGlsl, minifyJs, MODULES, ROOT } from './lib/bundle.mjs';
+import { aliasGlobals, bundle, freshImport, hoistShaders, isStub, minifyAllGlsl, minifyJs, MODULES, ROOT, TERSER_SETS } from './lib/bundle.mjs';
 import { isMain, parseArgs } from './lib/browser.mjs';
 import { pictureSwitches } from './lib/features.mjs';
 
@@ -47,6 +47,17 @@ export async function buildFile({ entry = join(ROOT, 'src', 'main.ts'), rename =
   const best = candidates[0];
   const main = await pack(best.code, { container: 'utf16l', level });
   return { bundled: js, best, candidates, main };
+}
+
+/** Review round 8: the terser set the last product build shipped, from `dir`/size.json, as the
+ *  `sets` of buildFile. verify minifies its packed harness with it, so the pixel gate exercises the
+ *  set the release uses (its fast pack's quick ranking chose another: A against D). */
+export function releaseSets(dir = join(ROOT, 'dist')) {
+  const file = join(dir, 'size.json');
+  if (!existsSync(file)) throw new Error(`${file} is missing: run npm run build first (verify minifies with the set the product build chose)`);
+  const { terser } = JSON.parse(readFileSync(file, 'utf8'));
+  if (!(terser in TERSER_SETS)) throw new Error(`${file} names terser set "${terser}", which lib/bundle.mjs does not have: run npm run build again`);
+  return [terser];
 }
 
 /** The product build into dist/. Returns the size record. */

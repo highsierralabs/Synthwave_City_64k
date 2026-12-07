@@ -6,12 +6,15 @@
 //   each other with exactly the same qualifiers and type (GLSL ES 3.00 4.3, a declaration may list
 //   several declarators; each name is in scope from the end of its own declarator, so a later
 //   initializer that reads an earlier name reads the same thing). Only statements that start right
-//   after ";", "{" or "}" outside any parenthesis; never across a directive line; never a function,
-//   a block, an array type ("float[3] a") or a layout-qualified declaration.
+//   after ";", "{" or "}" outside any parenthesis, or after a directive line when every build of the
+//   shader has finished its statement there (review round 8); never across a directive line; never a
+//   function, a block, an array type ("float[3] a") or a layout-qualified declaration.
 // constructorInts: "vec3(0.,1.,-2.)" -> "vec3(0,1,-2)": an argument of a vector or matrix
 //   constructor that is a whole-number float literal (optionally negated) is written as an int.
 //   Constructors convert every scalar argument to their component type (5.4.1), so the value is
-//   the same. Never an array constructor ("vec4[2](...)"), never on a directive line.
+//   the same. Only a canonical decimal (no leading zero: "010" would be octal) of at most 2^24, which
+//   a float and an int both hold exactly, and never a negative zero (review round 8). Never an array
+//   constructor ("vec4[2](...)"), never on a directive line.
 
 import { BUILTINS, KEYWORDS, TYPES } from './names.mjs';
 
@@ -54,13 +57,29 @@ export function mergeDeclarations(toks, structs = new Set()) {
   const comma = new Set();
   let paren = 0;
   let prev = null; // the last declaration statement, when it ended right before the current token
+  // Review round 8: a statement can run across a directive line ("uniform" alone inside "#ifdef FS",
+  // then "#endif", then "float a;"), so the token after a directive line starts a statement only if
+  // no directive line since the last ";", "{" or "}" outside every conditional followed an
+  // unfinished statement (`open`; `cond` counts the open #if/#ifdef/#ifndef).
+  let open = false, cond = 0, last = null;
   for (let k = 0; k < toks.length; k++) {
     const t = toks[k];
-    if (t.dir) { prev = null; continue; }
+    if (t.dir) {
+      if (t.t === '#') {
+        const name = toks[k + 1]?.t === 'id' ? toks[k + 1].v : '';
+        if (name === 'if' || name === 'ifdef' || name === 'ifndef') cond++;
+        else if (name === 'endif') cond--;
+        if (last && last.v !== ';' && last.v !== '{' && last.v !== '}') open = true;
+      }
+      prev = null;
+      continue;
+    }
+    last = t;
+    if (cond === 0 && (t.v === ';' || t.v === '{' || t.v === '}')) open = false;
     if (t.v === '(') paren++;
     else if (t.v === ')') paren--;
     const before = toks[k - 1];
-    const atStart = paren === 0 && (k === 0 || before.t === 'eol' || before.v === ';' || before.v === '{' || before.v === '}');
+    const atStart = paren === 0 && (k === 0 || (before.t === 'eol' && !open) || before.v === ';' || before.v === '{' || before.v === '}');
     if (!atStart || t.t !== 'id') { if (t.v !== ';') prev = null; continue; }
     const d = declarationAt(toks, k, types);
     if (!d) { prev = null; continue; }
@@ -71,7 +90,9 @@ export function mergeDeclarations(toks, structs = new Set()) {
     } else {
       prev = d;
     }
-    k = d.end; // the statement's own tokens hold no other statement start
+    k = d.end; // the statement's own tokens hold no other statement start (and no directive)
+    last = toks[k];
+    if (cond === 0) open = false;
   }
   const out = [];
   toks.forEach((t, i) => {
@@ -120,8 +141,8 @@ export function constructorInts(toks) {
       if ((depth === 1 && v === ',') || (depth === 0 && v === ')')) {
         const arg = out.slice(argStart, q);
         const lit = arg.length === 1 ? arg[0] : arg.length === 2 && arg[0].v === '-' ? arg[1] : null;
-        if (lit && lit.t === 'num' && /^\d+\.0*$/.test(lit.v)) lit.v = lit.v.replace(/\.0*$/, '');
-        else if (lit && lit.t === 'num' && /^\.0*$/.test(lit.v)) lit.v = '0';
+        const whole = lit && lit.t === 'num' ? /^(0|[1-9]\d*)?\.0*$/.exec(lit.v) : null;
+        if (whole && Number(whole[1] ?? 0) <= 16777216 && !(lit !== arg[0] && !Number(whole[1] ?? 0))) lit.v = whole[1] ?? '0';
         argStart = q + 1;
         if (depth === 0) break;
       }

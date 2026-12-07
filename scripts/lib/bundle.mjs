@@ -242,9 +242,12 @@ export async function hoistShaders(code, shaders) {
   }
   found.sort((a, b) => a.start - b.start);
   found.forEach((f, i) => { f.name = names[i]; });
+  // Review round 8: a space where the name would join a word on either side (terser prints
+  // `return"..."` and `"..."in o`; `return$0` would be one identifier).
+  const word = (c) => c !== undefined && /[\w$]/.test(c);
   let body = '', last = 0;
   for (const f of found) {
-    body += code.slice(last, f.start) + f.name;
+    body += code.slice(last, f.start) + (word(code[f.start - 1]) ? ' ' : '') + f.name + (word(code[f.end]) ? ' ' : '');
     last = f.end;
   }
   body += code.slice(last);
@@ -257,21 +260,31 @@ export async function hoistShaders(code, shaders) {
 /** T16: global objects the program names often (`Math`, ...) read through short aliases declared at
  *  the top: `let $A=Math;` then `$A.floor(...)`. The same objects, so the same program; only
  *  references are replaced (never a property name or a key), and the alias names occur nowhere
- *  else in the text. */
+ *  else in the text. Review round 8: a program that declares or assigns one of the names, or uses it
+ *  as a shorthand property (`{Math}`, whose key would change), is refused: the rewrite would not be
+ *  the same program, and none occurs in the product. */
 export async function aliasGlobals(code, globals) {
   const { ast } = await minify(code, { compress: false, mangle: false, format: { ecma: 2022, comments: false, ast: true, code: false } });
   const at = [];
   const seen = new Set();
-  const walk = (node) => {
+  const refuse = (name, pos, what) => { throw new Error(`aliasGlobals: ${what} ${name} at ${pos}; the alias would change the program`); };
+  const isDeclaration = (node) => {
+    for (let p = Object.getPrototypeOf(node); p && p.TYPE; p = Object.getPrototypeOf(p)) if (Object.hasOwn(p, 'TYPE') && p.TYPE === 'SymbolDeclaration') return true;
+    return false;
+  };
+  const walk = (node, parent) => {
     if (!node || typeof node !== 'object' || seen.has(node)) return;
     seen.add(node);
+    if (node.TYPE && globals.includes(node.name) && node.TYPE !== 'SymbolRef' && isDeclaration(node)) refuse(node.name, node.start.pos, 'a binding named');
     if (node.TYPE === 'SymbolRef' && globals.includes(node.name)) {
       if (code.slice(node.start.pos, node.start.pos + node.name.length) !== node.name) throw new Error('aliasGlobals: ' + node.name + ' not at ' + node.start.pos);
+      if (parent?.TYPE === 'ObjectKeyVal' && parent.start.pos === node.start.pos) refuse(node.name, node.start.pos, 'a shorthand property');
+      if ((parent?.TYPE === 'Assign' && parent.left === node) || ((parent?.TYPE === 'UnaryPrefix' || parent?.TYPE === 'UnaryPostfix') && /^(\+\+|--)$/.test(parent.operator))) refuse(node.name, node.start.pos, 'an assignment to');
       at.push([node.start.pos, node.name]);
     }
-    for (const k of Object.keys(node)) walk(node[k]);
+    for (const k of Object.keys(node)) walk(node[k], node.TYPE ? node : parent);
   };
-  walk(ast);
+  walk(ast, null);
   if (!at.length) return code;
   const words = new Set(code.match(/[A-Za-z_$][\w$]*/g));
   const alias = new Map();

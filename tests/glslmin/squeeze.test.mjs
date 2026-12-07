@@ -18,6 +18,19 @@ describe('merged declarations', () => {
     expect(out).toContain('for(int ');
     expect(out).toMatch(/\{\}int \w+=0;\n#ifdef X\nint \w+=1;\n#endif\nint \w+=2;\}$/);
   });
+  // Review round 8, finding 4: a statement can run across a directive line ("uniform" alone inside
+  // "#ifdef FS"), so the declaration after the directive does not start a statement in every build of
+  // the shader, and merging the next one into it would make that one a uniform too.
+  it('does not start a merge on a declaration whose statement began before a directive line', () => {
+    const out = min('#ifdef FS\nuniform\n#endif\nfloat exposure; float scratch;\nvoid main() { scratch = exposure; }', { rename: true });
+    expect(out).toMatch(/\n#endif\nfloat \w+;float \w+;/);
+    const branches = min('#ifdef A\nuniform\n#else\nfloat q;\n#endif\nfloat exposure; float scratch;\nvoid main() { scratch = exposure + q; }', { rename: true });
+    expect(branches).toMatch(/\n#endif\nfloat \w+;float \w+;/);
+  });
+  it('still merges after a directive line that follows a whole statement', () => {
+    const out = min('float a = 1.0;\n#ifdef X\nfloat b = a; float c = b;\n#endif\nfloat d = a; float e = d;\nvoid main() { a = b + c + d + e; }', { rename: true });
+    expect(out).toMatch(/\n#ifdef X\nfloat \w+=\w+,\w+=\w+;\n#endif\nfloat \w+=\w+,\w+=\w+;/);
+  });
   it('can be switched off', () => {
     expect(min('float a = 1.0; float b = 2.0;', { squeeze: false })).toMatch(/^float \w+=1\.;float \w+=2\.;$/);
   });
@@ -28,6 +41,15 @@ describe('constructor ints', () => {
     expect(min('vec3 f(float x) { return vec3(1.0, -2.0, x) + vec3(0.0) + vec3(1.5, 3.0, 0.); }')).toContain('vec3(1,-2,');
     expect(min('vec3 g() { return vec3(0.0); }')).toContain('vec3(0)');
     expect(min('vec3 h() { return vec3(1.5, 3.0, 0.); }')).toContain('vec3(1.5,3,0)');
+  });
+  // Review round 8, finding 3: only a canonical decimal (no leading zero) that a float and a 32-bit
+  // int both hold exactly becomes an int; a negative zero keeps its sign.
+  it('leaves a leading zero, a value past 2^24 and a negative zero as floats', () => {
+    const out = min('vec4 f() { return vec4(010.0, 08.0, 4294967296.0, -0.0) + vec4(-.0, 16777216.0, 16777217.0, 00.0); }');
+    // (the float literals are then written short by the emitter: 010.0 is ten, written "10.")
+    expect(out).toContain('vec4(10.,8.,4294967296.,-0.)');
+    expect(out).toContain('vec4(-0.,16777216,16777217.,0.)');
+    expect(min('vec2 g() { return vec2(0.0, .0) + vec2(-1.0, 100.0); }')).toContain('vec2(0,0)+vec2(-1,100)');
   });
   it('leaves array constructors, functions and expressions alone', () => {
     const out = min('float a[2] = float[2](1.0, 2.0); float f(float x) { return max(x, 1.0) + x * vec2(2.0 * x, 1.0 + x).x; }');

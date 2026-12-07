@@ -3,7 +3,8 @@
 //
 // One harness entry with every product layer, post and the probe is built twice:
 //   reference  esbuild only (DEV=false), shaders as written, a plain page with a script file;
-//   packed     the product pipeline: shaders minified with one name map, terser (best set),
+//   packed     the product pipeline: shaders minified with one name map, terser (the set the last
+//              product build shipped, from dist/size.json: run npm run build first, as the gate does),
 //              tools/pack utf16l (level fast: the container is proven by the tests, the pipeline here).
 // Both are opened from file:// on the GPU at fixed cameras, times, tiers and moods, and every pixel
 // is compared: any difference fails. Then the reference is shot again with every set drawn whole
@@ -20,7 +21,7 @@
 // The packed harness runs with DEV false, so the whole-set comparison uses a DEV reference build.
 import { rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { buildFile } from './build.mjs';
+import { buildFile, releaseSets } from './build.mjs';
 import { bundle, pageFor, parseLayers, scratchDir, writeEntry } from './lib/bundle.mjs';
 import { fileUrl, isHardware, launch, parseArgs, watchConsole } from './lib/browser.mjs';
 import { decodePng, diffImages, formatStats, imageStats } from './lib/png.mjs';
@@ -61,7 +62,9 @@ async function main() {
     writeFileSync(join(dir, 'reference.html'), pageFor('reference.js'));
     writeFileSync(join(dir, 'dev.js'), await bundle({ entry, dev: true }));
     writeFileSync(join(dir, 'dev.html'), pageFor('dev.js'));
-    const packed = await buildFile({ entry, rename: !args['no-rename'], withDev: true, sabotage: !!args.sabotage, level: 'fast' });
+    // Review round 8: the terser set the last product build shipped (dist/size.json), not the fast
+    // pack's quick ranking, which can choose another.
+    const packed = await buildFile({ entry, rename: !args['no-rename'], withDev: true, sabotage: !!args.sabotage, level: 'fast', sets: releaseSets() });
     writeFileSync(join(dir, 'packed.html'), packed.main.html);
     console.log(`layers: ${layers.join(', ')}`);
     console.log(`packed harness: ${packed.main.html.length} bytes (${packed.main.container}, terser ${packed.best.name}); reference script ${packed.bundled.length} chars`);

@@ -646,6 +646,41 @@ this folder is written.
     scratch folder with a file link and a junction under `.tmp/`, removed after). Not covered: a
     hard link in `dist/` (it is a regular file to `lstat`); nothing here makes one.
   - `scripts/smoke.mjs`: not changed; its governor check passes with the new rule as it stands.
+- [x] 2026-12-07 (review round 8, findings 2, 3, 4, 5 and 8; executor for the orchestrator). Each
+  test was seen failing on the code before the fix and passing after. **None changed today's
+  output:** the minified shader set (release and harness, `.tmp/R8/glsl-snap.mjs`), the four
+  terser sets after `hoistShaders` and `aliasGlobals` (`.tmp/R8/js-snap.mjs`) and the built file
+  are byte-identical before and after (65,404 bytes, sha256 a7084c91...2697b both times).
+  - Finding 2, `scripts/lib/bundle.mjs` `hoistShaders`: a space goes in where the name put in place
+    of a shader literal would join a word before or after it (terser prints `return"..."` and
+    `"..."in o`). New `tests/pack/bundle.test.mjs`: before, `ReferenceError: return$0 is not
+    defined`; after, both shapes run and return the shader.
+  - Finding 3, `tools/glslmin/squeeze.mjs` `constructorInts`: only a canonical decimal (no leading
+    zero) of at most 2^24, which a float and an int both hold exactly, becomes an int, and a negated
+    zero stays a float. `tests/glslmin/squeeze.test.mjs`: before, `vec4(010,08,4294967296,-0)`
+    (octal eight, an illegal octal, a 32-bit overflow, a lost sign); after, `vec4(10.,8.,
+    4294967296.,-0.)`.
+  - Finding 4, `tools/glslmin/squeeze.mjs` `mergeDeclarations`: the token after a directive line
+    starts a statement only if no directive line since the last `;`, `{` or `}` outside every
+    conditional followed an unfinished statement. Not the reviewer's fix (never start after a
+    directive line): that would also stop safe merges after a directive that follows a whole
+    statement, which a guard test keeps. `tests/glslmin/squeeze.test.mjs`: before, `uniform\n#endif\n
+    float a,b;` (both uniforms in the FS build), also through an `#else` branch; after,
+    `float a;float b;`.
+  - Finding 5, `scripts/lib/bundle.mjs` `aliasGlobals`: refuses (throws, naming the place) a
+    shorthand property `{Math}`, any binding named `Math` (parameter, `let`, `catch`, ...) and an
+    assignment to it, instead of rewriting them into a different program. Before, `{Math}` became
+    `{$A}` and the tests' four shapes went through; after, each throws. The product has none (the
+    build passes).
+  - Finding 8, `scripts/build.mjs` `releaseSets()` and `scripts/verify.mjs`: verify minifies its
+    packed harness with the terser set the last product build shipped (`dist/size.json`), and fails
+    with "run npm run build first" when there is none (the gate builds before it verifies). Before:
+    verify's harness was built with set A by the fast pack's quick ranking while the product
+    shipped D (`.tmp/R8/verify-set.mjs`); after, D. Test in `tests/pack/bundle.test.mjs`.
+  - Seen while proving findings 1, 6 and 9: the software rasteriser does **not** always give one
+    picture here. Views 1 (`away`, t 40), 6 (`roof`) and 10 (`edge`) of `verify` took one of two
+    pictures from one tree (1 level in 58, 14 and 13 pixels), switching between runs; the other 13
+    views and six street-level views repeated exactly.
 
 ## 9. Surprises and discoveries
 
