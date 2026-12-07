@@ -489,8 +489,12 @@ per-frame CPU budget for the whole program is in §5; a layer's share of it is c
   (`tools/glslmin/squeeze.mjs`). A macro name expands after a dot too, so no macro and no source
   `#define` may be named like a swizzle letter; the minifier guards it and a test holds it. The
   GPU proof (`node tools/glslmin/browser-test.mjs`, 28 programs) runs with the macros, as the
-  build does. Proven in Chromium on D3D11, Firefox and WebKit here; **not yet on the phone's
-  Mali compiler** [O: T16; the last part is a gap].
+  build does. That proof is pixel for pixel in Chromium on D3D11 only; in Firefox and WebKit the
+  shipped shaders compile, link and draw with no shader log (`npm run smoke`), with no pixel
+  comparison; **not yet on the phone's Mali compiler** [O: T16, T17; the last part is a gap].
+- `npm run input` drives the packed file in the page's scenarios (`tests/app/`, `PACKED` in
+  `tests/app/lib.mjs`) and a DEV harness in the camera's (`tests/camera/`, `target = 'harness'`)
+  [O: T17's release check].
 - First frame on this desktop after the squeeze, with 16 more picture switches on: Chromium
   1.4 s, Firefox 6.6 s, WebKit 7.0 s (before: 1.2, 6.0, 6.2) [O: T16, the orchestrator's smoke].
 - Removing the favicon is not free: without a `<link rel=icon>` a browser asks a static host for
