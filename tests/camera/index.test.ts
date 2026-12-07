@@ -127,4 +127,90 @@ describe('gamepad and the menu', () => {
       vi.doUnmock('../../src/engine');
     }
   });
+  // Review round 4, finding 1: where a permissions policy forbids gamepads (a cross-origin frame),
+  // getGamepads throws SecurityError; cameraInit must still finish, and nothing polls.
+  it('a getGamepads that throws does not stop cameraInit, and is not polled', async () => {
+    vi.resetModules();
+    const updates: ((dt: number, time: number) => void)[] = [];
+    vi.doMock('../../src/engine', () => ({ addUpdate: (fn: (dt: number, time: number) => void) => updates.push(fn) }));
+    let calls = 0;
+    vi.stubGlobal('matchMedia', () => ({ matches: false }));
+    vi.stubGlobal('addEventListener', () => {});
+    vi.stubGlobal('window', globalThis);
+    vi.stubGlobal('document', { addEventListener: () => {}, pointerLockElement: null });
+    vi.stubGlobal('navigator', {
+      getGamepads: () => {
+        calls++;
+        throw Object.assign(new Error('Access to the feature "gamepad" is disallowed by permissions policy.'), { name: 'SecurityError' });
+      },
+    });
+    try {
+      const c = await import('../../src/contracts');
+      const plan = await import('../../src/plan/index');
+      c.S[c.S_SEED] = 1984;
+      plan.buildPlan(1984);
+      const cam = await import('../../src/camera/index');
+      const el = { style: {}, addEventListener: () => {} } as unknown as HTMLElement;
+      expect(() => cam.cameraInit(el, () => {})).not.toThrow();
+      cam.cameraInput(true);
+      const before = calls;
+      for (let i = 1; i <= 30; i++) updates[0]!(1 / 60, i / 60);
+      expect(calls - before).toBe(0);
+    } finally {
+      vi.unstubAllGlobals();
+      vi.doUnmock('../../src/engine');
+    }
+  });
+
+  // Review round 4, finding 7: after the last pad goes, getGamepads is not called every frame for
+  // the rest of the session; a pad connecting again starts the poll again.
+  it('stops polling once no pad is left, and polls again after a new connection', async () => {
+    vi.resetModules();
+    const updates: ((dt: number, time: number) => void)[] = [];
+    vi.doMock('../../src/engine', () => ({ addUpdate: (fn: (dt: number, time: number) => void) => updates.push(fn) }));
+    const listeners: Record<string, () => void> = {};
+    const on = (type: string, fn: () => void): void => {
+      listeners[type] = fn;
+    };
+    const button = { value: 0, pressed: false };
+    const pad = { axes: [0, 0, 0, 0], buttons: Array.from({ length: 8 }, () => button) };
+    let connected: unknown[] = [pad, null, null, null];
+    let calls = 0;
+    vi.stubGlobal('matchMedia', () => ({ matches: false }));
+    vi.stubGlobal('addEventListener', on);
+    vi.stubGlobal('window', globalThis);
+    vi.stubGlobal('document', { addEventListener: on, pointerLockElement: null });
+    vi.stubGlobal('navigator', {
+      getGamepads: () => {
+        calls++;
+        return connected;
+      },
+    });
+    try {
+      const c = await import('../../src/contracts');
+      const plan = await import('../../src/plan/index');
+      c.S[c.S_SEED] = 1984;
+      plan.buildPlan(1984);
+      const cam = await import('../../src/camera/index');
+      const el = { style: {}, addEventListener: () => {} } as unknown as HTMLElement;
+      cam.cameraInit(el, () => {});
+      cam.cameraInput(true);
+      let t = 0;
+      const step = (n: number): number => {
+        const before = calls;
+        for (let i = 0; i < n; i++) updates[0]!(1 / 60, (t += 1 / 60));
+        return calls - before;
+      };
+      expect(step(60)).toBe(60);
+      connected = [null, null, null, null];
+      listeners.gamepaddisconnected?.();
+      expect(step(60), 'calls in the second after the last pad went').toBeLessThanOrEqual(1);
+      connected = [null, pad, null, null];
+      listeners.gamepadconnected!();
+      expect(step(60)).toBe(60);
+    } finally {
+      vi.unstubAllGlobals();
+      vi.doUnmock('../../src/engine');
+    }
+  });
 });

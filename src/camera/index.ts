@@ -24,7 +24,7 @@ let inputOn = 1;
 let lastMenu = -1e9;
 let locked = 0;
 let releasing = 0;
-/** 1 once a gamepad has been seen; from then on the update polls getGamepads. */
+/** 1 while a gamepad is there (seen at start, or connected since); the update polls getGamepads. */
 let pads = 0;
 
 /** The menu, once per Escape: the browser may report one press twice (the key, and the pointer
@@ -101,10 +101,14 @@ export function cameraInit(el: HTMLElement, onAction: (action: number) => void):
       // menu has input off (the original detaches its input, poll included): PAD stays zeroed.
       // Zeroed first, so no usable pad left (one went, an unusable one stays) holds no stick (review
       // round 2, finding 11).
+      // The poll stops once no pad at all is left (review round 4, finding 7); the next
+      // gamepadconnected starts it again.
       const list = navigator.getGamepads();
       pad(0, 0, 0, 0, 0, 0, 0);
+      pads = 0;
       for (let i = 0; i < list.length; i++) {
         const g = list[i];
+        if (g) pads = 1;
         if (g && g.axes.length > 3 && g.buttons.length > 7) {
           const b = g.buttons;
           pad(g.axes[0]!, g.axes[1]!, g.axes[2]!, g.axes[3]!, b[6]!.value, b[7]!.value, b[0]!.pressed || b[5]!.pressed ? 1 : 0);
@@ -144,10 +148,14 @@ export function cameraInit(el: HTMLElement, onAction: (action: number) => void):
   if (FEAT_GAMEPAD) {
     // Polled once a pad has been seen: one the page saw before this listener (its event went
     // unheard; review round 3, finding 9) or one that connects later. A disconnect needs nothing:
-    // each poll zeroes the pad first. getGamepads may be missing (an insecure context in Firefox,
-    // where no connection event comes either): the chain then stops at undefined.
-    pads = navigator.getGamepads?.().some((g) => g) ? 1 : 0;
+    // each poll zeroes the pad first, and stops polling when none is left. getGamepads may be
+    // missing (an insecure context in Firefox, where no connection event comes either), or throw
+    // SecurityError where a permissions policy forbids gamepads (a cross-origin frame; review round
+    // 4, finding 1), and then no connection event comes either: the pads stay unpolled.
     addEventListener('gamepadconnected', () => (pads = 1));
+    try {
+      pads = navigator.getGamepads().some((g) => g) ? 1 : 0;
+    } catch {}
   }
 }
 

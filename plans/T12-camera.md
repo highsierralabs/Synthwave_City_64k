@@ -494,6 +494,21 @@ browser process is left before reporting. Nothing outside this folder is written
   listener is gone, because every poll zeroes the pad first (round 2, finding 11; that test still
   passes, its disconnect now dispatched to no listener).
 
+- [x] 2026-12-07 (review round 4, findings 1 and 7, executor for the orchestrator; FEAT_GAMEPAD is off
+  in the release, so the shipped file is unchanged: no `getGamepads` in its script) **1:** where a
+  permissions policy forbids gamepads, `getGamepads()` throws SecurityError, and the call at init
+  stopped `cameraInit` and with it the whole start-up. **7:** after the last pad went, `pads` stayed
+  1 and every frame with input on called `getGamepads`. Shown failing first: new unit tests in
+  `tests/camera/index.test.ts` ("a getGamepads that throws does not stop cameraInit" threw
+  SecurityError; "stops polling once no pad is left" counted 60 calls in the second after) and,
+  all on, `tests/app/e-review4.input.mjs` (served from 127.0.0.1 with `Permissions-Policy:
+  gamepad=()`: Chromium threw SecurityError and the page showed the start-up failure; a stubbed pad
+  unplugged: 166 calls in the second after). Now: the init call is in `try` (which also covers a
+  missing `getGamepads`, so the optional call went), and the poll sets `pads` to 1 only when it sees
+  a pad, 0 otherwise, so it stops when none is left; `gamepadconnected` starts it again. Under the
+  policy no connection event comes, so nothing polls. Both tests pass, and the three older gamepad
+  tests still do.
+
 ## 9. Surprises and discoveries
 
 - **The camera is about twice its budget as the original is built.** The original's camera is
@@ -610,6 +625,10 @@ browser process is left before reporting. Nothing outside this folder is written
   disconnect handler still zeroes them when the last pad goes, because the poll stops then.
 - 2026-12-07 (review round 2) **Viewpoint keys follow `FEAT_VIEWS`,** as P and H follow their
   switches: with it off 1 to 6 are left to the browser.
+- 2026-12-07 (review round 4) **The poll stops itself, with no disconnect listener:** `pads` is
+  whatever the last poll saw, so one shape answers both finding 7 (no polling after the last pad)
+  and round 2's finding 11 (an unusable pad left keeps no stick held). The init call is wrapped in
+  `try` rather than tested with `?.` because SecurityError is thrown, not a missing method.
 
 ## 11. Contract change requests
 
