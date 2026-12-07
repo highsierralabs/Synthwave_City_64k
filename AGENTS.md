@@ -402,8 +402,12 @@ per-frame CPU budget for the whole program is in §5; a layer's share of it is c
   [O: T09].
 - The camera's update runs first (`addUpdate(fn, 1)`), then the engine computes the view, then the
   other updates run: `laneSpan`, `cellSeen` and `discSeen` in an update see this frame's view
-  (`tests/engine/view-gpu.mjs`, in the gate). The street's pad is 6 m and the air's 120 m since
-  then [O: T07; changed by T00 after reviews 1 and 2].
+  (`tests/engine/view-gpu.mjs`, in the gate). The street's pad stays 12 m and the air's 130 m:
+  6 m and 120 m were tried after review 2 and review 3 showed by geometry that they could cut a
+  lamp halo at low resolution and a hauler's trail tip [O: T07; T00 after reviews 1 to 3].
+- An error thrown in a frame before the menu reaches `appFail` through `onerror` (`src/main.ts`);
+  Chromium shows only "Script error." for it, because the container runs the program through
+  `.then(eval)` [O: T13, review 3].
 - **Pictures from the GPU cannot decide a small difference**: the same tree rendered twice differs
   in thousands of pixels in some views (grain and last-bit effects). Compare two variants on the
   software rasteriser (`shot.mjs --mode software`), where a picture is repeatable [O: T00, review 2].
