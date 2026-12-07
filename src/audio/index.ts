@@ -30,7 +30,10 @@ function tick(): void {
   pump(Math.max(ac.currentTime, quiet) + 0.2);
 }
 
+/** Glides the output to v from now, over anything scheduled for later: a mute in the first 150 ms
+ *  lost to the start-up fade-in, still due at startTime (review round 3, finding 3). */
 function volume(v: number, tc: number): void {
+  out.gain.cancelScheduledValues(ac.currentTime);
   out.gain.setTargetAtTime(v, ac.currentTime, tc);
 }
 

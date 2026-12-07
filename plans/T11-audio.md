@@ -468,6 +468,15 @@ per voice.
   in the same gesture. `npm run check:task -- T11` PASS; the app's input scenario (ENTER makes one
   context, running, session set to playback first) is run with the next whole-file check.
 
+- [x] 2026-12-07 (review round 3, finding 3, executor for the orchestrator) M within the first 150 ms
+  after ENTER was undone by the start-up fade-in still due at `startTime`. Seen in
+  `tests/app/e-review3.input.mjs` on the packed file (Chromium): M at audio time 0.021 s left the
+  output gain at 0.1849 after 1 s (the menu said Sound Off); with the sound stored off, M (unmute)
+  at 0.051 s left 0.0559. `volume()` now calls `cancelScheduledValues(now)` before its
+  `setTargetAtTime`, so a mute, unmute, hide or show wins over anything scheduled for later:
+  0.0000 and 0.2401 after the fix. Bytes, the release, taken out of the final tree: -8 max / +8
+  quick.
+
 ## 9. Surprises and discoveries
 
 - **Playwright's WebKit on this machine has no Web Audio at all** [O]: `AudioContext`,
@@ -571,6 +580,11 @@ per voice.
   start from the even bar. The original misses its own stated intent there (a chord "that still
   has a beat to ring" is started at once, `player.ts` comment, AUD-13); the fix costs nothing in
   the file, and the music is not compared note for note (§1.3).
+
+- 2026-12-07 Review round 3, finding 3: `cancelScheduledValues` in `volume()` rather than starting the
+  fade-in now through `volume()` (that measured 24 max smaller at one point, quick equal, but it
+  starts the fade 150 ms before the first beat, so the music would come in at about a fifth of its
+  level; the original times its first fade from the first beat, player.ts).
 
 ## 11. Contract change requests
 
