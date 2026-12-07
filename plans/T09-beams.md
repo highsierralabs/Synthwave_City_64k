@@ -1,7 +1,7 @@
 ---
 id: T09-beams
 title: Shafts of light
-status: ready
+status: done
 depends_on: [T00, T02, T03]
 owns: [src/beams/**, tests/beams/**, plans/T09-beams.md]
 reads: [architecture.md, AGENTS.md, src/contracts.ts, src/common.glsl, src/gl.ts, src/engine.ts, src/plan/index.ts, docs/original/moving.md]
@@ -99,8 +99,8 @@ for the ribbon (16 rows, two triangles each) and 6 for the flare. Additive blend
 drawing flares in the ribbons' draw changes no pixel. Mirror pass: the same list and program with
 `#define MIRROR`, which collapses every non-pillar beam and drops all shimmer.
 
-**Needs from T00** (none of it exists yet; file a change request in §11 when you start if T00's
-files do not already provide it):
+**Needs from T00** (written before T00 existed; as built, 2026-12-07: items 2 to 5 exist; item 1
+exists but is not used, the layer fills its own list; see the first Decision log entry):
 
 1. `addSet` must take a reach: beams extend far from their cell (lasers lean up to 79 degrees over
    2.6 km, so 2,550 m sideways; pillars rise 2,600 m), and a cell test widened only by the cell
@@ -261,17 +261,17 @@ distances `max(d, 1e-3)` before a division; output `max(col, 0)`.
 
 | Id | What | Class | End state |
 |---|---|---|---|
-| BEAM-01 | Megatower pillars | signature | |
-| BEAM-01 | Pillar shimmer (bands, haze, rays) | supporting | |
-| BEAM-01 | Beat pulse and swell | supporting | |
-| BEAM-02 | Plaza pillars | supporting | |
-| BEAM-03 | Roof searchlights and their patterns | signature | |
-| BEAM-04 | Plaza searchlight rings in formation | signature (with BEAM-03) | |
-| BEAM-05 | Laser fans | supporting | |
-| BEAM-06 | Emitter flares, glint | supporting | |
-| BEAM-06 | Anamorphic streak | supporting | |
-| BEAM-07 | Motes | subtle | |
-| BEAM-08 | End-on and near fades | must keep (`moving.md` §3.4) | |
+| BEAM-01 | Megatower pillars | signature | kept (half-width 5 radii instead of 8, the glow refitted to the same integral) |
+| BEAM-01 | Pillar shimmer (bands, haze, rays) | supporting | simplified: bands as the original; haze one value noise instead of fbm; rays two sines instead of a noise |
+| BEAM-01 | Beat pulse and swell | supporting | kept |
+| BEAM-02 | Plaza pillars | supporting | kept (as BEAM-01) |
+| BEAM-03 | Roof searchlights and their patterns | signature | kept (patterns equal to the original's once CCR 1 lands; until then each light draws its own valid pattern from a float32 seed) |
+| BEAM-04 | Plaza searchlight rings in formation | signature (with BEAM-03) | kept, behind `FEAT_BEAM_RINGS` (64 bytes) |
+| BEAM-05 | Laser fans | supporting | kept (sparkle as the original; flicker per beam in the vertex shader, 20% at 5.5 Hz) |
+| BEAM-06 | Emitter flares, glint | supporting | kept (quad stopped at 0.75 of the radius) |
+| BEAM-06 | Anamorphic streak | supporting | kept, 25% shorter, behind `FEAT_BEAM_STREAK` (32 bytes) |
+| BEAM-07 | Motes | subtle | kept, behind `FEAT_BEAM_MOTES` (194 bytes) |
+| BEAM-08 | End-on and near fades | must keep (`moving.md` §3.4) | kept (plus a collapse of rows seen end-on) |
 
 Human checks (operator, at the phone checkpoint): the shimmer reads as moving light, not static
 (the original's H-T08-1 was never closed); a searchlight glinting as it sweeps past is still a
@@ -288,20 +288,224 @@ what was seen; the others stand.
 
 ## 8. Progress
 
-- [ ] Not started.
+- [x] 2026-12-07 Sections 2 and 4 checked against T00's files as built; amended through the
+  Decision log (first entries): `addSet` has reach and top, `--off` exists, the three switches
+  are in `src/features.ts`, `ADD` is the additive two-sided state, `tests/beams/**` is owned. The
+  layer fills its own list instead of using the cell walk (Decision log). Status `in-progress`.
+- [x] 2026-12-07 M2's packer and direction first (they decide where every beam is, so M1's fill
+  could only be compared with the original once they existed): `src/beams/pack.ts`,
+  `src/beams/dir.glsl`, `tests/beams/{original.ts,pack.test.ts,dir.test.ts}`. `npx vitest run
+  tests/beams`: 11 passed. Shown failing: `rndRange(0.022, 0.04)` changed to 0.023 gave 3 failed
+  (the record-for-record test, three seeds); the flipped-sign test is part of the suite (a sign
+  flipped in the translated `dir.glsl` text must differ from the original by more than 1e-3).
+- [x] 2026-12-07 M1 pillars, ribbon, flares, all three kinds in one program
+  (`src/beams/beams.glsl`, `src/beams/index.ts`). First shot `shots/T09/high.png` over the probe:
+  no errors. Fill measured at the original's geometry (DEV `ORIGINAL_FILL`, since deleted) and
+  cut; tables in section 9.
+- [x] 2026-12-07 M2 searchlights and the emitter choice, M3 lasers, flares and the pulse, M4
+  motes, the mirror prefix, tiers by mask, reduced motion (`uLook.z`) in the same program.
+- [x] 2026-12-07 Bytes: `npm run size -- beams` 2,964 (budget 3,000); `--off FEAT_BEAM_MOTES`
+  2,770, `--off FEAT_BEAM_STREAK` 2,932, `--off FEAT_BEAM_RINGS` 2,900, all three off 2,666
+  (all measured within a few minutes; see Surprises for the noise).
+- [x] 2026-12-07 `npm run check:task -- T09`: PASS (three runs in a row after the test-folder race
+  fix). `node scripts/verify.mjs --layers probe,beams,post`: VERIFY OK, 16 views, packed and
+  culled/whole 0 differing pixels each. The whole-app `npm run verify` timed out waiting for the
+  page (all layers, siblings mid-edit); not attributed.
+- [x] 2026-12-07 Pictures and motion looked at (section 12). Acceptance run; status `done`,
+  except the contract change request in section 11, which only the orchestrator can grant.
 
 ## 9. Surprises and discoveries
 
-None yet.
+- 2026-12-07 **The plan's site seeds are float32, so no beam's pattern matches the original's.**
+  `siteRng` hashes `floor(seed * 2^32)`; the float32 seed loses the low 8 bits of that integer.
+  Measured (`.tmp/T09/seeds.mjs`, the original's packer fed the original's sites with this build's
+  float32 values): at High 96 of 104 emitters are the same sites, but only 3 of 140 searchlight and
+  laser beams are identical (every sweep, fan and colour draw differs); Medium 62 of 67 emitters, 2
+  beams; plaza pillars 56 and 56. Pillars and every emitter position still match, which is what
+  the compare pictures show (section 12). Fix: contract change request 1 (section 11).
+- 2026-12-07 **Marginal bytes move by 50 to 150 between runs while siblings edit.** The same files
+  measured 3,076 and 3,028 a few minutes apart, and 3,012 then 3,124 when the file around them
+  grew. Every byte decision here was measured A/B back to back (one change, both versions within
+  two minutes). A change to the flare (one parametric expression instead of three) measured +32
+  and was backed out.
+- 2026-12-07 **A generic `#if defined(FEAT_X)` is never true:** the build resolves only plain
+  `#ifdef FEAT_X` / `#ifndef FEAT_X` lines and does not define the switches in the shader text, so
+  the first pillar motes (`#if defined(FEAT_BEAM_MOTES) && !defined(MIRROR)`) silently never drew.
+  Nested `#ifdef`s fixed it. Worth carrying to AGENTS.md.
+- 2026-12-07 **The DEV-only measurement defines shipped:** a generic `#ifdef ORIGINAL_FILL` block
+  is kept by the build (only `FEAT_*` blocks are resolved), so the DEV variants cost about 120
+  packed bytes until deleted. They were deleted after the measurements (plan section 7 said to).
+- 2026-12-07 **The harness has no viewport meta,** so `measure --view P` renders it 980 px wide
+  (1470 x 3276 target, not the phone's 672 x 1497). `.tmp/T09/fill.mjs` adds a view of 672 x 1497
+  at scale 1 to T01's runner (in its own process; the tool is not edited).
+- 2026-12-07 **A bare length cut shows through fog.** Cutting the strip where the light along it
+  is 1/64 of the emitter's left a visible square end on searchlights aimed at the viewer: the
+  emitter is far and fogged, the cut end near and clear. The strip now fades to zero over its
+  last tenth (`shots/T09/away--beams+post.png` before, `shots/T09/away2.png` after).
+- 2026-12-07 Vitest runs the two test files in parallel workers; both wrote `.tmp/T09/original`
+  and one `check:task` run failed. Each worker now has its own folder.
+- 2026-12-07 None of the original's `BEAM_LIMITS` clamps can bind for any seed (the plan draws
+  every site inside them); they were left out, with the ranges cited in `pack.ts` and the
+  record-for-record test as the proof.
+
+### Fill (blended fragments per target pixel, beams' scene pass)
+
+Phone Medium target, 672 x 1497 at scale 1, tier 1, Sunset, the views of `tools/ref/views.json`,
+`.tmp/T09/fill.mjs` (T01's overdraw runner). "Original geometry" is this build at the original's
+widths, lengths and flare size (pillar half-width 8 radii, every strip full length, flare quad
+whole), measured at M1 before the DEV variant was deleted: the same records, so it is a proxy for
+the original's beams-only fill, not a measurement of the original's page.
+
+| View | beams alone, final | original geometry | flares alone, final | over the buildings, final (with minus without) |
+|---|---|---|---|---|
+| mega | 0.205 | 0.318 | 0.014 | 0.137 |
+| high | 0.436 | 0.602 | 0.026 | 0.386 |
+| away | 0.241 | 0.351 | 0.007 | 0.230 |
+| canyon | 0.111 | 0.169 | 0.004 | 0.016 |
+| street | 0.092 | 0.134 | 0.004 | 0.014 |
+| roof | 0.356 | 0.483 | 0.031 | 0.111 |
+| **mean of six** | **0.240** | **0.343** | | **0.149** |
+| top | 0.165 | 0.240 | 0.015 | |
+| plaza | 1.388 | 1.712 | 0.553 | |
+
+At M1, before the flare and searchlight length cuts: beams alone mean 0.253; flares alone 0.028
+(mega), 0.047 (high), 0.050 (roof), 0.698 (plaza). By kind at M1 (high): searchlights 0.204,
+pillars 0.230, lasers 0.024; the plaza view is one plaza pillar at about 110 m (ribbon and flare
+cover the whole portrait width). Mirror pass (pillars and their flares, of the half-size mirror
+target): 0.079 at high, 0.021 at mega, 0.68 at plaza.
+
+Per pixel: pillar one value noise (4 hashes), four sines, five `exp`; searchlight one noise, two
+sines, one `exp`, one `pow`, one `sqrt`; laser one `exp` and the sparkle's noise only where
+`detail(3 m, footprint)` is above 0; motes one `hash33` only where their dot is over about two
+pixels; no noise where a pixel spans more than 8 m along the beam, and none in the mirror. The
+original: pillar fbm plus a noise plus the motes hash (16 hashes and more), searchlight two noises
+plus fbm (20 hashes).
 
 ## 10. Decision log
 
-None yet.
+- 2026-12-07 **Section 4 against T00's files.** (1) `addSet` has `reach` and `top`, but the engine
+  takes the largest reach of any cell-listed set for its 4 x 4 block pre-test, so a reach of
+  2,600 m (lasers) would switch that pre-test off for every layer. The layer instead registers
+  its set with `cellOf` null and fills its own list once a frame at its first draw, when the
+  camera and the view planes are already this frame's (an update would see the last frame's
+  planes): per record, the tier bit, the far fade (R1) and `discSeen` with a reach of 150 m for a
+  pillar and the beam's length otherwise, up to emitter height plus length. 224 records at most,
+  no allocation. `commitList` is documented for updates; it works from a draw (the buffer is not
+  in use by this layer's previous draw call in the same pass). (2) The tier mask is kept on the
+  CPU (`beamMasks`), not in texel 6: the list skips unlit beams, so the shader needs no collapse
+  and texel 6 w is 0. (3) `--off` and the three `FEAT_BEAM_*` switches exist (in
+  `src/features.ts`). (4) The state is `ADD` (gl.ts: depth test, no write, ONE/ONE, no culling;
+  alpha is blended too, which T03 says is ignored everywhere). (5) `tests/beams/**` is owned.
+  (6) Uniforms: the original's `uLoop` is `uTime.y`, its `uBeat.x` (pulse) is `uTime.w`, its
+  `uBeat.y` (bar phase) is `uBeat.x`, `uGlow` is `uLevel.z`, `uMotion` is `uLook.z`.
+- 2026-12-07 **Order of work:** the packer and the direction (M2) before M1's fill tables, so the
+  beams stand and point where the original's do when compared.
+- 2026-12-07 **The mirror draws a prefix:** records are packed pillars first, so the mirror pass
+  draws the first `listedPillars` entries of the same list with `#define MIRROR`; no work is spent
+  on beams it would collapse.
+- 2026-12-07 **Pillar width 5 radii.** Thread `exp(-6u^2)` and core `exp(-0.4u^2)` kept; glow
+  `0.87 exp(-0.06u^2)(1 - (u/5)^2)` replaces the original's `0.6 exp(-0.06u^2) edge + 0.1 edge^3`.
+  Integral across: 9.784 against 9.803, 99.8% (`.tmp/T09/profile.mjs`); at 1 radius 1.80
+  against 1.66, at 3 radii 0.37 against 0.41, at 4 radii 0.12 against 0.22. An `edge^2` glow
+  (zero slope at the edge) was dimmer at 3 radii (0.28) and was not taken.
+- 2026-12-07 **Length:** the strip stops where the light along it is 1/64 of the emitter's:
+  pillars at t 0.93, lasers 0.96 (computed 0.958), searchlights `0.89 - 0.0018 r1` (computed 0.77
+  to 0.874 over the radii, the formula within 0.02); it fades to zero over its last 0.1 (Surprises).
+- 2026-12-07 **Shimmer:** one value noise a pixel, at one scale between the original's two fbm
+  fields (`s/80 - 0.75 t, s/330 + 1.2 x + seed`), mixed 0.7 towards 0.5 (an fbm's spread); the
+  pillar's rays are two sines across it (`u 3.7`, `u 5.3`, amplitude 0.09 each: the noise's spread
+  of 0.1), the searchlight's rays two sines (`x 9.4`, `x 22`, amplitudes 0.15 and 0.10: first tried
+  at 0.3 and 0.2, which read as hard stripes in `shots/T09/mega--beams+post.png`). The unified
+  noise saved 40 bytes A/B.
+- 2026-12-07 **Near collapse not done as the plan wrote it.** The near fade is zero only inside a
+  disc of 1.5 radii round the camera, which is narrower than the ribbon (5 radii) and than the
+  spacing of its rows, so no vertex row can be collapsed without cutting visible light. What is
+  done instead: a row seen end-on (view gain under 0.004) collapses, and a fragment whose gain
+  (view, thin line, near fade, strip end) is under 1e-4 skips all the shimmer. Flying through a
+  pillar therefore still shades the ribbon's quad, at the cost of a few arithmetic operations a
+  pixel (`shots/T09/fly-seq.png`: fades out inside, never white).
+- 2026-12-07 **Flares.** The quad stops at 0.75 of the flare's radius, where the glow is 1.6% of
+  its peak (light lost under 0.5%; the anamorphic streak is 25% shorter). Flares alone: high
+  0.026, roof 0.031, plaza 0.553 (from 0.047, 0.050, 0.698). The 0.03 a view of section 6 is not
+  met at roof (0.031) and plaza: the plaza figure is one plaza pillar's flare (13 radii, the
+  original's) seen from 110 m. Kept: it is the original's look, and the whole fill is under the
+  mean budget.
+- 2026-12-07 **Fill target of 60% of the original's not met: 70% (0.240 against 0.343) at the
+  six views.** Meeting it would take pillars at 4 radii and narrower searchlight cones, both
+  visible in the compare pictures; per fragment, the shimmer costs about a quarter of the
+  original's hashes, so the fragment work is well under 60%. The absolute budget (mean 0.35, no
+  view of the six over 0.8) is met: 0.240, highest 0.436. For T14 to weigh with timings.
+- 2026-12-07 **Small changes for bytes, each measured A/B:** one flicker for laser lines and every
+  flare (20% at 5.5 Hz; the original: lasers 18% at 6 Hz, flares 20% at 5 Hz), -16 bytes; one
+  near-emitter fade (0.003 of the length for every kind; the original 0.002 to 0.004) and one
+  minimum ribbon width (1.3 px; the original 1.25 for pillars and searchlights), -8 to -24 (within
+  the noise); the original's clamps on site values dropped (none can bind), -72.
+- 2026-12-07 `FEAT_BEAM_RINGS` off keeps the ring's emitter choice (one emitter per plaza, as the
+  original) and gives each plaza light the single-beam pattern of a roof light (its own site
+  stream, `h` = 1), so only the formation and its lag go.
 
 ## 11. Contract change requests
 
-None.
+1. **`src/plan/index.ts` (T02): export the sites' values in float64.** Additive, about 15 packed
+   bytes. Without it no searchlight or laser of this build sweeps as the original's does
+   (Surprises: 3 of 140 identical), though every emitter stands in the same place.
+
+   ```diff
+   +/** Every site in creation order, SI_N values each, float64 as the original keeps them (the
+   +    seeds above all: a float32 seed loses the low 8 bits of floor(seed * 2^32)). */
+   +export let siteData: number[] = [];
+    ...
+      sites = new Float32Array(data);
+   +  siteData = data;
+      siteCount = data.length / 12;
+   ```
+
+   (`buildLanes` assigns a new array to `data` afterwards, so `siteData` keeps the sites.) Then in
+   `src/beams/index.ts` (T09's): `packBeams(siteData, siteCount, ...)` instead of `sites`;
+   `packBeams` already takes any `ArrayLike<number>`, and `tests/beams/pack.test.ts` already proves
+   the packer equal to the original's on float64 sites. Not blocking: the layer works with
+   `sites` meanwhile.
 
 ## 12. Outcomes and retrospective
 
-Not finished.
+**Result.** Every beam kind of the original is drawn, from the same emitters at every tier, in one
+draw call per pass (ribbons and flares together), with the original's direction maths proven
+equal within 1e-5 and the original's packer reproduced record for record at all three tiers for
+three seeds. The patterns themselves wait on contract change request 1.
+
+**Bytes.** 2,964 of 3,000 (`npm run size -- beams`, all switches on). Switches: motes 194,
+streak 32, rings 64, all three 298.
+
+**Frame cost.** One draw a pass. Instances x 102 vertices (34 triangles) at the `high` camera:
+High 127 beams, 12,954 vertices, 4,318 triangles; Medium 79, 8,058, 2,686; Low 38, 3,876, 1,292.
+Mirror (pillars only): High 20 pillars, 2,040 vertices; Medium 15, 1,530; Low none. The original:
+4 draws main and 2 mirror, about 7 k triangles main and 1.8 k mirror at High (moving.md 3.3).
+Fill: section 9. CPU: one pass over at most 224 records a frame, no allocation.
+
+**Pictures looked at** (original above, this build below, seed 1984, t 10, `npm run compare`):
+`high`, `mega`, `away`, `plaza`, `roof` with `beams,post`; `high`, `sun`, `far`, `top`, `canyon`,
+`street`, `roof` with `sky,beams,post`. Every pillar stands where the original's does with the
+same colour, thread and pulse position; the searchlights' emitters and most of their places match,
+their directions mostly not (float32 seeds); laser fans stand on the same towers, with different
+openings and turns. Seen from above (`top`) the beams radiate from below without white-out; from
+the canyon (`canyon`) the same beams rise behind the mountains. The pillar's glow is narrower than
+the original's past about 3 radii (`plaza`, `mega`). Over T06's buildings at `high`
+(`shots/T09/high-city.png`) the pillars rise from the spire tops. Also: Midnight, Miami, tiers 0
+to 2 and SwiftShader at `high` (`shots/T09/variants.png`): no black blocks, SwiftShader the same
+picture as the GPU. Every switch off at `plaza` compiled and drew.
+
+**Motion.** `away`, 12 frames of 0.25 s (`shots/T09/away-seq.png`): sweeps continuous, fans
+opening. Loop seam: `t 4095.9` against `t 0.1`: the same beams, moved by 0.2 s. `mega`, 8 frames of
+0.05 s: 1.4 to 1.8 levels mean change a frame (the shimmer moves), under 0.02% of channels change
+by more than 40 levels. Fly-through of the megatower pillar at (5204, 84) from 1,300 m
+(`shots/T09/fly-seq.png`): fades out inside, never white.
+
+**Fidelity table:** section 6.
+
+**Not verified.** Any phone or other GPU (the RTX and SwiftShader only); the original's own
+beams-only fill (a proxy from this build's records, section 9); timings of any kind; the whole-app
+`npm run verify` (timed out with every layer, siblings mid-edit); the original plan's two plaza
+cameras (`plaza` from views.json stands in); a laser crop over five frames (lasers looked
+continuous in every compare picture at 1280 x 720, not checked at the phone's size); whether the
+under-0.02% large frame-to-frame changes at `mega` are laser sparkle or motes; reduced motion was
+not rendered (`uLook.z` is read where the original read `uMotion`).
