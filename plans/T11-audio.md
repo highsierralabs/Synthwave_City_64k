@@ -1,12 +1,12 @@
 ---
 id: T11-audio
 title: The radio
-status: draft
+status: ready
 depends_on: [T00]
 owns: [src/audio/**, tests/audio/**, plans/T11-audio.md]
 reads: [architecture.md, AGENTS.md, src/contracts.ts, src/engine.ts, docs/original/behaviour.md]
 budget: 5500
-updated: 2026-12-06
+updated: 2026-12-07
 ---
 
 # T11: the radio

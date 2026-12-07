@@ -1,12 +1,12 @@
 ---
 id: T01-reference
 title: The original as a yardstick
-status: draft
+status: ready
 depends_on: [T00]
 owns: [tools/ref/**, docs/reference/**, tests/ref/**, plans/T01-reference.md]
 reads: [architecture.md, AGENTS.md, docs/original/**, scripts/lib/**]
 budget: 0
-updated: 2026-12-06
+updated: 2026-12-07
 ---
 
 # T01: the original as a yardstick

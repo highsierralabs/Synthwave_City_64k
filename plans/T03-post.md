@@ -1,12 +1,12 @@
 ---
 id: T03-post
 title: Bloom, grade and the targets
-status: draft
+status: ready
 depends_on: [T00]
 owns: [src/post/**, tests/post/**, plans/T03-post.md]
 reads: [architecture.md, AGENTS.md, src/contracts.ts, src/common.glsl, src/gl.ts, src/engine.ts, docs/original/picture.md]
 budget: 2400
-updated: 2026-12-06
+updated: 2026-12-07
 ---
 
 # T03: bloom, grade and the targets

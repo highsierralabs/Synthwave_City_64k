@@ -1,12 +1,12 @@
 ---
 id: T02-city-plan
 title: "The original's city, seed for seed"
-status: draft
+status: ready
 depends_on: [T00]
 owns: [src/plan/**, tests/plan/**, plans/T02-city-plan.md]
 reads: [architecture.md, AGENTS.md, src/contracts.ts, docs/original/behaviour.md]
 budget: 4200
-updated: 2026-12-06
+updated: 2026-12-07
 ---
 
 # T02: the original's city, seed for seed
