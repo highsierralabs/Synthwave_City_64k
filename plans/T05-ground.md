@@ -6,7 +6,7 @@ depends_on: [T00, T02, T03]
 owns: [src/ground/**, tests/ground/**, plans/T05-ground.md]
 reads: [architecture.md, AGENTS.md, src/contracts.ts, src/common.glsl, src/gl.ts, src/engine.ts, src/plan/index.ts, docs/original/picture.md]
 budget: 5000
-updated: 2026-12-06
+updated: 2026-12-07
 ---
 
 # T05: streets, plazas and the wet reflection
@@ -309,6 +309,22 @@ outside `src/ground/` and this plan is written.
   before); every switch off compiles and draws (`shots/T05/all_off.png`, no shader log). `npm run
   verify -- --layers probe,ground,post`: VERIFY OK. Final `check:task -- T05` PASS. Outcomes
   written; status done.
+- [x] 2026-12-07 review round 1, finding 12 (`.tmp/review/r1-findings.md`), confirmed and fixed
+  (R8): the wet road's ripple fields drifted `uTime.y * (451, 287)` and `(-123, 82)` lattice cells,
+  whole cells but not whole periods (8000 and 1600), so both fields jumped to other lattice values
+  at the loop's wrap. The original jumps too (`uTime * (0.11, 0.07)` with uTime wrapping at 4096 s).
+  Now the drift goes out at the same speeds for half the loop and back for the other half
+  (`sweep = 0.5 - abs(uTime.y - 0.5)`), so the fields are where they started at the wrap; up to
+  t = 2048 s the picture is unchanged. `node .tmp/R1/ripple.mjs` (2000 tile points, JS port of
+  `vnoise`): across the wrap (t = 4096 - 1/60 against 0) the largest change was 0.884 (field A)
+  and 0.876 (B) before, 0.0027 and 0.0007 after, the same as one frame mid-loop (0.0028, 0.0008).
+  Pictures, ground only, `--view street --post 0`, t 4095.99 against t 0: 110,201 pixels differ
+  before, 9,072 after; t 2000 against 2000.01: 5,171. Bytes (`npm run size -- ground`, back to
+  back): +16 marginal, +8 file.
+- [ ] Seen, not fixed (not in the round's findings): the far-field sparkle's twinkle
+  `sin(uTime.x * 1.7 + ...)` makes 1,108.2 cycles a loop, so it jumps 1.42 rad at the wrap; most of
+  the 9,072 pixels above are likely that (inferred, not isolated). 1.6997 would make it 1,108
+  whole cycles.
 
 ## 9. Surprises and discoveries
 
@@ -365,6 +381,11 @@ outside `src/ground/` and this plan is written.
 - 2026-12-06 (executor): the far-field sparkle takes one `hashu` per lattice cell (jitter from
   the low two bytes, lit and colour from the top 16 bits) instead of `hash33` (5); the Low streaks
   use a 1D noise over the bearing (2 hashes) instead of a 2D one at a fixed row (4 or 8).
+- 2026-12-07 (review round 1, finding 12): the ripple drift goes out and back over the loop
+  rather than a shift of whole periods. A whole-period shift needs 8,000 and 1,600 lattice cells a
+  loop, 15 and 11 times the original's drift (about 1.6 m/s instead of 0.1); out and back keeps
+  the original's speed and only reverses the drift once, at 2,048 s (at about 0.1 m/s; inferred
+  not to be visible, no sequence across 2,048 s was taken). Cost +8 bytes in the file.
 
 ## 11. Contract change requests
 

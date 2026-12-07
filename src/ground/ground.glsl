@@ -240,10 +240,13 @@ void main() {
   vec2 rup = q.xy / max(q.w, 1e-3) * 0.5 + 0.5 - ruv;
   rup /= max(length(rup), 1e-5);
   // Ripples tilt the film of water: the image slides along the streak, a little sideways. The
-  // fields scroll whole lattice cells per loop, so the loop's wrap is seamless.
+  // fields drift at the original's speeds (0.11, 0.07 and -0.03, 0.02 cells a second) out for half
+  // the loop and back for the other half, so they are where they started when the loop wraps (a
+  // shift of whole periods would take 8000 and 1600 cells a loop, 15 and 11 times as fast).
+  float sweep = 0.5 - abs(uTime.y - 0.5);
   float ripA = 0.0, ripB = 0.0, dA = detail(0.8, fmax), dB = detail(4.0, fmax);
-  if (dA > 0.0) ripA = (vnoise(tile * 1.25 + uTime.y * vec2(451.0, 287.0), 8000) - 0.5) * dA;
-  if (uRes.z > 1.5 && dB > 0.0) ripB = (vnoise(tile * 0.25 + uTime.y * vec2(-123.0, 82.0), 1600) - 0.5) * dB;
+  if (dA > 0.0) ripA = (vnoise(tile * 1.25 + sweep * vec2(451.0, 287.0), 8000) - 0.5) * dA;
+  if (uRes.z > 1.5 && dB > 0.0) ripB = (vnoise(tile * 0.25 + sweep * vec2(-123.0, 82.0), 1600) - 0.5) * dB;
   vec2 c0 = ruv + rup * ((0.8 * ripA + 0.55 * ripB) * amp) + vec2(-rup.y, rup.x) * ((ripA - 0.4 * ripB) * amp * 0.22);
   // Roughness: taps along the streak at a mip level that makes them overlap: five on High; three on
   // Medium with the same variance (offsets 0, +-0.8; weights 0.44, 0.28, 0.28) half a level higher.
