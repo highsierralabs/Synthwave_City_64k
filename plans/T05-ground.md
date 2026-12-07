@@ -321,10 +321,23 @@ outside `src/ground/` and this plan is written.
   Pictures, ground only, `--view street --post 0`, t 4095.99 against t 0: 110,201 pixels differ
   before, 9,072 after; t 2000 against 2000.01: 5,171. Bytes (`npm run size -- ground`, back to
   back): +16 marginal, +8 file.
-- [ ] Seen, not fixed (not in the round's findings): the far-field sparkle's twinkle
+- [x] Seen, not fixed (not in the round's findings): the far-field sparkle's twinkle
   `sin(uTime.x * 1.7 + ...)` makes 1,108.2 cycles a loop, so it jumps 1.42 rad at the wrap; most of
   the 9,072 pixels above are likely that (inferred, not isolated). 1.6997 would make it 1,108
   whole cycles.
+  2026-12-07 (T00's review-fix executor, round 1, by the orchestrator's brief): the factor is now
+  `1.69965071`, the float32 nearest to 1108 x 2 pi / 4096 = 1.6996507...: 1,108 whole cycles a
+  loop (`uTime.x` is seconds within the loop, `time % LOOP` in engine.ts), leaving a phase error
+  of 2.1e-4 rad over the loop in float32 (1.6997 would leave 0.20 rad, 1.69965 2.7e-3;
+  `.tmp/R1B/sparkle.mjs`). Only that literal changed. Bytes (R1B back-to-back sequence, stub
+  tree): +34 at level max, +6 zlib 9. Pixels across the wrap (`.tmp/R1B/wrap.sh`: ground only,
+  `--post 0`, t 4095.99 against t 0, and t 2000 against 2000.01): at `--view street` 9,072 against
+  5,171 with the new factor, the same 9,072 as before it, so the sparkle was not that difference;
+  at `--view high`, where the far field shows, 131,730 pixels (up to 112 levels) with 1.7 and
+  97,633 (up to 112) with the new factor. The wrap is also a beat onset (7,168 beats a loop), and a
+  mid-loop step across a beat onset, t 1999.99 against 2000, changes 97,664 pixels by up to 112:
+  what remains at the wrap is the beat, as anywhere in the loop (28,111 by up to 7 for 2000
+  against 2000.01, no onset). Pictures `shots/R1B/w-new-*.png`, `w-old-*.png`.
 
 ## 9. Surprises and discoveries
 

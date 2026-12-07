@@ -109,7 +109,7 @@ vec3 dots(vec2 p, float s, float level, vec2 fw, vec3 cellCol) {
   float z = float(h >> 16) / 65536.0;
   vec2 d = (p - (c + 0.3 + 0.4 * vec2(h & 255u, h >> 8 & 255u) / 255.0) * s) / fw;
   return mix(vec3(1.0, 0.7, 0.4), cellCol, step(0.6, fract(z * 61.0)))
-       * (step(0.7, z) * exp(-0.9 * dot(d, d)) * (0.7 + 0.3 * sin(uTime.x * 1.7 + fract(z * 61.0) * 60.0)));
+       * (step(0.7, z) * exp(-0.9 * dot(d, d)) * (0.7 + 0.3 * sin(uTime.x * 1.69965071 + fract(z * 61.0) * 60.0)));
 }
 
 #ifdef FAR
