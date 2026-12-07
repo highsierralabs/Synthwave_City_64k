@@ -484,7 +484,9 @@ vec3 facade(vec2 uv, vec2 fw, vec3 vn, vec3 n) {
     col = mix(col, signCol, cover);
     clear *= 1.0 - cover;
   }
-  if (vShop.x > 0.0) {
+  // Not above the shop band, where its cover is 0 (one pixel of margin keeps the antialiased top
+  // edge; review round 8). No derivative is taken after this branch: fw comes from main().
+  if (vShop.x > 0.0 && uv.y < vShop.x + fw.y) {
     vec3 front = shop(uv, fw, vt, cover);
     col = mix(col, front, cover);
     clear *= 1.0 - cover;

@@ -342,6 +342,23 @@ Stop every browser the scripts start and check none is left before reporting.
   towers' 60 plus the sprite's 12) in `src/buildings/index.ts`. Bytes (`npm run size --
   buildings`, back to back): -6 marginal, +8 file.
 
+- [x] 2026-12-07 (review round 8, finding 6; executor for the orchestrator) `facade()` in
+  `src/buildings/tower.glsl` calls `shop()` only where `uv.y < vShop.x + fw.y`: above that the
+  shop's cover is exactly 0 (`clamp((shopH - uv.y) / fw.y + 0.5, 0, 1)` is at most -0.5 before the
+  clamp), so the room, goods and sign code ran on every tower pixel above the shop band for
+  nothing. A whole pixel of margin, not the reviewer's half, so the antialiased top edge is never
+  cut by rounding. No derivative is taken after the branch (the only `fwidth` is in `main()`,
+  before any branch). Kept under the orchestrator's condition: +8 bytes (65,404 to 65,412,
+  `npm run build` back to back; at most 24 allowed); the 16 `verify` views and six street-level
+  views (street, side, plaza, canyon, low, roof) on the software rasteriser identical before and
+  after (views 1, 6 and 10 take one of two pictures there whatever the source; an identical pair
+  was found for each). GPU time not measured.
+- 2026-12-07 (review round 8, finding 7, not changed) The checker and ring signs fade their
+  brightness to the average at distance and keep the per-cell colour (`tone`). So does the
+  original: `C:\highsierralabs\Synthwave_City\src\layers\buildings\shaders\panels.ts` lines 72 to
+  78 (rings) and 89 to 97 (checker) set `tone` per cell, and lines 133 to 136 mix only `I` to `avg`
+  and build `pc` from the unfiltered `tone`. It is the original's look; kept as it is.
+
 ## 9. Surprises and discoveries
 
 - S1. The port came out pixel-close to the original at once: the compare tool's mean absolute
