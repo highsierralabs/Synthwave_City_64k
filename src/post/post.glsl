@@ -1,10 +1,12 @@
-// Post (plans/T03-post.md): the bloom chain and the grade in one program, one file for both stages.
-// Owner: T03. X0.x picks the pass:
-//   0  first down: the scene (T5) through the original's 13-tap filter, each tap guarded and keyed
-//      at luminance 0.82 with 0.3 of smoothing, into level 1 (half size)
-//   1  down: level i-1 (T0) through the same 13 taps, into level i
-//   2  up: level i+1 (T0) through the original's 3 x 3 tent, times X0.y, added onto level i
-//   3  final: chromatic aberration on the scene, bloom (level 1 on T0, times X0.y) screen-blended,
+// Post (plans/T03-post.md): the bloom chain and the grade, one file for both stages and three
+// programs (index.ts; plans/T14-performance.md, Decision log: one program made every pass pay for
+// the largest one's registers). Owner: T03.
+//   MIRROR      first down: the scene (T5) through the original's 13-tap filter, each tap guarded
+//               and keyed at luminance 0.82 with 0.3 of smoothing, into level 1 (half size)
+//   (neither)   X0.x 1, down: level i-1 (T0) through the same 13 taps, into level i;
+//               X0.x 2, up: level i+1 (T0) through the original's 3 x 3 tent, times X0.y, added
+//               onto level i
+//   FAR         final: chromatic aberration on the scene, bloom (level 1 on T0, times X0.y) screen-blended,
 //      the original's grade (exposure, vignette, neon curve, mid contrast, CRT, grain), exact sRGB,
 //      half a level of dither, alpha 1. X0.z is the CRT pitch in buffer pixels.
 // Texel offsets are in source texels, as the original's filters take them.
@@ -30,7 +32,9 @@ float grainHash(vec2 p) {
 
 void main() {
   vec3 c = vec3(0.0);
-  if (X0.x < 0.5) {
+#ifndef FAR
+#ifdef MIRROR
+  {
     // First down. The original keys every scene pixel at full size, then filters with 13 bilinear
     // taps; at a 2:1 step those taps cover a 6 x 6 block of scene texels evenly (0.05556 / 4 each)
     // plus its central 4 x 4 (0.125 / 4 more each). So: 36 fetches, each guarded and keyed, the
@@ -43,7 +47,9 @@ void main() {
         vec3 t = guard(texelFetch(T5, clamp(p, ivec2(0), n - 1), 0).rgb);
         c += t * smoothstep(0.82, 1.12, luma(t)) * (abs(2 * i - 1) < 4 && abs(2 * j - 1) < 4 ? 0.04514 : 0.01389) * float(p == clamp(p, ivec2(0), n - 1));
       }
-  } else if (X0.x < 1.5) {
+  }
+#else
+  if (X0.x < 1.5) {
     // Down: 4 inner taps at (+-1, +-1) source texels weighing 0.125 each, 9 outer at 0 and +-2
     // weighing 0.05556 each; a tap outside the frame counts as black.
     vec2 s = 1.0 / vec2(textureSize(T0, 0));
@@ -53,14 +59,17 @@ void main() {
           vec2 p = vUv + vec2(i, j) * s;
           c += texture(T0, p).rgb * ((i & 1) == 1 ? 0.125 : 0.05556) * float(p == clamp(p, 0.0, 1.0));
         }
-  } else if (X0.x < 2.5) {
+  } else {
     // Up: the 3 x 3 tent (0.25 centre, 0.125 edges, 0.0625 corners), one source texel apart.
     vec2 s = 1.0 / vec2(textureSize(T0, 0));
     for (int i = -1; i < 2; i++)
       for (int j = -1; j < 2; j++)
         c += texture(T0, vUv + vec2(i, j) * s).rgb * float((2 - abs(i)) * (2 - abs(j))) * 0.0625;
     c *= X0.y;
-  } else {
+  }
+#endif
+#else
+  {
     vec2 px = gl_FragCoord.xy;
     c = scene(vUv);
 #ifdef FEAT_CA
@@ -105,6 +114,7 @@ void main() {
     c = max(c, 0.0);
     c = mix(c * 12.92, 1.055 * pow(c, vec3(0.41666)) - 0.055, step(0.0031308, c)) + (0.5 - grainHash(px)) / 255.0 * vec3(1.0, -1.0, 1.0);
   }
+#endif
   O = vec4(c, 1.0);
 }
 #else

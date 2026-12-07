@@ -295,6 +295,16 @@ outside `src/post/` and this plan is written.
   `tests/app/e-review3.input.mjs`, a DEV app bundled with FEAT_CRT on: "S_CRT 0" after a stored
   0.7). Now only when `?crt=` is present; the check passes (S_CRT 0.7). The shipped file is
   byte-identical (same sha1 with and without the change).
+- [x] 2026-12-07 (T14's serial window; `plans/T14-performance.md`, Decision log) **Post is three
+  programs from the one file**: `#define MIRROR` the first down, no define the other downs and the
+  ups (X0.x 1 or 2), `#define FAR` the final pass (`src/post/index.ts`, `src/post/post.glsl`). As
+  one program every pass paid for the largest one's registers: `npm run measure` at the phone's
+  viewport, Medium, on the RTX with the GPU kept busy (touch cap off, vsync off): frame 0.395 to
+  0.233 ms (post 0.249 to 0.078, the original 0.07); final pass 0.118 to 0.012 ms; first down
+  0.034 to 0.026; the 336 x 749 up 0.034 to
+  0.009. As shipped (cap 60, vsync on) the frame went from 4.04 to about 2.7 ms. Packed file
+  65,356 bytes before and after (level max). Pictures: `verify` OK; street view on the software
+  rasteriser before and after, 0 of 1,440,000 pixels differ.
 
 ## 9. Surprises and discoveries
 
