@@ -2,27 +2,34 @@
 //   check (typecheck, unit tests, import rules, plans-check)
 //   the build (fails over 65,536 bytes; prints the size)
 //   the hashes of common.glsl on the GPU against the original (tests/contracts/hashes-gpu.mjs)
+//   the texture units survive the helper (tests/engine/units-gpu.mjs)
 //   verify (the packed build and the unminified sources draw the same pixels; culled = whole)
 //   plans-check --unowned (every tracked or addable file has exactly one owner)
-// Stops at the first failing step.
+// Stops at the first failing step. `npm run gate -- --keep-going` runs every step even after a
+// failure (for instance the build over the cap, so verify still runs) and still fails at the end,
+// naming each failed step.
 import { spawnSync } from 'node:child_process';
 import { ROOT } from './lib/bundle.mjs';
 
+const keepGoing = process.argv.includes('--keep-going');
 const steps = [
   ['check', 'node scripts/check.mjs'],
   ['build', 'node scripts/build.mjs'],
   ['hashes', 'node tests/contracts/hashes-gpu.mjs'],
+  ['units', 'node tests/engine/units-gpu.mjs'],
   ['verify', 'node scripts/verify.mjs'],
   ['plans-check --unowned', 'node scripts/plans-check.mjs --unowned'],
 ];
+const failed = [];
 for (const [name, cmd] of steps) {
   const r = spawnSync(cmd, { shell: true, cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
   const lines = (r.stdout + r.stderr).trim().split(/\r?\n/);
-  const show = r.status === 0 ? lines.filter((l) => /^(ok|FAIL|dist\/|CHECK|VERIFY|HASHES|OK|renderer)/.test(l)) : lines;
+  const show = r.status === 0 ? lines.filter((l) => /^(ok|FAIL|dist\/|CHECK|VERIFY|HASHES|UNITS|OK|renderer)/.test(l)) : lines;
   console.log(`${r.status === 0 ? 'ok  ' : 'FAIL'}  ${name}\n${show.map((l) => '      ' + l).join('\n')}`);
   if (r.status !== 0) {
-    console.log('GATE FAILED');
-    process.exit(1);
+    failed.push(name);
+    if (!keepGoing) break;
   }
 }
-console.log('GATE OK');
+console.log(failed.length ? `GATE FAILED (${failed.join(', ')})` : 'GATE OK');
+process.exit(failed.length ? 1 : 0);

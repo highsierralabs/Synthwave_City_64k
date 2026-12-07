@@ -36,7 +36,10 @@ export function init(): void {
         cellOf.push(cell);
         top = Math.max(top, sy);
       }
-      cellTop[cell] = top;
+      // Raise the cell's height, never lower it: mounted with the real layers (verify's default
+      // `probe,all`), a lower synthetic height culled real towers that stand in view (seen
+      // 2026-12-06: culled against whole differed by up to 229 levels in seven views).
+      cellTop[cell] = Math.max(cellTop[cell]!, top);
     }
   }
   probeBoxes = new Float32Array(recs);

@@ -71,7 +71,8 @@ const tierFns: ((q: number) => void)[] = [];
 const basis = new Float64Array(11);
 // Frustum side planes (left, right, bottom, top) in render space: normal xyz, offset (n . eye),
 // |nx| + |nz|, |ny|. The test of a box is n . centre + (|nx| + |nz|) halfXZ + |ny| halfY >= offset.
-const planes = new Float64Array(24);
+// Then, at 24 + plane, each plane's |n| (laneSpan's padding), computed once a frame here.
+const planes = new Float64Array(28);
 
 /** Creates the context; builds the plan from S[S_SEED]; uploads the cell texture and fills
  *  cellTop; sets the device defaults (touch-first: tier Medium, cap 60; otherwise High, uncapped)
@@ -295,6 +296,7 @@ function render(seconds: number, dt: number, live: number): void {
   pass(0, scene!);
   resolve(scene!);
   post(scene![1]);
+  if (DEV) devCount(-2, 0);
 }
 
 // ---- camera ----------------------------------------------------------------------------------------
@@ -337,6 +339,7 @@ function camera(w: number, h: number): void {
     planes[p * 6 + 3] = ny * y;
     planes[p * 6 + 4] = Math.abs(nx) + Math.abs(nz);
     planes[p * 6 + 5] = Math.abs(ny);
+    planes[24 + p] = Math.hypot(nx, ny, nz);
   }
 }
 
@@ -394,13 +397,14 @@ function pass(p: number, t: Target): void {
 }
 
 // DEV: per-layer draws, vertices and triangles, by pass, into window.__S (name -> [main draws,
-// vertices, triangles, mirror draws, vertices, triangles]).
+// vertices, triangles, mirror draws, vertices, triangles]). i -1 starts a pass; i -2 counts what the
+// post function drew since the main pass's last layer, under the name 'post' (main columns).
 const devLast = new Float64Array(3);
 function devCount(i: number, p: number): void {
   if (DEV) {
     const S2 = (window.__S ||= {});
-    if (i >= 0) {
-      const name = layerNames[i] || 'layer' + i;
+    if (i != -1) {
+      const name = i < 0 ? 'post' : layerNames[i] || 'layer' + i;
       const row = (S2[name] ||= [0, 0, 0, 0, 0, 0]);
       if (row[6] !== frameNo) row.fill(0), row[6] = frameNo;
       for (let k = 0; k < 3; k++) row[p * 3 + k] = row[p * 3 + k]! + COUNT[k]! - devLast[k]!;
@@ -419,6 +423,8 @@ const setLists: Uint16Array[] = [];
 const setFars: Uint16Array[] = [];
 const setStarts: (Int32Array | null)[] = [];
 const setIds: (Uint16Array | null)[] = [];
+// DEV: the layer name each set was registered under.
+const setNames: string[] = [];
 // Per set: records, texels per record, near radius, reach, top, divisor, indexed, list count,
 // near count, attribute offset of the vertex array (entries), far count during the walk.
 const setNum: number[][] = [];
@@ -441,6 +447,7 @@ const N_RECORDS = 0, N_TPR = 1, N_NEAR_R = 2, N_REACH = 3, N_TOP = 4, N_DIV = 5,
  *  `const towers = addSet(boxes, 3, boxCell, 400, 0, 10);` */
 export function addSet(records: Float32Array, texelsPerRecord: number, cellOf: Uint16Array | null, nearRadius: number, reach = 0, top = 0, divisor = 1, capacity = 0): number {
   const s = setTexs.length;
+  if (DEV) setNames.push(devName);
   const n = records.length / (texelsPerRecord * 4) | 0;
   setNum.push([n, texelsPerRecord, nearRadius, reach, top, divisor, 0, 0, 0, 0, 0]);
   setTexs.push(gl.createTexture()!);
@@ -619,7 +626,7 @@ export function laneSpan(axis: number, across: number, radius: number, pad: numb
     for (let p = 0; p < 24; p += 6) {
       // Plane value along the line: f(s) = nAlong s + nAcross across + |ny| top + pad |n| - offset.
       const na = planes[p + axis * 2]!, nc = planes[p + 2 - axis * 2]!;
-      const c = nc * across + planes[p + 5]! * top + pad * Math.hypot(planes[p]!, planes[p + 1]!, planes[p + 2]!) - planes[p + 3]!;
+      const c = nc * across + planes[p + 5]! * top + pad * planes[24 + p / 6]! - planes[p + 3]!;
       if (Math.abs(na) < 1e-9) {
         if (c < 0) return 0;
       } else if (na > 0) a = Math.max(a, -c / na);
@@ -636,9 +643,15 @@ export function devWalk(): void {
   if (DEV) walk();
 }
 
-/** DEV: per set [entries this frame, near entries, records]. */
+/** DEV: per set [entries this frame, near entries, records, 1 when the engine fills the list from
+ *  cells (0: the layer fills it), instances per entry]. */
 export function sets(): number[][] {
-  return DEV ? setNum.map((v) => [v[N_COUNT]!, v[N_NEAR]!, v[N_RECORDS]!]) : [];
+  return DEV ? setNum.map((v, s) => [v[N_COUNT]!, v[N_NEAR]!, v[N_RECORDS]!, setStarts[s] ? 1 : 0, v[N_DIV]!]) : [];
+}
+
+/** DEV: the layer each set was registered under (devLayer), by set id. */
+export function setLayers(): string[] {
+  return DEV ? setNames : [];
 }
 
 // The walk: once a frame, every cell-listed set's list, nearest cell first.

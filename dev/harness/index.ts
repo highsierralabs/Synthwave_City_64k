@@ -10,15 +10,18 @@
 //   post   0 skips post's init (the engine's plain blit shows the scene)
 //   whole  1 draws every set whole (no culling; DEV)
 //   tour   1 lets the camera module drive (when the entry included it)
+//   reduced  1 sets reduced motion (S[S_MOTION] = 1, so uLook.z is 0.25), as the app's setting would
 //   Any other key=value is left in the URL for layers to read in DEV code (shot.mjs --param k=v).
+// The page carries a viewport meta (width=device-width), so phone emulation lays it out at the
+// phone's own width, as the product does, not 980 px wide.
 //
 // window.__H (for scripts): go(query) re-applies parameters and draws; step(t, dx, dy, dz) moves
 // the camera and draws at time t; info() describes the run; bench(n) times n walks of the visible
 // lists. window.__READY is set after the first requested frame.
-import { boot, cpuMs, frames, devLayer, devWalk, devWhole, frame, frameMs, run, sceneH, sceneW, setMood, setPost, setTier, sets, tier } from '../../src/engine';
+import { boot, cpuMs, frames, devLayer, devWalk, devWhole, frame, frameMs, run, sceneH, sceneW, setLayers, setMood, setPost, setTier, sets, tier } from '../../src/engine';
 import { bindTarget, bindTex, FULL, gl, prog, state, tri } from '../../src/gl';
 import blit from './blit.glsl';
-import { P, P_FOV, P_PITCH, P_ROLL, P_X, P_Y, P_YAW, P_Z, S, S_CAP, S_SEED } from '../../src/contracts';
+import { P, P_FOV, P_PITCH, P_ROLL, P_X, P_Y, P_YAW, P_Z, S, S_CAP, S_MOTION, S_SEED } from '../../src/contracts';
 import { boxCount, megaCount } from '../../src/plan/index';
 import { computeViews } from './views';
 
@@ -26,7 +29,7 @@ type Init = () => void;
 type Info = {
   renderer: string; layers: string[]; scene: string; tier: number; boxes: number; megas: number;
   errors: string[]; pose: number[]; ms: number; frameMs: number; cpuMs: number; frames: number;
-  stats: Record<string, number[]>; sets: number[][];
+  stats: Record<string, number[]>; sets: number[][]; setLayers: string[];
 };
 declare global {
   interface Window {
@@ -66,6 +69,10 @@ function pose(p: Record<string, string>): void {
 
 export function harness(layers: [string, Init][], camera?: (el: HTMLElement, onAction: (a: number) => void) => void): void {
   document.title = 'harness';
+  const meta = document.createElement('meta');
+  meta.name = 'viewport';
+  meta.content = 'width=device-width,initial-scale=1';
+  document.head.append(meta);
   document.body.style.cssText = 'margin:0;background:#000;overflow:hidden';
   const canvas = document.createElement('canvas');
   canvas.style.cssText = 'position:fixed;inset:0;width:100%;height:100%';
@@ -73,6 +80,10 @@ export function harness(layers: [string, Init][], camera?: (el: HTMLElement, onA
   let p = params();
   const started = performance.now();
   if (p.seed) S[S_SEED] = Number(p.seed);
+  const motion = (): void => {
+    S[S_MOTION] = p.reduced === '1' ? 1 : 0;
+  };
+  motion();
   if (!boot(canvas)) {
     document.body.textContent = 'no WebGL2';
     window.__READY = true;
@@ -123,6 +134,7 @@ export function harness(layers: [string, Init][], camera?: (el: HTMLElement, onA
     go(query: string) {
       history.replaceState(null, '', '?' + query.replace(/^[?#]/, ''));
       p = params();
+      motion();
       setTier(Number(p.q ?? 2));
       devWhole(Number(p.whole ?? 0));
       setMood(Number(p.mood ?? 0), 1);
@@ -141,7 +153,7 @@ export function harness(layers: [string, Init][], camera?: (el: HTMLElement, onA
         renderer: String(dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)),
         layers: names, scene: `${sceneW}x${sceneH}`, tier, boxes: boxCount, megas: megaCount,
         errors: window.__E ?? [], pose: Array.from(P.slice(0, 7), (x) => +x.toFixed(3)), ms: +ms.toFixed(2),
-        frameMs, cpuMs, frames, stats: window.__S ?? {}, sets: sets(),
+        frameMs, cpuMs, frames, stats: window.__S ?? {}, sets: sets(), setLayers: setLayers(),
       };
     },
     cap(n: number) {

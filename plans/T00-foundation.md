@@ -350,6 +350,42 @@ this folder is written.
   beams, holo, audio, camera, app, gov and main; `src/features.ts`. The whole app bundles and
   packs (4,372 bytes); `npm run size` prints a row per module; `npm run gate` green. The core's
   marginal bytes: 3,840 of 5,200. **From here the contracts are frozen.**
+- [x] 2026-12-06 Maintenance pass after wave 2 (one executor, the only agent in the tree). Bytes are
+  the packed file from `npm run build`, measured back to back; "quick" is the zlib-9 size of the
+  winning terser set, which does not depend on zopfli's luck.
+  - **gl.ts** `texParams` and `mipmaps` bind on unit 7 (the helper's scratch unit, which no shader
+    samples) instead of the active unit, so creating, resizing or mipmapping a texture never
+    replaces a layer's binding. Proof: `tests/engine/units-gpu.mjs` (new, in `npm run gate`) binds
+    a texture to each of units 0..6, calls `tex`, `canvasTex`, `floatTex` (new and in place),
+    `target` (new and resized, MSAA) and `mipmaps`, and reads the bindings back: before the fix
+    "UNITS FAILED (42 bindings changed)", every helper on every active unit, `mipmaps` too; after
+    "UNITS OK". The engine's own `mipmaps(mirror)` after the mirror pass had the same defect.
+    Bytes 65,494 -> 65,484 (quick 68,424 -> 68,416). Pictures identical (below).
+  - **engine.ts** `laneSpan` reads each plane's norm from `planes[24 + plane]`, computed once in
+    `camera()` (`planes` grows from 24 to 28 values). The same doubles as before (`Math.hypot` of the
+    same three stored values). Bytes 65,484 -> 65,468 (quick 68,416 -> 68,424: +8 in zlib, -16 in
+    the file). Pictures identical.
+  - **engine.ts, DEV only:** post's draws are counted under `post` in `window.__S` (`devCount(-2)`
+    after `post()`); `sets()` also says whether the engine fills a set's list from cells and the
+    instances per entry; `setLayers()` names the layer of each set. The file did not change
+    (65,468, minified 152,807 before and after).
+  - **shot.mjs** prints the post row and set lines that say what they count: "N of R records listed
+    from cells" for an engine-filled list, "N entries filled by the layer x D instances = I
+    instances, M near; the set holds R records" for a layer-filled one, with the layer's name.
+  - **harness**: a viewport meta (`width=device-width,initial-scale=1`): under measure's phone view
+    P (448 x 998, ratio 3, touch) the page is now 448 x 998 and the Medium scene 672 x 1497; the
+    previous harness gave 980 x 2184 and 1470 x 3276 (`.tmp/MAINT/item8.mjs`, both versions).
+    `reduced=1` sets `S[S_MOTION]` (uLook.z 0.25; 1 without it, read back in the page). The probe
+    raises `cellTop` instead of overwriting it (section 9).
+  - **verify.mjs**: a page error before the first frame fails at once with its message (it was a
+    silent 60 s timeout); the identical-pair rule with up to five pictures each and the SwiftShader
+    witness (Decision log). **gate.mjs**: the `units` step, and `--keep-going`.
+  - Pictures, all layers (`sky,ground,buildings,street,air,beams,holo,post`), t 12, 1600 x 900,
+    `street`, `plaza`, `roof`, `high`, `away`, `mega` (Miami) at High, `street` at Medium (Midnight),
+    `canyon` at Low (`.tmp/MAINT/shots.mjs`, compared by `.tmp/MAINT/cmp.mjs`): after the gl.ts,
+    engine and harness changes every view has an identical pair with the shots taken before them
+    (`shots/MAINT/i12` and later sets; one-pixel differences between single shots of `away`,
+    `street` and `mega` vanished on reshooting, which is the GPU variation of section 9).
 
 ## 9. Surprises and discoveries
 
@@ -389,6 +425,45 @@ this folder is written.
   street 0.096 / 0.090 / 0.086 ms, high 0.093 / 0.086 / 0.086, down 0.047 / 0.045 / 0.043;
   Medium 6x street 0.069 / 0.064 / 0.065, high 0.072 / 0.065 / 0.060, down 0.039 / 0.035 / 0.037.
   The same as during the busy run within the spread.
+
+- 2026-12-06 (maintenance pass) **The one-level flicker is the GPU, not this code.** One page, the
+  same query redrawn with `__H.go()` at 0, 50, 300, 1500 and 4000 ms and read back with
+  `readPixels` in the same task (no compositor, `.tmp/MAINT/flicker2.mjs`): the picture switches
+  between two states over time within one load, and back. With every layer the two states differ in
+  31,907 pixels by up to 12 levels; with `FEAT_GRAIN` off in 24 to 145 pixels by one level; sky alone
+  (no post) in 145 pixels near the horizon. F, P and S read back between the two states are
+  identical, value for value (`.tmp/MAINT/flicker3.mjs`). On SwiftShader the same test gives one
+  picture every time (sky and post; and every layer, three loads x five draws). Disabling
+  Chromium's GPU program and shader disk caches changes nothing. Ruled out: capture (readPixels shows
+  it), the CPU inputs, accumulated state between frames (a frame does not read the last one),
+  Chromium's caches. Not found: which compiled form the driver switches between, or why [I: the
+  D3D11 driver running two compilations of the same shader whose last bits differ]. Post's grain
+  hash (`grainHash(px + k)`, k non-integer, a `fract` of values near 1e4) turns a last-bit difference
+  into a whole-level one in about 2% of pixels; reported to T03, not changed (not T00's file).
+- 2026-12-06 (maintenance pass) **verify's culled/whole failures with every layer were the probe.**
+  `dev/harness/probe` wrote its synthetic heights into `cellTop`, so with the real layers mounted
+  (verify's default `probe,all`) the walk culled real towers that stand in view: culled against
+  whole differed by up to 229 levels in seven of sixteen views (`sun` 468,681 pixels), every run.
+  Each layer alone, and every layer without the probe, gave identical pictures. The probe now
+  raises `cellTop` and never lowers it; the seven views pass.
+- 2026-12-06 (maintenance pass) **verify's 60 s timeout with every layer was a page error in the
+  packed build**: `getContext('2d', { willReadFrequently: 1 })` in `src/holo/atlas.ts` after terser
+  set C (`booleans_as_integers`) turned `true` into `1`; Chromium 156 takes `willReadFrequently` as
+  an enum and throws "The provided value '1' is not a valid enum value of type
+  CanvasWillReadFrequently". The product (`dist/app.js`, set C wins) contains the same call, so the
+  shipped file throws in the hologram layer's init [I: not opened in a browser as the product;
+  verify's packed harness threw]. Fix options, not taken here (neither path is this pass's to change
+  for it): T10 drops the option (only the DEV atlas preview reads pixels back), or T00 drops
+  `booleans_as_integers` from set C (measured: 65,494 -> 65,590 bytes, quick +24). Any other
+  WebIDL enum given a boolean literal would break the same way.
+- 2026-12-06 (maintenance pass) The whole-app harness takes about 6.9 s from load to the first
+  frame on the RTX (every program compiled in `init`), against 60 s allowed; verify's 16 views took
+  1 min 12 s to 1 min 27 s per run.
+- 2026-12-06 (maintenance pass) **Texture unit 7 is now the helper's scratch unit**: every texture
+  created, resized or mipmapped is left bound there, so no shader may sample `T7`, including post,
+  which by the contracts had units 5 to 7 (it uses 0 and 5).
+- 2026-12-06 (maintenance pass) A command waiting on standard input (`python -` in a Bash call)
+  was started by this executor and stopped two minutes later with TaskStop; nothing else ran.
 
 ### M2 numbers (2026-12-06)
 
@@ -534,9 +609,33 @@ set stays under 65,536 records; T07 and T08 encode their own 16-bit entries.
 - 2026-12-06 (M3) Vitest runs `tests/**` only (not `src/**/*.test.ts`); T09's unit test needs
   `tests/beams/**` in its plan's owns (RUN's call).
 
+- 2026-12-06 (maintenance pass) **verify passes a comparison only on an identical pair, now with
+  up to five pictures of each page, then a SwiftShader witness.** This replaces the M5 rule (one
+  retry). Why: section 9's GPU variation is not rare once every layer is mounted: in each whole-app
+  run 2 to 6 of the 32 comparisons differ at first (1 to 6 pixels, one level), and under the old
+  rule a run without the hologram layer failed on `roof` (packed: 4 pixels, then 3 on the retry).
+  Evidence, all on a scratch copy of the tree with only T10's `willReadFrequently` option removed
+  (`.tmp/MAINT/copy`, section 9), every layer and the probe: with up to five pictures each and no
+  witness, 3 of 4 runs passed; the fourth kept a 1-pixel, one-level difference at `roof`
+  culled/whole after five pictures each. With the witness, 4 of 4 runs passed (4 to 6 comparisons
+  needed a second or third picture; none reached the witness). Forced with `--tries 1`, three
+  comparisons went to SwiftShader and were identical there (`same*`; VERIFY OK, 1 min 58 s).
+  `--sabotage --tries 1`: 29 DIFF lines, every one of them also "on SwiftShader DIFF", VERIFY
+  FAILED (7 min 8 s; a SwiftShader page with every layer takes several seconds). No pixel count or
+  level threshold exists anywhere. What this gives up: a difference that only this GPU shows
+  between the packed and unminified shaders would pass if SwiftShader agrees; `smoke` still runs the
+  packed file on the GPU.
+- 2026-12-06 (maintenance pass) `npm run gate -- --keep-going` runs every step after a failure and
+  fails at the end naming them, so verify runs while the build is over the cap. The default still
+  stops at the first failure.
+- 2026-12-06 (maintenance pass) **Unit 7 is the helper's scratch unit** (section 9); the cheapest
+  fix found: `bindTex(7, t)` in place of `gl.bindTexture(3553, t)` in `texParams` and `mipmaps`,
+  -10 bytes.
+
 ## 11. Contract change requests
 
-None.
+None. For the orchestrator: `src/contracts.ts`'s texture-unit comment and design section 4 still
+give post units 5 to 7; unit 7 is now the helper's (section 9).
 
 ## 12. Outcomes and retrospective
 

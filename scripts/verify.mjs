@@ -11,8 +11,10 @@
 // that is nearly black fails too: comparing two empty frames proves nothing.
 //
 //   node scripts/verify.mjs [--layers probe,all] [--no-rename] [--sabotage] [--keep] [--size 960x540]
-//                           [--mode gpu|software]
+//                           [--mode gpu|software] [--tries 5]
 //
+// --tries: pictures of each page at most when a pair differs (see compare() for why); a pass is
+// always an identical pair.
 // --sabotage breaks one shader rename on purpose (lib/bundle.mjs) and culls the lists against half
 // the view (whole=-1), to show both comparisons can fail.
 // The packed harness runs with DEV false, so the whole-set comparison uses a DEV reference build.
@@ -51,7 +53,8 @@ async function main() {
   const dir = scratchDir('verify');
   let failed = false;
   const fail = (m) => { console.log(`FAIL: ${m}`); failed = true; };
-  let browser;
+  let browser, soft = null;
+  const gpuOnly = [];
   try {
     const entry = writeEntry(dir, layers);
     writeFileSync(join(dir, 'reference.js'), await bundle({ entry, dev: false }));
@@ -65,46 +68,81 @@ async function main() {
 
     browser = await launch(String(args.mode ?? 'gpu'));
     let renderer = '';
-    const shoot = async (name, query) => {
-      const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 });
+    const shoot = async (name, query, b = browser) => {
+      const page = await b.newPage({ viewport: { width, height }, deviceScaleFactor: 1 });
       const log = watchConsole(page);
       try {
+        // A page error before the first frame (an exception in some init) means __READY never comes:
+        // fail at once with the error, not after a 60 s wait with no reason given.
+        const crashed = new Promise((_, reject) => page.on('pageerror', (e) => reject(new Error(`${name}?${query}: page error before the first frame: ${e.message}`))));
+        crashed.catch(() => {});
         await page.goto(fileUrl(join(dir, name), '?' + query), { waitUntil: 'load', timeout: 60000 });
-        await page.waitForFunction(() => !!window.__READY, null, { timeout: 60000 });
+        await Promise.race([page.waitForFunction(() => !!window.__READY, null, { timeout: 60000 }), crashed]).catch((e) => {
+          throw new Error(`${e.message.split('\n')[0]}${log.errors.length ? `; console errors: ${log.errors.join(' | ').slice(0, 400)}` : ''}`);
+        });
         await page.waitForTimeout(150);
         const png = await page.screenshot();
         const info = await page.evaluate(() => window.__H?.info());
-        if (info) renderer = info.renderer;
+        if (info && b === browser) renderer = info.renderer;
         const errors = [...(await page.evaluate(() => window.__E ?? [])), ...log.errors];
         return { img: decodePng(png), png, errors, info };
       } finally {
         await page.close();
       }
     };
-    // A difference is shot again once, both pages afresh, and fails only if it repeats: on this
-    // machine a few pixels (at most 6 of 518,400, one level) have differed between two loads of the
-    // same page about once in twenty comparisons, while every real fault seen differs on every load
-    // (plans/T00-foundation.md, Decision log, 2026-12-06 M5).
+    // Two pages pass only when some picture of one is identical, pixel for pixel, to some picture of
+    // the other. A differing pair is shot again, both pages afresh, up to TRIES pictures each, and
+    // every new picture is compared with every picture of the other page. Why (plans/T00-foundation.md,
+    // section 9 and Decision log, 2026-12-06 maintenance pass): on this machine's GPU one page with
+    // identical inputs (F, P, S read back equal) draws one of two pictures, switching between loads and
+    // over time within one load; SwiftShader always draws one. The two pictures differ by one level in
+    // 1 to 145 pixels, and by up to 12 levels in about 2% of the pixels where post's grain hash amplifies
+    // it. A real fault (a renamed shader that computes something else, a list that drops what is in
+    // view) gives no identical pair however often it is shot. No pixel or level threshold exists.
+    // When the GPU gives no identical pair in TRIES pictures each (seen once in four whole-app runs,
+    // a 1-pixel, one-level pair at `roof`), the same two pages are drawn on SwiftShader, which is
+    // deterministic, and the comparison passes only if those two pictures are identical. It is
+    // printed as `same*` and counted at the end, so the GPU-only difference stays visible. In
+    // `--mode software` there is no second witness: the first rasteriser is already SwiftShader.
+    const TRIES = Number(args.tries ?? 5);
     const compare = async (label, query, nameA, queryA, nameB, queryB, k, first) => {
-      let [a, b] = first;
-      let d = diffImages(a.img, b.img);
-      let note = '';
-      if (d.differing > 0) {
-        const once = `first ${d.differing} differing, max ${d.maxDiff}; shot again: `;
-        a = await shoot(nameA, queryA);
-        b = await shoot(nameB, queryB);
-        d = diffImages(a.img, b.img);
-        note = once;
+      const as = [first[0]], bs = [first[1]];
+      let d = diffImages(as[0].img, bs[0].img);
+      let best = d;
+      while (d.differing > 0 && as.length < TRIES) {
+        const a = await shoot(nameA, queryA), b = await shoot(nameB, queryB);
+        for (const x of [...bs, b]) {
+          const e = diffImages(a.img, x.img);
+          if (e.differing < best.differing) best = e;
+        }
+        for (const x of as) {
+          const e = diffImages(x.img, b.img);
+          if (e.differing < best.differing) best = e;
+        }
+        as.push(a);
+        bs.push(b);
+        d = best;
       }
-      console.log(`${d.differing === 0 ? 'same' : 'DIFF'}  ${label.padEnd(15)} ?${query}   ${note}differing ${d.differing}/${d.total}, max ${d.maxDiff}`);
+      const note = as.length > 1 ? `first ${diffImages(as[0].img, bs[0].img).differing} differing; ${as.length} pictures each, closest pair: ` : '';
+      let witness = '';
+      if (d.differing > 0 && String(args.mode ?? 'gpu') === 'gpu') {
+        soft ??= await launch('software');
+        const sa = await shoot(nameA, queryA, soft), sb = await shoot(nameB, queryB, soft);
+        const s = diffImages(sa.img, sb.img);
+        witness = `; on SwiftShader ${s.differing ? `DIFF ${s.differing}/${s.total}, max ${s.maxDiff}` : `identical (GPU closest pair: ${d.differing} differing, max ${d.maxDiff})`}`;
+        if (!s.differing) gpuOnly.push(`${label} ?${query}`);
+        d = s.differing ? d : s;
+      }
+      const mark = d.differing ? 'DIFF ' : witness ? 'same*' : 'same ';
+      console.log(`${mark} ${label.padEnd(15)} ?${query}   ${note}differing ${d.differing}/${d.total}, max ${d.maxDiff}${witness}`);
       if (d.differing > 0) {
         fail(`${label} differs at ?${query}`);
         if (args.keep) {
-          writeFileSync(join(dir, `${k}-a.png`), a.png);
-          writeFileSync(join(dir, `${k}-b.png`), b.png);
+          writeFileSync(join(dir, `${k}-a.png`), as[0].png);
+          writeFileSync(join(dir, `${k}-b.png`), bs[0].png);
         }
       }
-      return a;
+      return as[0];
     };
     let k = 0;
     for (const query of VIEWS) {
@@ -123,10 +161,12 @@ async function main() {
       k++;
     }
     console.log(`renderer: ${renderer}${isHardware(renderer) ? '' : '   (not a hardware GPU)'}`);
+    if (gpuOnly.length) console.log(`same* ${gpuOnly.length}: no identical pair on the GPU, identical on SwiftShader (${gpuOnly.join('; ')})`);
   } catch (error) {
     fail(error.message.split('\n')[0]);
   } finally {
     if (browser) await browser.close();
+    if (soft) await soft.close();
     if (args.keep) console.log(`kept ${dir}`);
     else rmSync(dir, { recursive: true, force: true });
   }

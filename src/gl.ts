@@ -130,8 +130,11 @@ export function tri(): void {
   drawInst(null, 3, 1);
 }
 
+// Textures are created, resized and mipmapped on unit 7, the helper's scratch unit, which no shader
+// samples: a texture a layer bound to its own unit stays there (tests/engine/units-gpu.mjs). Unit 7
+// is left active afterwards.
 function texParams(t: WebGLTexture, min: number, wrapS: number): void {
-  gl.bindTexture(3553, t); // TEXTURE_2D
+  bindTex(7, t);
   gl.texParameteri(3553, 10241, min); // MIN_FILTER
   gl.texParameteri(3553, 10240, min === 9728 ? 9728 : 9729); // MAG_FILTER NEAREST or LINEAR
   gl.texParameteri(3553, 10242, wrapS); // WRAP_S
@@ -139,7 +142,7 @@ function texParams(t: WebGLTexture, min: number, wrapS: number): void {
 }
 
 /** A w x h RGBA8 texture from bytes (w * h * 4, rows bottom to top), nearest filtering, clamped,
- *  left bound to the active unit. For exact texels (the cell bytes). Cost: one upload.
+ *  left bound to unit 7 (bind it to yours with bindTex). For exact texels (the cell bytes). Cost: one upload.
  *  `cellTex = tex(CELLS, CELLS, cells);` */
 export function tex(w: number, h: number, data: ArrayBufferView): WebGLTexture {
   const t = gl.createTexture()!;
@@ -236,7 +239,7 @@ export function resolve(t: Target): void {
 
 /** Rebuilds the mip chain of a mipmapped target after drawing into it. Cost: one mip build. */
 export function mipmaps(t: Target): void {
-  gl.bindTexture(3553, t[1]);
+  bindTex(7, t[1]);
   gl.generateMipmap(3553);
 }
 

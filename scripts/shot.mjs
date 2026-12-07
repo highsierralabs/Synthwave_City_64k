@@ -48,6 +48,19 @@ export function harnessQuery(args, t) {
   ].filter(Boolean).join('&');
 }
 
+/** Formats the sets of info().sets ([entries, near entries, records, cell-listed, instances per
+ *  entry]) with the layer each belongs to. A list the engine fills from cells holds record ids, so
+ *  "N of R records"; a list its layer fills holds entries the layer encodes (lanes, slots, beams),
+ *  which are not records, so its entries and the records of the set are given apart. */
+export function formatSets(sets, names = []) {
+  return sets.map((s, k) => {
+    const who = `  set ${k}${names[k] ? ` (${names[k]})` : ''}`;
+    if (s[3] ?? 1) return `${who}: ${s[0]} of ${s[2]} records listed from cells, ${s[1]} near`;
+    const inst = (s[4] ?? 1) > 1 ? ` x ${s[4]} instances = ${s[0] * s[4]} instances` : '';
+    return `${who}: ${s[0]} entries filled by the layer${inst}, ${s[1]} near; the set holds ${s[2]} records`;
+  });
+}
+
 /** Formats the per-layer counters of info().stats. */
 export function formatCounts(stats) {
   const rows = [];
@@ -106,7 +119,7 @@ async function main() {
       lines.push(`wrote ${file}  ${formatStats(imageStats(decodePng(png)))}${pose}`);
       if (info && i === frames - 1) {
         lines.push(formatCounts(info.stats));
-        info.sets.forEach((s, k) => lines.push(`  set ${k}: ${s[0]} of ${s[2]} records in the list, ${s[1]} near`));
+        lines.push(...formatSets(info.sets, info.setLayers));
       }
     }
     const info = await page.evaluate(() => window.__H?.info());
