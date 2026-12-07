@@ -365,7 +365,11 @@ another task's path is one logged step that can be reverted alone.
   (`docs/RUN_LOG.md`, "Design changes"; design D-28): put to the operator with the phone checkpoint,
   with the full-clock reading recommended and used provisionally. The plan is `in-progress` again:
   nothing in M5 waits on the answer except the wording of the R6 table.
-- [ ] **Blocked (2026-12-07): R6 (b) as worded cannot be met by doing less work while R5's cap
+- [x] 2026-12-07 06:35 (orchestrator) **DC-01 answered by the operator: "Full clock (Recommended)".**
+  R6 (b) is judged at full clock (15%, met), with the as-shipped figures quoted beside it. M5 words
+  the R6 table in `docs/PERF.md` that way when it re-runs the measurement. The phone-test question
+  was answered "Not now": M5 waits for the operator.
+- [x] (closed by DC-01, above) **Blocked (2026-12-07): R6 (b) as worded cannot be met by doing less work while R5's cap
   stands** (`docs/PERF.md`, "Why (b) misses"). R6 is agreed (architecture.md 7, A2): the operator
   chooses between accepting the miss, measuring (b) with the GPU at full clock (15%, met), or by
   GPU busy time per second (47%, met). Nothing in M5 waits on it except the wording of the R6
