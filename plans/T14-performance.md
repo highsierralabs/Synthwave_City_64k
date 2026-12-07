@@ -261,6 +261,35 @@ switched-off features cost.
 | Something looked wrong (bands, specks, black blocks) | A phone-only precision or format defect (16-bit `mediump`, R11F mirror) | Reproduce with the lab's targets switch (16F, 11F, 8bit) and the software rasteriser; owner plan fixes |
 | No answer | D-25 | The run stops cleanly; this section is how to resume |
 
+### Handed to M5 by review round 6 (orchestrator, 2026-12-07)
+
+Review round 6 (`.tmp/review/r6-findings.md`; the run log's Reviews table) read the rewritten
+governor and found more. None of it changes what the phone test measures (the phone is capped at 60
+on a 120 Hz screen), and the governor's constants are M5's to tune with the phone's readings, so
+these wait for M5. Each is to be confirmed by a failing test before it is fixed.
+
+- **1.** With no frame cap the target is 60 a second whatever the display: a healthy 30 Hz display
+  is stepped from High to Low in 14 s and the tier is stored. The governor needs the display's own
+  rate (or a floor on what it calls slow) when there is no cap.
+- **4.** A scale that failed is retried every 334 frames under unchanged load: 33 slow frames and
+  two reallocations each time. A backoff on the calm spell after a failed step up would stop it.
+  **If a bench on the phone shows the scale going 0.9 > 1.0 > 0.9 again and again, this is it.**
+- **2.** One frame counts at most twice the target, so four good frames and one 100 ms frame (30 a
+  second on average) never step.
+- **5.** The waits are counted in frames, so a very slow device waits longest: at 250 ms a frame,
+  30 s to the first step.
+- **6.** A rotation on the very frame a tier step is due stores the step before the resize is seen.
+- **8.** At the top of the range the step up that changes nothing still restarts the 30-frame wait.
+- **9, 10, 12 (the probe, off in the release, used by the lab's third bench).** Its lateness test
+  starts from a deadline set inside a callback that may itself be late; a busy answer every third
+  frame on a fast display is diluted by the frames between; it starts 30 frames before the wait
+  after ENTER ends. Read the third bench with that in mind.
+- **13, 14, 15 (the lab).** After an interruption a fence sample can include hidden time and the
+  frame count is short by one a return; "probe on" is shown with the governor held.
+- Not to be fixed: 11 (a file swapped for a link between the server's check and its read) and 16
+  (a `#` in a file name breaks the server's index link): a local tool serving three files the
+  build wrote.
+
 ## 6. Validation and acceptance
 
 - `npm run check:task -- T14` exits 0; the governor's unit tests pass and were seen failing.
