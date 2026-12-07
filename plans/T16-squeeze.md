@@ -98,7 +98,14 @@ or one logged change that can be reverted alone.
 
 ## 9. Surprises and discoveries
 
-None yet.
+- 2026-12-06 (maintenance pass, T00's executor; T10's granted request) `src/features.ts` gained
+  twelve switches under `// holograms (T10)`, all `true`: `FEAT_HOLO_TICKERS`,
+  `FEAT_HOLO_SUBLINES`, `FEAT_HOLO_WIRES`, `FEAT_MOTIF_GRID`, `FEAT_MOTIF_SKYLINE`,
+  `FEAT_MOTIF_BULBS`, `FEAT_MOTIF_CHECKER`, `FEAT_MOTIF_LASERS`, `FEAT_MOTIF_BARS`,
+  `FEAT_MOTIF_HALFTONE`, `FEAT_MOTIF_MOON`, `FEAT_MOTIF_SPEED` (80 switches in all, from 68). What each saves
+  (`npm run size -- holo --off ...`, measured one after another on 2026-12-06): wires 1,134 (with
+  the stage glow), tickers 586, sublines 258, skyline 88; the other motifs' isolated figures are in
+  `plans/T10-holograms.md` section 11. With every switch on the file did not change (holo 8,442).
 
 ## 10. Decision log
 
