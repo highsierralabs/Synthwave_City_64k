@@ -1,12 +1,12 @@
 ---
 id: T03-post
 title: Bloom, grade and the targets
-status: ready
+status: in-progress
 depends_on: [T00]
 owns: [src/post/**, tests/post/**, plans/T03-post.md]
 reads: [architecture.md, AGENTS.md, src/contracts.ts, src/common.glsl, src/gl.ts, src/engine.ts, docs/original/picture.md]
 budget: 2400
-updated: 2026-12-07
+updated: 2026-12-06
 ---
 
 # T03: bloom, grade and the targets
@@ -92,6 +92,22 @@ Consumed (all T00's; the plan names what it needs, `src/contracts.ts` and the st
   in `init`.
 - `src/contracts.ts`: `FEAT_GRAIN`, `FEAT_CA`, `FEAT_CRT`, `DEV`.
 
+**As built by T00 (checked 2026-12-06; the files win, Decision log):** `setPost`, `onResize`
+(called after the engine reallocates its own targets, on window, tier and scale changes), `tier`,
+`time`, `frames` in `engine.ts`; `prog`, `target(w, h, depth, old, format)`, `bindTarget`,
+`bindTex`, `state(FULL | FULL_ADD)`, `tri()`, `floatTex` in `gl.ts`; `screen()` and `luma()` in
+`common.glsl`. Exposure is `uLevel.y` (`F[U_LEVEL + 1]`), the CRT amount `uLook.y`
+(`F[U_LOOK + 1]`); `uRes.xy` still holds the scene size when post runs (the main pass is the last
+to upload F). The switches are in `src/features.ts`, decided at bundle time in GLSL. The format
+table is `FORMATS` in `contracts.ts` (`Uint16Array`, row = tier, columns `FMT_SCENE`,
+`FMT_MIRROR`, `FMT_BLOOM`, all RGBA16F by default); the engine reads it when it allocates. The
+canvas's drawing buffer is the scene size (T00 did (2)). `devBlit` exists but clamps and gamma
+encodes (it is the harness's display blit), so it cannot carry an HDR card: the card is drawn by a
+DEV-only program of this task's own (`src/post/card.glsl`). `shot.mjs` takes `--param k=v`
+(repeatable), not `--extra`, and `--off FEAT_X`; "no layer" is `--layers post` alone. The grain
+seed comes from `uTime.x` in the shader (`floor(t * 60) mod 251`), so no `X0.w` and no CPU work,
+and frozen frames are repeatable for `verify`.
+
 Provided: `init()` (the stub's signature), which compiles one program, sizes the levels in its
 resize callback and registers the post function; and the per-tier target formats (below).
 
@@ -172,17 +188,20 @@ it saves. Proof: pictures looked at and recorded; `npm run size -- post` with ea
 Commands (T00 creates them; flags as section 4 asks):
 
 ```
-node scripts/shot.mjs --layers none --extra card=1 --post 0 --out shots/T03/card_raw.png
-node scripts/shot.mjs --layers none --extra card=1 --out shots/T03/card.png
-node scripts/shot.mjs --layers none --extra card=1,fmt=b,grain=0 --mode software --out shots/T03/card_b_sw.png
-node .tmp/T03/ref.mjs --out .tmp/T03/ref-card.png
+node scripts/shot.mjs --layers post --param card=1 --param raw=1 --size 1024x512 --q 1 --out shots/T03/card_raw.png
+node scripts/shot.mjs --layers post --param card=1 --size 1024x512 --q 1 --out shots/T03/card.png
+node scripts/shot.mjs --layers post --param card=1 --off FEAT_GRAIN --size 1024x512 --q 2 --out shots/T03/card_nograin.png
+node tests/post/ref.mjs --variant build --levels 7 --out .tmp/T03/ref-card.png --gpu shots/T03/card_nograin.png
+node scripts/shot.mjs --layers post --param card=1 --param fmt=bbb --off FEAT_GRAIN --size 1024x512 --q 1 --mode software --out shots/T03/fmt_bbb_software.png
+node .tmp/T03/formats.mjs          # after the eight fmt_* shots (aaa baa aab bbb, gpu and software)
 npm run compare -- --view sun --layers sky
 npm run size -- post
 npm run check:task -- T03
 ```
 
-`--layers none` stands for whatever T00's harness takes for "no layer"; correct the lines here once
-the harness exists. Each shot must print a renderer string naming the NVIDIA GPU (or SwiftShader for `--mode
+(Corrected 2026-12-06 to the harness as built: `--param` for harness parameters, `--layers post`
+for "no layer", the card at 1024 x 512 so a card texel is a scene pixel; `ref.mjs` lives in
+`tests/post/` so it is kept.) Each shot must print a renderer string naming the NVIDIA GPU (or SwiftShader for `--mode
 software`), no console error, no shader warning, 0.0% transparent pixels.
 
 What must be visible: on the card, 0.05 and 0.3 patches with no halo; 2 with a clear halo in its
@@ -196,25 +215,31 @@ original kept (picture.md §3.1, note under the table). Compare against the orig
 
 | Feature | End state |
 |---|---|
-| Bloom key (luminance 0.82, smoothing 0.3) | |
-| Bloom chain (levels per tier, radius 0.78, intensity 1.15, screen blend) | |
-| Tone curve (neon, hold 0.45, over-range fix) and mid contrast | |
-| Exposure per mood | |
-| Vignette 0.42 before the curve | |
-| Chromatic aberration (`FEAT_CA`) | |
-| CRT scanlines, grille, give-back, corners (`FEAT_CRT`) | |
-| Grain (`FEAT_GRAIN`) and dither | |
-| Exact sRGB output, alpha 1 | |
-| Upscale to the canvas | |
+| Bloom key (luminance 0.82, smoothing 0.3) | kept: per scene texel, exactly the original's sums (36 keyed fetches in the first down) |
+| Bloom chain (levels per tier, radius 0.78, intensity 1.15, screen blend) | kept: 7 levels on every tier, from half size; model equals the original (max 0.00); GPU within 1.1 levels at every card patch centre, mean 0.34 |
+| Tone curve (neon, hold 0.45, over-range fix) and mid contrast | kept: GPU equals the reference within 1.0 level at every patch centre with bloom off |
+| Exposure per mood | kept: `uLevel.y` (1.0, 1.1, 0.92) |
+| Vignette 0.42 before the curve | kept |
+| Chromatic aberration (`FEAT_CA`) | kept: the original's fixed diagonal shift, 2 extra reads |
+| CRT scanlines, grille, give-back, corners (`FEAT_CRT`) | kept: period measured 3 px at ratio 1, 6 px at ratio 2 (3 CSS px) |
+| Grain (`FEAT_GRAIN`) and dither | kept: seed per 60th of a second from `uTime` (the original: per frame); dither +-0.5 level as three's |
+| Exact sRGB output, alpha 1 | kept: piecewise curve; 0.0% transparent in every shot |
+| Upscale to the canvas | kept: the compositor scales the scene-size drawing buffer (T00) |
 
 Bytes: `npm run size -- post` at most 2,400, and the saving of each switch recorded.
 
-Frame cost, counted from the shaders and the shot output, not timed (timings are T14's): draws per
-frame `2L` (L down, L-1 up, one final): High 14, Medium 12, Low 10, against the original's 15.
-Per scene pixel at Medium: one full-size pass (the final) and no full-size intermediate; about 10
-texture reads in all (13 taps at a quarter = 3.25, deeper downs about 1.1, ups about 1.3, final 4),
-against the original's about 12.7 reads, two full-size passes and a full-size half-float target;
-with format B, half the bytes per read and write.
+Frame cost, counted from the shaders, not timed (timings are T14's). Planned: draws `2L` by tier,
+about 10 reads per scene pixel. **Measured (2026-12-06):** 14 full-screen draws on every tier (7
+down, 6 up, 1 final; 13 of them at half size or smaller) against the original's 15 (2 of them full
+size). Reads per scene pixel: first down 36 point fetches at 1/4 = 9.0; downs 2 to 7, 13 bilinear
+at 1/16 + 1/64 + ... = 1.08; ups, 9 bilinear at 1/4 + 1/16 + ... = 3.0 (plus the blend's
+read of the destination); final 4 (scene, 2 for aberration, bloom): **about 17.1**, against the
+original's about 12.7 (key 1, first down 3.25, deeper downs 1.08, ups 10 x 1/3 = 3.33, final 4).
+Memory traffic is lower all the same: no full-size intermediate (the original writes and reads a
+full-size RGBA16F key target, 16 bytes a pixel), and the 36 fetches of the first down are
+neighbouring texels shared by neighbouring pixels. Targets: scene RGBA16F (unchanged), mirror
+R11F_G11F_B10F on Medium and High (half the bytes), 7 bloom levels RGBA16F totalling a third of
+the scene's pixels. `shot.mjs` does not count post's draws (they run after the main pass).
 
 Human checks: the operator's eye on the glow and the sun at the phone checkpoint (§6.3).
 
@@ -226,11 +251,60 @@ outside `src/post/` and this plan is written.
 
 ## 8. Progress
 
-- [ ] Not started.
+- [x] 2026-12-06 Sections 2 and 4 checked against T00's files and amended (section 4, "As built").
+- [x] 2026-12-06 M1: `src/post/carddata.ts` (the card), `card.ts` + `card.glsl` (DEV layer,
+  `card=1`), `tests/post/ref.mjs` (the original's chain in Node, and this build's), unit test
+  `tests/post/grade.test.mjs` (tone curve and grade against hand calculations; 2 of its 5 cases
+  failed once on hand-calculation slips, then were corrected and pass). `card_raw.png` shows every
+  patch, the four lines, the NaN patch black and the Inf patch white.
+- [x] 2026-12-06 M3 (done before M2, the format test needs the chain): one program, 7 downs, 6
+  in-place additive ups, final. With bloom off (`bloom=0`) the GPU card equals `ref.mjs` within
+  1.0 level at every patch centre; with bloom on (High, MSAA, 7 levels, grain off) within 1.1 at
+  every patch centre, whole card mean 0.34 levels, isolated patch radial profile within 0.13
+  levels at every radius (dither is +-0.5 level). Levels: 7 on every tier (Decision log).
+- [x] 2026-12-06 M2: formats decided (Decision log): scene A, bloom A, mirror B on Medium and High.
+  Still owed: the gradient check on the real sky (`--layers sky --view away --mood 1`) when T04
+  lands, and the mirror check on the real ground when T05 lands.
+- [x] 2026-12-06 M4: the final pass as section 5 (CA, screen blend, exposure, vignette, neon curve,
+  contrast, CRT, grain, exact sRGB, dither, alpha 1). Bytes after M2: `npm run size -- post` 1,800.
+- [x] 2026-12-06 M4 checks: the guard shown failing once (guard removed: `clamp` maps NaN and Inf
+  to the 4096 cap on D3D11 and half the card goes white, `shots/T03/card_noguard.png`; restored).
+  With it: 0 black pixels within 24 px outside the NaN and Inf patches, on the GPU and SwiftShader.
+  SwiftShader card (fmt aaa) against the reference: patch centres worst 1.0 level, mean 0.33,
+  isolated profile within 0.04. CRT (`crt=0.7`, DEV): line period 3 px at ratio 1 and 6 px at
+  ratio 2 (`.tmp/T03/pitch.mjs`). Grain: 3 frames 1/60 s apart change 56.6% of values, mean 0.75
+  level.
+- [x] 2026-12-06 M5 (the part that needs no other task): switch savings measured; `npm run verify`
+  VERIFY OK with post among the layers (16 views, packed against unminified, 0 differing pixels);
+  probe scene looked at near (`street`, Medium), far (`far`, Midnight) and from above (`top`,
+  Miami, Low); the DEV card is absent from the product bundle (`.tmp/T03/ship.mjs`).
+- [ ] Waits on other tasks (nothing else is left): the M2 gradient check on the real sky (T04:
+  `--layers sky,post --view away --mood 1`, A against `fmt=baa`, on both renderers, and at
+  `--q 2`), the mirror check on the real ground (T05: `fmt=aba` against `aaa`), and
+  `npm run compare -- --view sun|away|street|top` against the original (T01's tool does not exist
+  yet; T04, T05 and T06 for the scenes). Then `status: done`.
 
 ## 9. Surprises and discoveries
 
-None yet.
+- 2026-12-06: **keying each bilinear tap of the first down, as this plan first said, loses the
+  bloom of thin lines**: a tap at a 2:1 step averages a 2 x 2 block, so a 1-px line at 6 averages
+  under the knee. Against the original on the card: max 112.8 levels, mean 0.97; the isolated
+  ice-white 2 patch's profile off by 7.7 levels. At a 2:1 step the 13-tap filter is exactly a 6 x 6
+  box of scene texels (0.05556 / 4 each) plus the central 4 x 4 (0.125 / 4 more), so the first
+  down now fetches those 36 texels and keys each one: the same sums as the original's full-size
+  luminance pass with no full-size pass (model: original 7 vs this build 7, mean 0.000, max 0.00).
+  Exact for even scene sizes; for an odd size the 2X mapping drifts by up to half a scene texel
+  across the frame.
+- 2026-12-06: **both renderers here truncate (round toward zero) when writing R11F_G11F_B10F**
+  [O: NVIDIA D3D11 and SwiftShader]. With the bloom levels in format B the card is darker by 1.0
+  to 1.6 levels on average (max 7) where the Node model with round-to-nearest predicted 0.07 to
+  0.09; a round-toward-zero model matches the GPU picture to 0.34 mean (the dither). The in-place
+  additive ups truncate once per pass, so the loss adds up.
+- 2026-12-06: R11F_G11F_B10F renders, blends additively and builds mipmaps without error on both
+  renderers (EXT_color_buffer_float), as used for the mirror target.
+- 2026-12-06: the scene in format B adds steps over one level in the **blue** channel of every
+  mood's sky ramp (5-bit mantissa): 6 (sunset), 6 to 8 (midnight), 22 to 25 (miami) columns with
+  steps up to 1.6 levels, on the GPU, SwiftShader and the model alike.
 
 ## 10. Decision log
 
@@ -239,11 +313,68 @@ None yet.
   earlier build: fidelity, and the buildings balance luminance for it.
 - 2026-12-06 (planner): in-place additive upsampling with per-pass gains, so no second set of
   targets and no `down_i` read in the up pass.
+- 2026-12-06 (executor): plan amended to the harness and helper as built (section 4): no `devBlit`
+  card (it clamps), a DEV card program in `src/post/card.glsl` instead, dropped from the shipped
+  file with its import; `--param`, not `--extra`; the grain seed from `uTime.x` in the shader, not
+  from `X0.w` (repeatable frozen frames for `verify`, no CPU work); the CRT pitch from
+  `h / innerHeight` (the canvas fills the window in the product and the harness), avoiding a cast
+  of `gl.canvas`; `ref.mjs` kept in `tests/post/` rather than `.tmp/` so it survives.
+- 2026-12-06 (executor): **the first down keys each of 36 scene texels** instead of each of 13
+  bilinear taps (Surprises). Cost: 36 point fetches per level-1 pixel = 9 per scene pixel, against
+  the 3.25 bilinear reads the plan counted; the original spends 1 read and 1 full-size RGBA16F
+  write per pixel on its luminance pass, then 3.25 bilinear reads. Fidelity first; T14 may
+  revisit with the phone's numbers.
+- 2026-12-06 (executor): **seven levels on every tier.** By the M3 rule (at most 1.5 levels mean
+  in a 400 x 400 crop round the brightest patches, radius within 10%), on the card in the model:
+  6 levels differ from 7 by 4.49 mean (max 14.8) round the 10 row and 2.28 round the isolated
+  patch; 5 levels by 11.3 and 5.1; the isolated 10 patch's profile moves 4.1 levels (6) and 14.3
+  (5). The GPU equals the model (M3 evidence), so the model decides. The two deepest levels are
+  1/4,096 and 1/16,384 of the scene's pixels. Draws: 14 per frame on every tier (7 down, 6 up, 1
+  final): 13 at half size or smaller plus the final. architecture.md 5.3 budgets "at most 13
+  full-screen post passes, starting at half size"; read as 13 passes at half size and below, this
+  meets it; read as 13 in all, it is one over (reported to the orchestrator).
+- 2026-12-06 (executor): **formats (M2), by the rule of M2.** Scene: A on every tier (B adds
+  steps over one level in the blue of every sky ramp, on both renderers). Bloom: A on every tier
+  (B darkens halos 1.6 levels mean, max 7, on both renderers: truncation). Mirror: B on Medium
+  and High (on the probe's mirror floor, street view, Medium: B against A mean 0.153 / 0.156
+  levels, max 2, no value off by more than 2, GPU / SwiftShader). Low has no mirror. Numbers:
+
+  | Region (card, Medium, grain off) | model B-A | GPU B-A | SwiftShader B-A |
+  |---|---|---|---|
+  | scene B: sky ramps, steps > 1 level added (R/G/B) | +10/0/+6 sunset, 0/0/+6 midnight, +2/0/+23 miami | +7/0/+6, 0/0/+6, 0/+5/+22 | +3/0/+6, 0/0/+6, 0/0/+23 |
+  | scene B: distinct levels kept on ramps | 97 to 100% | | |
+  | scene B: patches and halos | mean 0.04, max 1 | mean 0.19, max 3 | mean 0.19, max 3 |
+  | bloom B: sky ramps | mean 0.01 to 0.07, max 1 | mean 0.33 to 1.27, max 5 | mean 0.32 to 1.26, max 4 |
+  | bloom B: patches and halos | mean 0.09, max 1 | mean 1.64, max 7 | mean 1.66, max 7 |
+  | mirror B: probe floor, street | | mean 0.153, max 2 | mean 0.156, max 2 |
 
 ## 11. Contract change requests
 
-None.
+None. Everything was done with T00's files as built (section 4). For the orchestrator, not a
+request: architecture.md 5.3's "at most 13 full-screen post passes, starting at half size" is
+met only if read as 13 at half size and below (this chain has those 13 plus the final).
 
 ## 12. Outcomes and retrospective
 
-Not finished.
+Interim (2026-12-06; the plan stays `in-progress` until the checks that wait on T01, T04 and T05
+are run, Progress).
+
+- **Against Purpose:** the chain is the original's, number for number: in the Node model this
+  build's sums equal the original's (max difference 0.00 levels on the card); the GPU and
+  SwiftShader pictures equal the model within the +-0.5 dither (patch centres within 1.1 levels,
+  mean 0.33 to 0.34). It starts at half size with no full-size intermediate, in 14 draws.
+- **Bytes:** `npm run size -- post` 1,800 of 2,400. Switches save: `FEAT_GRAIN` 40, `FEAT_CA` 48,
+  `FEAT_CRT` 104, all three 232 (1,568).
+- **Frame cost:** section 6 (14 draws on every tier; about 17.1 texture reads per scene pixel, 9.0
+  of them the first down's keyed fetches; no full-size intermediate; mirror target at half the
+  bytes on Medium and High).
+- **For the layer tasks:** write linear HDR on the shared scale; post blacks out NaN and infinity
+  (per texel, before bloom), clamps negatives to 0 and caps values at 4096. Only luminance above
+  0.82 (full at 1.12) blooms, judged per scene pixel, so a 1-px line blooms when its own pixels
+  are that bright. Alpha is ignored everywhere. **The mirror target is R11F_G11F_B10F on Medium
+  and High: no alpha (reads 1), no negatives, 6/6/5-bit mantissas, truncated on write**; T05 must
+  not keep anything in the mirror's alpha. Units 0 and 5 are post's (unit 5 holds the scene
+  texture between frames: a layer program must never sample `T5`).
+- **Not verified:** anything on a phone (precision, tile bandwidth, whether 36 point fetches cost
+  more than they save there); the formats against the real sky and ground; the picture beside
+  the original (no compare tool yet, no sky, ground or buildings); timings (T14's).
