@@ -16,7 +16,7 @@ orchestrator edits and commits them, with `RUN: ` subjects.
 |---|---|---|---|
 | [T00-foundation](T00-foundation.md) | The toolchain, the packer and shader minifier, the contracts, the GL helper, the engine with its instance store and visible lists, the dev harness, every script and the gate, a stub for every module | none | 5,200 |
 | [T01-reference](T01-reference.md) | The original as a yardstick: reference pictures, the side-by-side comparison, the frame-cost measurement | T00 | 0 (tools) |
-| [T02-city-plan](T02-city-plan.md) | The original's city, seed for seed | T00 | 4,200 |
+| [T02-city-plan](T02-city-plan.md) | The original's city, seed for seed | T00 | 4,500 |
 | [T03-post](T03-post.md) | Bloom, the tone curve and grade, the CRT look, the upscale; target formats per tier | T00 | 2,400 |
 | [T04-sky](T04-sky.md) | Gradient, striped sun, stars, wireframe mountains, haze | T00, T03 | 3,200 |
 | [T05-ground](T05-ground.md) | Streets, markings, plazas, the wet reflection, street lamps | T00, T02, T03 | 5,000 |
