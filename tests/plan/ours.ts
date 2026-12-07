@@ -36,10 +36,12 @@ function laneList(): LaneLike[] {
   return out;
 }
 
-function siteList(): SiteLike[] {
+/** The sites from `first` to `end`. The original's are the first plan.firstExtra; the rest are this
+ *  build's extra billboards (architecture.md D-31), which the golden does not cover. */
+export function siteList(first = 0, end = plan.firstExtra): SiteLike[] {
   const out: SiteLike[] = [];
   const s = plan.sites;
-  for (let o = 0; o < plan.siteCount * SI_N; o += SI_N) {
+  for (let o = first * SI_N; o < end * SI_N; o += SI_N) {
     out.push({ kind: s[o]!, x: s[o + 1]!, y: s[o + 2]!, z: s[o + 3]!, w: s[o + 4]!, h: s[o + 5]!, d: s[o + 6]!, yaw: s[o + 7]!, color: s[o + 8]!, seed: s[o + 9]! });
   }
   return out;
@@ -90,14 +92,15 @@ export function ourStages(seed: number): Record<Stage, Uint8Array> {
   return out;
 }
 
-/** The counts of the plan last built. */
+/** The counts of the plan last built: the original's sites only (the extras are counted by the
+ *  billboard tests in plan.test.ts). */
 export function ourCounts(): Counts {
   const sitesByKind = SITE_KINDS.map(() => 0);
-  for (let o = 0; o < plan.siteCount * SI_N; o += SI_N) sitesByKind[plan.sites[o]!]!++;
+  for (let o = 0; o < plan.firstExtra * SI_N; o += SI_N) sitesByKind[plan.sites[o]!]!++;
   let roundBoxes = 0;
   for (let o = 0; o < plan.boxCount * B_N; o += B_N) if (plan.boxes[o + B_FLAGS]! & BF_ROUND) roundBoxes++;
   return {
-    boxCount: plan.boxCount, buildingCount: plan.buildingCount, laneCount: plan.laneCount, siteCount: plan.siteCount,
+    boxCount: plan.boxCount, buildingCount: plan.buildingCount, laneCount: plan.laneCount, siteCount: plan.firstExtra,
     sitesByKind, megaCount: plan.megaCount, plazaCount: plan.plazaCount, peakCell: plan.peakCell, roundBoxes,
     landmarkCount: plan.landmarkCount,
   };

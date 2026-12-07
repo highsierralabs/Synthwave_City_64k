@@ -354,6 +354,33 @@ failure. Nothing outside this folder is written.
   them off other panels, over the cap). `src/plan/index.ts` and `tests/plan/**` are as committed;
   the variant is `.tmp/T15/m0/billboards-2x-nocheck.patch`, and the measurements are in
   `plans/T15-fidelity-pass.md` Progress (M0). The orchestrator decides.
+- [x] 2026-12-07 10:20 by the orchestrator's executor, 2026-12-07, D-31: **the extra billboards are
+  in**, T15's 2x variant without the keep-apart test, as the orchestrator decided. `src/plan/index.ts`:
+  the mid-block loop is `banners(at)`, called `banners(0.5)` where it was (the chance divided by
+  `at + at`, exactly 1 there) and `banners(0.25)` after the megatower panels, with `firstExtra`
+  marking the first extra site (the same stream continued: the original's draws are all made by
+  then). Taken from `.tmp/T15/m0/` after `git diff --stat HEAD` showed the tree clean and a `diff`
+  of each saved copy against the committed file showed only the billboard change; the unused
+  `EXTRA_BANNERS` constant of the saved copy was left out and the `banners` comment corrected.
+  Tests: `tests/plan/ours.ts` hashes and counts the first `firstExtra` sites against the golden;
+  `tests/plan/plan.test.ts` pins the extras per seed (panels only, between a sixth again and
+  twice the original's panels, a digest of this build's own) and their placement (on a road line,
+  40 m past a crossing), that no extra meets a mid-street panel, and that at most 3 per seed meet
+  any panel (the saved copy's "never on another panel" turned into that bound: Decision log).
+  `npx vitest run tests/plan`: **90 of 90**, every golden stage of the six seeds unchanged.
+  Counts (original panels / extras, panels x): seed 1 1,018 / 562 (x1.55); 7 963 / 519 (x1.54);
+  1984 1,000 / 594 (x1.59); 873145 967 / 558 (x1.58); 2147483648 952 / 487 (x1.51); 4294967295
+  1,027 / 532 (x1.52). Extras meeting another panel's slab, all off-street (roof or megatower)
+  panels: 0, 1, 1, 0, 3, 2. Bytes: **65,420 to 65,462 (+42)**, as T15 measured. Canyon view at
+  High (`shot.mjs --layers all --cam 4483,110,6200,0,0.02 --q 2 --seed 1984`,
+  `shots/D31/canyon.png`): holo set 10 lists 371 of 1,594 records, main pass 4 draws and 12,324
+  vertices; the large "ORBIT AIRLINES" avenue billboard hangs across the canyon mid view, as in
+  T15's `docs/compare/billboards/canyon-after.jpg`; no console error (one warning, the holo atlas
+  time). **Outside this plan's paths:** the first `npm run gate` failed in T10's
+  `tests/holo/pack.test.ts`, which pins seed 1984's packed panels at 1,000 (`expected 1594 to be
+  1000`); the one number was changed to 1,594 with a comment naming D-31, reported to the
+  orchestrator to confirm or take back (T10's plan not edited). `npm test` 381 of 381 after it,
+  and `npm run gate` GATE OK on the final tree.
 
 ## 9. Surprises and discoveries
 
@@ -419,6 +446,15 @@ failure. Nothing outside this folder is written.
   readers are stubs, 4,458 with a stand-in that reads every export. Nothing more comes out
   without dropping data R2 fixes or the round-tower collision. The 300 bytes come from the
   reserve (the core measured 1,360 under its own budget). `architecture.md` D-15.
+- 2026-12-07 (orchestrator's decision, D-31; entered by its executor): **the extra billboards may
+  overlap a panel.** Nothing keeps an extra off another panel (`panelClear` tests buildings only),
+  and a keep-apart test costs 46 bytes more and is over the cap. Accepted: a few extras per seed
+  cut through a corner roof billboard (0 to 3 per golden seed, 7 in the six), as up to 7 of the
+  original's own panels per seed meet another. The test bounds it instead of forbidding it: no
+  extra meets a mid-street panel, and at most 3 per seed meet any panel. The extras continue the
+  shared random stream after the original's last site rather than a fork of their own (D-31 says
+  "a separate random stream"): the original's sites are proved bit for bit either way, so T15
+  used no fork (a fork's cost was not measured).
 
 ## 11. Contract change requests
 

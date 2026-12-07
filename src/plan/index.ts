@@ -31,6 +31,8 @@ export let sites = new Float32Array(0);
  *  floor(seed * 2^32), which the beams hash). */
 export let siteData: number[] = [];
 export let siteCount = 0;
+/** The original's site count: the sites from here on are this build's extra billboards (D-31). */
+export let firstExtra = 0;
 /** Lanes, LA_N floats each (520 for any seed). */
 export let lanes = new Float32Array(0);
 export let laneCount = 0;
@@ -641,27 +643,7 @@ function buildSites(seed: number): void {
   }
 
   // ---- banners across streets and billboards over avenues, mid-block
-  for (let axis = 0; axis < 2; axis++) {
-    for (let line = 0; line < CELLS; line++) {
-      const avenue = !(line % AVENUE_EVERY);
-      // Panel heights over an avenue that stay 38 m clear of that avenue's own sky lanes: the
-      // original's panelAltitudes(axis) of 55, the eight sky-lane heights and 470.
-      const alts = axis ? [55, 90, 170, 260, 360, 470] : [130, 215, 310, 410, 470];
-      for (let c = 0; c < CELLS; c++) {
-        // Denser where the skyline is taller, so downtown canyons are hung with them.
-        const here = axis === 0 ? cellIndex(c, line) : cellIndex(line, c);
-        if (!rndChance((avenue ? 0.09 : 0.04) * (1 + 2.5 * field[here]!))) continue;
-        const along = (c + 0.5) * CELL, fixed = line * CELL;
-        const x = axis === 0 ? along : fixed, z = axis === 0 ? fixed : along;
-        // The panel faces along the road, so it spans the corridor.
-        const yaw = (axis === 0 ? Math.PI / 2 : 0) + (rndChance(0.5) ? Math.PI : 0);
-        const w = avenue ? 34 : 18;
-        const h = avenue ? 15 : rndRange(28, 46);
-        const y = avenue ? alts[rndInt(0, alts.length - 1)]! : rndRange(30 + h / 2, 260);
-        if (panelClear(x, y, z, w, h, yaw)) add(K_HOLO_PANEL, x, y, z, w, h, 0, yaw, rndChance(0.5) ? cells[here * CB_N + CB_PALETTE]! : rndInt(0, 4));
-      }
-    }
-  }
+  banners(0.5);
 
   // ---- big panels beside megatowers: two sides, +x -x +z -z from a random first
   for (let o = 0; o < buildings.length; o += BI_N) {
@@ -679,8 +661,42 @@ function buildSites(seed: number): void {
       if (panelClear(x, y, z, w, h, yaw)) add(K_HOLO_PANEL, x, y, z, w, h, 0, yaw, k === 0 ? buildings[o + BI_COLA]! : buildings[o + BI_COLB]!);
     }
   }
+  // ---- this build's extra billboards (architecture.md D-31: the operator asked for more): the same
+  // banners again, twice as likely, after every one of the original's sites (so its draws are all
+  // made and its sites stay bit for bit), a quarter block from the crossing so they never meet the
+  // original's mid-block ones. Nothing keeps them off other panels: a few per seed cut through a
+  // corner roof billboard, as some of the original's own panels do (plans/T02-city-plan.md).
+  firstExtra = data.length / 12;
+  banners(0.25);
   sites = new Float32Array(siteData = data);
   siteCount = data.length / 12;
+}
+
+/** The original's mid-block banners and avenue billboards, hung at `(c + at) * CELL` along each
+ *  road, with the original's chance divided by `2 * at`: banners(0.5) is the original's,
+ *  banners(0.25) twice as likely. */
+function banners(at: number): void {
+  for (let axis = 0; axis < 2; axis++) {
+    for (let line = 0; line < CELLS; line++) {
+      const avenue = !(line % AVENUE_EVERY);
+      // Panel heights over an avenue that stay 38 m clear of that avenue's own sky lanes: the
+      // original's panelAltitudes(axis) of 55, the eight sky-lane heights and 470.
+      const alts = axis ? [55, 90, 170, 260, 360, 470] : [130, 215, 310, 410, 470];
+      for (let c = 0; c < CELLS; c++) {
+        // Denser where the skyline is taller, so downtown canyons are hung with them.
+        const here = axis === 0 ? cellIndex(c, line) : cellIndex(line, c);
+        if (!rndChance((avenue ? 0.09 : 0.04) * (1 + 2.5 * field[here]!) / (at + at))) continue;
+        const along = (c + at) * CELL, fixed = line * CELL;
+        const x = axis === 0 ? along : fixed, z = axis === 0 ? fixed : along;
+        // The panel faces along the road, so it spans the corridor.
+        const yaw = (axis === 0 ? Math.PI / 2 : 0) + (rndChance(0.5) ? Math.PI : 0);
+        const w = avenue ? 34 : 18;
+        const h = avenue ? 15 : rndRange(28, 46);
+        const y = avenue ? alts[rndInt(0, alts.length - 1)]! : rndRange(30 + h / 2, 260);
+        if (panelClear(x, y, z, w, h, yaw)) add(K_HOLO_PANEL, x, y, z, w, h, 0, yaw, rndChance(0.5) ? cells[here * CB_N + CB_PALETTE]! : rndInt(0, 4));
+      }
+    }
+  }
 }
 
 // ---- lanes (the original's lanes.ts) ---------------------------------------------------------------
