@@ -284,6 +284,12 @@ outside `src/post/` and this plan is written.
   `npm run compare -- --view sun|away|street|top` against the original (T01's tool does not exist
   yet; T04, T05 and T06 for the scenes). Then `status: done`.
 
+- [x] 2026-12-06 (orchestrator, a small fix asked for by the start-up work, `plans/T00-foundation.md`
+  section 11) `init` no longer looks up `X0` at once: the lookup waited for post's own link before
+  any other layer had queued a program. It is now looked up at the first frame (`x0 ||= ...`).
+  Measured by the start-up executor: about 110 to 190 ms sooner to the first frame, +10 bytes.
+  `npm run check:task -- T03` PASS.
+
 ## 9. Surprises and discoveries
 
 - 2026-12-06: **keying each bilinear tap of the first down, as this plan first said, loses the

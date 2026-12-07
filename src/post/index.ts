@@ -26,7 +26,9 @@ let pitch = 3;
 /** Compiles the post program, sizes the bloom levels on every resize and sets the post function. */
 export function init(): void {
   const p = prog(src);
-  const x0 = gl.getUniformLocation(p, 'X0');
+  // Looked up at the first frame, not here: a lookup waits for this program's link, which would
+  // hold up every later layer's programs from being queued (plans/T00-foundation.md, section 11).
+  let x0: WebGLUniformLocation | null = null;
   let gain = 0.253; // 0.22 x 1.15
   // Target formats (plans/T03-post.md M2): the mirror is R11F_G11F_B10F on the tiers that have one;
   // the scene and the bloom stay RGBA16F (B bands the sky's blue, and both GPUs here truncate on
@@ -54,6 +56,7 @@ export function init(): void {
   });
   setPost((scene) => {
     gl.useProgram(p);
+    x0 ||= gl.getUniformLocation(p, 'X0');
     bindTex(5, scene);
     state(FULL);
     for (let i = 0; i < count; i++) {
