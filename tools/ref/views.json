@@ -1,0 +1,29 @@
+{
+  "about": "The fixed reference views of R3 (owner T01). Cameras are explicit [x, y, z, yaw, pitch] (metres, radians; CameraPose convention: yaw 0 looks along -z towards the sun, positive pitch looks up), so both builds are driven with cam= and never by a view name. 'from' names the original's dev/views.ts camera at seed 1984 that a camera was read from (npm run ref:shots -- --cams), or 'added'. q and mood are names; this build's harness gets their index. phone: 448 x 998 at Medium; otherwise 1280 x 720 at the default tier. layers: extra pictures of single layers (this build's layer names; without post unless listed).",
+  "defaults": { "seed": 1984, "t": 10, "mood": "sunset", "q": "high" },
+  "views": [
+    { "name": "high", "from": "high", "cam": [4480, 650, 7180, 0, -0.22] },
+    { "name": "away", "from": "away", "cam": [4480, 650, 4180, 3.141592653589793, -0.22] },
+    { "name": "sun", "from": "sun", "cam": [4480, 300, 6580, 0, 0.03] },
+    { "name": "canyon", "from": "canyon", "cam": [4483, 110, 6200, 0, 0.02] },
+    { "name": "street", "from": "street", "cam": [4489, 1.8, 5990, 0.04, 0.07] },
+    { "name": "side", "from": "side", "cam": [4860, 2.2, 5923, 1.5707963267948966, 0.05] },
+    { "name": "roof", "from": "roof", "cam": [4480, 275, 5940, 0.55, -0.12] },
+    { "name": "plaza", "from": "plaza", "cam": [3836, 26, 6080, 0.7853981633974483, 0.2] },
+    { "name": "mega", "from": "mega", "cam": [5120, 160, 704, -0.1346639076930047, 0.28] },
+    { "name": "top", "from": "top", "cam": [4560, 2400, 5680, 0, -1.5697963267948967] },
+    { "name": "low", "from": "low", "cam": [4474, 28, 6380, 0, -0.06] },
+    { "name": "far", "from": "added", "cam": [4480, 1500, 8180, 0, -0.35] },
+    { "name": "edge", "from": "added", "cam": [60, 120, 5680, 1.5707963267948966, -0.05] },
+    { "name": "foot", "from": "added", "cam": [5128, 1.8, 180, -0.669, 0.75] },
+    { "name": "high-midnight", "from": "high", "cam": [4480, 650, 7180, 0, -0.22], "mood": "midnight" },
+    { "name": "away-midnight", "from": "away", "cam": [4480, 650, 4180, 3.141592653589793, -0.22], "mood": "midnight" },
+    { "name": "roof-midnight", "from": "roof", "cam": [4480, 275, 5940, 0.55, -0.12], "mood": "midnight" },
+    { "name": "sun-miami", "from": "sun", "cam": [4480, 300, 6580, 0, 0.03], "mood": "miami" },
+    { "name": "high-miami", "from": "high", "cam": [4480, 650, 7180, 0, -0.22], "mood": "miami" },
+    { "name": "low-miami", "from": "low", "cam": [4474, 28, 6380, 0, -0.06], "mood": "miami" },
+    { "name": "street-phone", "from": "street", "cam": [4489, 1.8, 5990, 0.04, 0.07], "phone": true },
+    { "name": "high-phone", "from": "high", "cam": [4480, 650, 7180, 0, -0.22], "phone": true },
+    { "name": "canyon-phone", "from": "canyon", "cam": [4483, 110, 6200, 0, 0.02], "phone": true }
+  ]
+}

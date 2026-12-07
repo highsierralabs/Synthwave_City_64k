@@ -1,12 +1,12 @@
 ---
 id: T01-reference
 title: The original as a yardstick
-status: ready
+status: done
 depends_on: [T00]
 owns: [tools/ref/**, docs/reference/**, tests/ref/**, plans/T01-reference.md]
 reads: [architecture.md, AGENTS.md, docs/original/**, scripts/lib/**]
 budget: 0
-updated: 2026-12-07
+updated: 2026-12-06
 ---
 
 # T01: the original as a yardstick
@@ -91,6 +91,30 @@ Consumes: `scripts/lib/browser.mjs` and `scripts/lib/png.mjs` (T00); the harness
 ready flag; the original's harness. If the harness lacks something these tools need (a parameter,
 a flag), that is a contract change request to T00.
 
+**As built (checked against the foundation on 2026-12-06; the files win, see the Decision log):**
+
+- This build's harness (`dev/harness/index.ts`) sets `window.__READY` (not `__SC_READY`), takes
+  `q` as a number 0, 1, 2 and `mood` as a number 0, 1, 2, defaults `seed` to 1984 (`S[S_SEED]`),
+  and has no `hud` or `layers` URL parameter: the layers are chosen when the entry is bundled
+  (`scripts/lib/bundle.mjs` `writeEntry`, `parseLayers`, `bundle`, `pageFor`, `scratchDir`).
+  `compare` bundles its own entry the way `scripts/shot.mjs` does and opens it from `file://`.
+  The original's harness takes `q=low|medium|high`, `mood=sunset|midnight|miami`, `hud=0`,
+  `layers=a,b|all`, sets `window.__SC_READY` after four frames and exposes `window.__sc`.
+  `tools/ref/lib.mjs` translates between the two.
+- This build's named views are computed from this build's plan (`dev/harness/views.ts`), which is
+  T02's and a stub until T02 lands, so a name gives a different camera in each build until then.
+  `tools/ref/views.json` therefore stores every camera as explicit numbers
+  (`cam: [x, y, z, yaw, pitch]`), read once from the original's `window.__sc.views`, and both
+  sides are driven with `cam=`, never `view=`.
+- The original's layer ids differ from this build's: `streetlife`, `airtraffic`, `holograms`
+  against `street`, `air`, `holo` (`sky`, `ground`, `buildings`, `beams` and `post` are the same).
+  `--layers` takes this build's names and maps them for the original. The original's harness has
+  no `post` layer (post is `post=0`); with `--layers` that omit `post`, both sides run without
+  post.
+- `scripts/lib/png.mjs` decodes PNGs only; the PNG encoder `compare` needs is in
+  `tools/ref/png-out.mjs`.
+- Pictures are taken at device scale 1: `1280 x 720`, and `448 x 998` for the `phone` views.
+
 The similarity number: both pictures reduced to 1/8 size with a box filter, then one minus the
 mean absolute difference in a perceptual colour space, as a percentage. It is printed with the
 caption "guide only". The exact formula is this task's to settle and document in
@@ -156,15 +180,114 @@ GPU driver differences. A server left behind by a crash is found by its port and
 
 ## 8. Progress
 
-- [ ] Not started.
+- [x] 2026-12-06 Section 4 checked against the foundation as built; amended ("As built").
+- [x] 2026-12-06 M1: `npm run ref:setup` from an empty `.tmp/ref/` made the copy (173 files of
+  `9e8f90c` via `git archive`, `npm ci --ignore-scripts`, `vite build` to `dist/`, the harness to
+  `dist-harness/`) in 5 s from a warm npm cache; the built `dist/assets` names match the design
+  phase's build (same content hashes). A second run printed "the scratch copy is already there at
+  9e8f90c ...: nothing to do". `ref:shots -- --view street` wrote a picture of the avenue with
+  cars, people, shop fronts and the sun at its end (opened); 60 draws, 2,992,207 triangles at High,
+  renderer `ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 SUPER ...)`. Afterwards `netstat` showed nothing
+  listening on 5231..5239 and no `chrome.exe` running.
+- [x] 2026-12-06 M2: `tools/ref/views.json` (23 views: 14 Sunset at High on the desktop, 3
+  Sunset at Medium on the phone, 3 Midnight, 3 Miami; cameras explicit, read from the original's
+  named views with `ref:shots -- --cams`); every picture rendered into `docs/reference/`, opened,
+  and described in one line in `docs/reference/README.md`. Replaced after looking: `down` (400 m
+  straight down fell into a gap between two towers and showed two walls; `top` already looks
+  straight down), `street-midnight` and `street-miami` (at street level the moods differ only in
+  the sky, which that view barely shows: replaced by `away-midnight` and `high-miami`). Two
+  consecutive full runs differ by at most 2 pixels by one level per picture (after the grain fix,
+  section 9): `away.png: 0 differing`, `high.png: 2 differing pixels, max 1`, ... (scratch
+  `.tmp/T01/diffdirs.mjs`). Folder 31 MB, 23 PNGs plus README.
+- [x] 2026-12-06 M3: `npm run compare` with `tools/ref/similarity.mjs`; tests in
+  `tests/ref/similarity.test.mjs` and `tests/ref/lib.test.mjs` (18). Seen failing: with the mean
+  halved, the caption at two decimals and the gap at 10, 3 of 8 failed ("expected 75.00000016 to be
+  close to 50", the caption and layout mismatches); with `street` mapped to `street` and pax paths
+  ignored, 2 of 18 failed; restored, all pass. Proof pairs opened: `--self medium` at `street`
+  (High above, Medium below: same street, Medium's denser near traffic, 96.4); this build's
+  `street` and `high-phone` (all modules still stubs: the right side is black, 54.2 and 49.8);
+  `--layers sky,ground,post` at `street` (the original's sky, sun, mountains, road and lamps alone
+  against this build's black, 66.3). One layer left out of the original: the table under "The similarity number" in
+  `tools/ref/README.md` (buildings 87.7 to 92.9, ground 94.9 at `street`, a layer not in view
+  100.0).
+- [x] 2026-12-06 M4: `npm run measure` (`tools/ref/measure.mjs`, `measure/`); against
+  `docs/original/perf-baseline.md` with siblings running: `--original --view P --q medium --cpu 4`
+  printed `draws 60  instances 134,396  triangles 2,106,429`, `programs 25  program switches 41
+  uniform calls 193`, the same 18 passes (mirror `336x748 ... draws 19 instances 59,149 triangles
+  1,019,656`, scene `672x1497 ... draws 26 instances 75,232 triangles 1,086,758`), `GPU ms per frame
+  (vsync on): 2.215 [2.088..2.275]` (baseline 2.220), mirror 0.946 and scene 1.169 (0.957 and
+  1.173), `main thread at 1x CPU: task 0.594 [0.521..0.642] ... WARNING: runs disagree by 20%`,
+  first canvas draw 1810 ms (1809), 278.8 KB. `--view D --q high`: `draws 60 instances 195,174
+  triangles 2,992,207`, GPU 2.970 ms (2.866). Audio: 92.3 nodes/s at Sunset, render capacity 0.109,
+  two convolvers (2.60 s and 0.30 s). Overdraw: scene 3.86, mirror 2.30 opaque fragments per pixel.
+  This build's packed file from `file://` (`--file`, stubs plus whatever post had landed) measured
+  without error.
+- [x] 2026-12-06 M5: `tools/ref/README.md` (every command, options, what the numbers mean and do
+  not mean, refreshing the pictures, the baseline comparison and what is measured differently).
+- [x] 2026-12-06 Acceptance (section 6), all run by T01: `rm -rf .tmp/ref` then `ref:setup` (5 s;
+  again: "nothing to do"), `ref:shots -- --view foot`, `compare -- --view foot` (stored picture, no
+  server started), `compare -- --view foot --layers buildings` (live), `measure -- --original
+  --view D --q high --only frame,gpu`: each printed what section 4 says. `netstat` afterwards:
+  nothing listening on 5231..5239; the only Chromium running belonged to another task (its parent
+  was `node .tmp/T11/...`). `git -C C:/highsierralabs/Synthwave_City status --short` printed
+  nothing, before and after. `npm run check:task -- T01`: PASS.
 
 ## 9. Surprises and discoveries
 
-None yet.
+- **The original's pictures were not repeatable at first.** Half the views differed between two
+  runs in 75 to 82% of their pixels by up to 25 levels. Cause: the grade's grain is seeded by the
+  frame counter (`src/post/index.ts` at `9e8f90c`: `uSeed = (frame.frame % 251) / 251`), and the
+  number of frames drawn before a capture varies. Fix in `tools/ref/original.mjs`: stop the loop
+  and `renderNow()` until the last frame drawn is 0 mod 251. After it, at most 2 pixels by 1 level.
+  T15 should know that this build's grain (if it has one) needs the same pinning for pairs to be
+  repeatable.
+- The reference set is 31 MB, over the plan's "about 30": the pictures are dense (bloom, grain,
+  window grids) and lossless re-encoding at level 9 with per-row filters saved only 4%. `top.png`
+  is 2.0 MB, the rest at most 1.63 MB. No single-layer reference pictures were added for that
+  reason (layer tasks get them live with `compare --layers`).
+- Pairs of desktop views side by side are 2568 px wide, against AGENTS.md's 1920 for review
+  pictures; they are stacked instead (decision below).
+- The similarity number barely moves for thin features (section "The similarity number" in
+  `tools/ref/README.md`): a guide, as D-11 says.
+- `npm ci` in the copy took seconds, not minutes: the npm cache already held every package.
+  From an empty npm cache it needs the network.
 
 ## 10. Decision log
 
-None yet.
+- 2026-12-06 Cameras in `views.json` are explicit numbers, not names (this build's names follow
+  its own plan; section 4 "As built").
+- 2026-12-06 The original's harness is built statically (`vite build` with a config that
+  `ref:setup` writes into the copy) and served by a static server inside the command, instead of
+  running its Vite dev server: no hot reload during a shot, faster runs, one server for both the
+  harness and the production site, and the process cannot outlive the command. The design phase
+  built its per-layer runs the same way. The original's source has no `import.meta.env` in `src/`
+  or `dev/`, so the production build of the harness runs the same code as its dev server.
+- 2026-12-06 `npm ci --ignore-scripts` in the copy: no install script is needed to build, and none
+  can touch the Playwright cache.
+- 2026-12-06 Reference views: 14 desktop Sunset (the original's eleven named views plus `far`,
+  `edge` and `foot`), 3 phone Sunset at Medium, 3 Midnight and 3 Miami chosen for their sky. The
+  plan's other wishes were already covered: `plaza` has the wire hologram, `street` looks along an
+  avenue towards the sun, `top` looks straight down. Time t = 10 for all: every moving layer shows
+  in some view (traffic and people in `street` and `side`, craft in `sun`, `canyon` and `mega`,
+  beams in `high`, holograms in `plaza` and `edge`).
+- 2026-12-06 Pairs wider than 1920 px are stacked: original above, this build below, and the
+  caption says "top" and "bottom" (AGENTS.md keeps review pictures at or under 1920 px). Phone
+  pairs (904 px) stay side by side, original left.
+- 2026-12-06 Similarity formula: 1/8 box filter in linear light, OKLab, `100 x (1 - mean(min(1,
+  distance)))` (tools/ref/README.md). The "blanked half scores about half" test uses a white
+  picture, for which it is exactly 50.
+- 2026-12-06 `compare` reads `docs/reference/<view>.png` for the left side only when the request is
+  the view exactly as listed; anything else (layers, tier, mood, time, size) renders the original
+  live. So a layer task's `compare --layers` starts the original's server inside the command
+  (ports 5231..5239, closed when it ends).
+- 2026-12-06 `measure` divides main-thread time by frames drawn, not by display ticks (the design
+  phase's scripts used ticks or the original's own frame counter): this build caps at 60 on a
+  touch device while this display ticks at 144. For the original the two agree (1162 of 1162).
+- 2026-12-06 Not ported from `.tmp/perf-baseline/`: the CPU profile grouped by module and the
+  allocation profiler (`cpu.mjs --profile`, `alloc.mjs`, `profile-groups.mjs`), `fit.mjs`,
+  `summarize.mjs`, `probe.mjs`, and the per-layer GPU runs, which needed a `refl=0` change in the
+  original's harness. They were the design phase's analysis; R6 needs counts, GPU, CPU, audio and
+  heap, which are here.
 
 ## 11. Contract change requests
 
@@ -172,4 +295,24 @@ None.
 
 ## 12. Outcomes and retrospective
 
-Not finished.
+Done against Purpose: the reference pictures exist (23 in `docs/reference/` with a README line
+each); `npm run compare` writes the original beside this build with a similarity number, for the
+whole city or any set of layers, any tier, mood, time or size; `npm run measure` reports counts,
+passes, GPU time per pass, main-thread time, heap, start-up, audio and overdraw for the original's
+production build, this build's packed file from `file://`, or any URL.
+
+Bytes: none (budget 0); nothing here ships.
+
+Frame cost: not applicable. The tool reproduces the baseline's counts exactly (P medium and D high)
+and its GPU figure within 1% (P medium) and 4% (D high) on a machine that was not idle; with
+`--vsync-off` (one run) 1.539 ms against the baseline's 1.517.
+
+Fidelity table: not applicable (no product feature).
+
+Not verified: timings on an idle machine (siblings were running throughout; the CPU runs disagreed
+by 20 to 48% and were flagged by the tool's own warning); `ref:setup` from an empty npm cache (the
+cache held every package); `measure`'s audio part against this build (its audio is still T11's
+work in progress) and its CPU and start-up parts against a finished product (the packed file was
+mostly stubs); `--stations` above 1 and the `--url` form were not run;
+`ref:setup -- --stop` ran only with nothing listening ("nothing is listening on 5231..5239");
+`--mode software` for `compare`.
