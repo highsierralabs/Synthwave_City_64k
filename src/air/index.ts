@@ -80,8 +80,9 @@ function update(): void {
     let across = craftRecs[o]! - P[axis ? P_X : P_Z]!;
     across -= TILE * Math.round(across / TILE);
     // A craft is alive within R1 of the camera and at most 11 m off its lane, 10 m above or below;
-    // its trail reaches 120 m behind it (updates see this frame's view): 120 m of padding.
-    if (!laneSpan(axis, across, r1 + 11, 120, y + 20)) continue;
+    // its trail reaches 120 m behind its rear engine, which on a hauler is itself metres behind the
+    // anchor: 130 m of padding (120 was tried and cut a visible trail tip; review round 3).
+    if (!laneSpan(axis, across, r1 + 11, 130, y + 20)) continue;
     kSpan(l, SPAN[0]!, SPAN[1]!);
     const off = Math.max(Math.abs(across) - 11, 0) ** 2 + Math.max(Math.abs(y - P[P_Y]!) - 10, 0) ** 2;
     for (let j = Math.floor(KS[0]! / 4); j <= Math.floor(KS[1]! / 4); j++) {

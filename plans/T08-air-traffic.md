@@ -353,6 +353,11 @@ Evidence (2026-12-07, Chromium 156 on the RTX 4070 SUPER unless said):
   differ, while 0.4 to 4% of the craft entries go (desktop high 34 of 7,673, foot 152 of 3,863).
   Evidence and bytes in `plans/T00-foundation.md` Progress, 2026-12-07.
 
+- [x] 2026-12-07 (orchestrator, review round 3, finding 8) The craft pad is back at 130 m. The
+  shader measures a 120 m trail from the rear engine, which on a hauler is behind the anchor the
+  list tests; the reviewer calculated a case (seed 130, High) where a trail tip 8.2 m inside the
+  view was left out at 120 m. No picture differed at 120 m in the views compared.
+
 ## 9. Surprises and discoveries
 
 - 2026-12-07 The planner's byte estimate (5,900) was far below the port: the module measures 8,980
