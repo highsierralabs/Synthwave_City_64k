@@ -99,8 +99,20 @@ verification gap or a decision, so it can be changed at the approval):
 
 | Design | Tag | Approved | The operator's words |
 |---|---|---|---|
+| 1 | `synthwave-city-64k-design-1` | 2026-12-06 16:41 | "Approve and build with one gotcha for Safari. Web audio is off when the iPhone is set to Silent. So for Safari it needs be treated as playback audio." |
 
-Not yet put to the operator.
+Design 1 was put to the operator at 16:35 (commit `fcff15d`) with a one-screen summary and the
+agreed list A1 to A10 word for word. The question offered: Approve and build; Change something;
+Stop here. The answer was typed in, as quoted above.
+
+Change made because of the answer, before the tag: requirement R9 now says the page declares its
+sound as playback audio so that an iPhone set to Silent still plays it (`architecture.md` §1.2,
+§3.9, §6.2, decision D-13). The original already does this (its feature AUD-15) and the audio
+plan already kept it; the answer makes it a requirement that no cut ladder may touch.
+
+What the summary told the operator was still open at approval: the original's main-thread CPU
+time and audio cost were still being measured, so R6's rows (c) and (d) are ratios with no
+baseline figure yet.
 
 ## Design changes
 
@@ -129,6 +141,14 @@ say in. One line each, with where the reasoning is.
 
 | Date | Decision | Where it is recorded |
 |---|---|---|
+| 2026-12-06 | The cap is the size of the one file on disk, with the program packed inside it | `architecture.md` R1, §2.3 |
+| 2026-12-06 | The typed seed field (asked for by the operator in the original) is on the cut ladder as the last of the menu extras; `?seed=` and New always stay. Said in the approval summary | `architecture.md` §5.1 |
+| 2026-12-06 | Performance promise R6 set at 40% of the original's triangles, 60% of its GPU time, no more CPU, 25% of its audio node creation; the working budgets are tighter | `architecture.md` R6, §5.3 |
+| 2026-12-06 | The linear-time container, 144 bytes larger than the earlier build's, for a start twenty times faster at this size | `architecture.md` §2.3, D-03 |
+| 2026-12-06 | The radio is re-voiced for run-time cost, not ported node for node | `architecture.md` D-09, `plans/T11-audio.md` |
+| 2026-12-06 | Billboard art is generated from a grammar instead of the original's hand-drawn routines; the five station billboards are kept | `architecture.md` D-10, `plans/T10-holograms.md` |
+| 2026-12-06 | Detail changes live (no reload) and the menu gains a Frame rate row | `architecture.md` §3.9 |
+| 2026-12-06 | Firefox and WebKit are smoke-tested from Playwright's cached builds; nothing was installed for it | `architecture.md` §2.3, §6.1 |
 
 ## Incidents
 

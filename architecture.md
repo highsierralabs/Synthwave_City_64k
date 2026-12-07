@@ -7,7 +7,7 @@ demoscene build (`Synthwave_City_html`, 17,208 bytes, as small as the experience
 one spends the whole 64k on **fidelity to the original**, and is designed from the first line to
 **cost far less per frame**, because the original makes the operator's phone run hot.
 
-Status: design 1, put to the operator for approval, not yet approved.
+Status: approved by the operator, 2026-12-06, tag `synthwave-city-64k-design-1`.
 
 This file is the design. How to work on the build is in [AGENTS.md](AGENTS.md). `§n` means section
 n of this file. Numbers are starting values unless §7 fixes them.
@@ -55,7 +55,7 @@ first, then the radio, the picture last.
 | R6 | **Lighter than the original.** Measured on this PC at the phone's viewport, at Medium, on the tour, against the original at Medium, with the same tool on both: (a) triangles submitted per frame at most 40% of the original's; (b) GPU time per frame at most 60% of the original's; (c) main-thread CPU time per frame no higher than the original's; (d) audio nodes created per second of music at most 25% of the original's. |
 | R7 | **Desktop.** At High, 2560x1440, on the reference GPU (RTX 4070 SUPER) the tour holds 60 fps: the 95th percentile of frame intervals is under 18 ms. |
 | R8 | **Endless and repeatable.** No world edge, no loading pause, no precision decay however far or long you fly. The same build, camera and time give the same frame, so the packed file can be proven against the unminified sources pixel for pixel. |
-| R9 | **Controls.** Keyboard and mouse, and touch, with the original's bindings and gestures (§3.9). Sound starts on the first gesture. |
+| R9 | **Controls.** Keyboard and mouse, and touch, with the original's bindings and gestures (§3.9). Sound starts on the first gesture, and the page declares its sound as playback audio, so that an iPhone set to Silent still plays it in Safari (the operator's condition at approval). |
 | R10 | **Robustness.** A clear message, not a blank page, without WebGL2 or after a lost context; a hidden tab stops the loop and the sound; `prefers-reduced-motion` calms the tour and the strobes. |
 
 ### 1.3 Non-goals
@@ -357,7 +357,9 @@ per tier by T03 (a 32-bit float format on phones if the picture holds; half floa
   Velvet 97.1 chillwave, Starport 101.5 spacesynth, Plaza 104.3 mallsoft), each with its tempo,
   scale, patterns and instrument choices; stations keep their place while not heard. The beat the
   picture reads (pulse, bar phase, step, energy) comes from the audio clock when sound runs and
-  from the loop clock at 105 BPM otherwise. The graph is rebuilt for cost: the original makes a
+  from the loop clock at 105 BPM otherwise. Before the context is made the page sets
+  `navigator.audioSession.type` to `playback` where that exists, as the original does: without it
+  Safari on an iPhone plays nothing while the phone is set to Silent. The graph is rebuilt for cost: the original makes a
   new node graph per note (about 170 nodes a second in a chorus) and runs two convolution reverbs
   all the time [N: city, `docs/original/behaviour.md` AUD-17]; here noise voices are long-lived
   with scheduled envelopes, the gated room is an envelope, and one short reverb is shared.
@@ -564,7 +566,9 @@ First frame within 1 s of opening on this desktop and within 3 s with the CPU sl
   software rasteriser is used as a second witness for precision defects only.
 - **How it sounds.** Scripts prove the graph runs and schedules notes; nobody listens. The
   operator's ear is the check, at the checkpoint and at the end.
-- **Safari and iPhone.** Playwright's WebKit build on Windows is not Safari.
+- **Safari and iPhone.** Playwright's WebKit build on Windows is not Safari. In particular the
+  playback-audio declaration of R9 can be shown to run, but that it defeats the silent switch can
+  only be heard on an iPhone, which neither this machine nor the operator has.
 - **Smoothness as felt.** Frame intervals are measured; comfort of the tour is the operator's.
 - **Fonts on other systems.** Billboard art uses generic font stacks and leans on shapes.
 
@@ -585,8 +589,8 @@ push. Until T00 has built it: `node scripts/plans-check.mjs --unowned`.
 
 ## 7. What is agreed
 
-Proposed to the operator; not yet approved. The rows below change only with the operator's
-approval. Everything else in this file is a starting value: the build may change it and records
+Approved by the operator on 2026-12-06 (tag `synthwave-city-64k-design-1`). The rows below change
+only with the operator's approval. Everything else in this file is a starting value: the build may change it and records
 why in the decision log (§9).
 
 | Id | Agreed | Where |
@@ -657,6 +661,7 @@ nothing else runs while one of them is editing.
 | D-09 | Audio is re-voiced for cost (long-lived noise voices, one short shared reverb, an envelope for the gated room) rather than ported node for node | Node churn and two always-on convolvers are the audio thread's load on a phone; the radio is also second in line for bytes (R4) |
 | D-10 | Billboard art is generated from a compact grammar (motif, wordmark, sublines, badge) with a few bespoke motifs, instead of the original's 51 kB of hand-drawn routines | About 20 of the 24 adverts already follow one grammar [N: city, `docs/original/moving.md` §5.3]; the station billboards the operator asked for are kept |
 | D-11 | Fidelity is judged by side-by-side views and a feature ledger, with a similarity number as a guide only | The shaders are re-expressed, and procedural output differs in detail; a pixel threshold would be noise |
+| D-13 | 2026-12-06: the iPhone silent-switch line is part of R9, not an optional feature | The operator's condition when approving design 1: "Web audio is off when the iPhone is set to Silent. So for Safari it needs be treated as playback audio." It is one statement and is never on a cut ladder |
 | D-12 | Review rounds are done by Codex (`gpt-6.2-astra`); browser testing by a Claude agent that wrote none of the code | The operator's standing direction for these builds; Codex cannot drive a browser on this machine |
 
 ## 10. Open risks
