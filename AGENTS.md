@@ -423,17 +423,27 @@ per-frame CPU budget for the whole program is in §5; a layer's share of it is c
   on this 165 Hz display the GPU idles and lowers its clock: the same frame reads 2.65 ms as
   shipped and 0.227 ms with the GPU kept busy (uncapped, vsync off). Compare work with vsync off
   and both builds uncapped; quote the as-shipped figure beside it (`docs/PERF.md`) [O: T14].
-- The governor (`src/gov.ts`, rule in `src/gov/rule.ts`): it keeps a running average of each frame's interval over the target (a tenth
-  of the way each frame; one frame counts 2 at most), so a cadence that holds the cap reads about
-  1 whatever the display (a single-frame threshold read a 60 cap on a 75 Hz display as slow;
-  review 5). Above 1.25 the scale steps down 0.1, at the tier's floor the tier; under 1.05 and 300
-  frames after the last step or resize it steps up; it never steps a tier up. It does nothing
-  until the app calls `govWait` (held while the title or menu shows; 120 frames ignored after each
-  ENTER or Resume) and waits 30 frames after a step, a resize or the page being shown again
-  (`govSized`, called by the engine); the average is held at 1 through every wait. It runs first
-  in a frame, so a tier step never lands between the updates and the passes. The dev harness
-  never calls `govWait`, so it has no governor. Its fence probe is built but off (`FEAT_PROBE`): at a 60% busy target it
-  walked this PC down to Low [O: T14].
+- The governor (`src/gov.ts`, rule in `src/gov/rule.ts`): each frame's interval over the target
+  (the cap's interval, or 30 a second when uncapped, which is offered only off touch) counts at
+  most 5, and a running average moves a thirtieth of the way to it each frame, so a cadence that
+  holds the cap reads about 1 whatever the display, and one stall adds at most about 0.13. Above
+  1.25 the scale steps down 0.1, at the tier's floor the tier; under 1.05, after a calm spell of
+  300 intervals since the last step or resize, it steps up 0.1, never at the top of the range; a
+  step up that fails (a step down within 300 intervals of it) doubles the next calm spell. It
+  never steps a tier up. Its waits are counted in intervals of the cap, not frames: nothing moves
+  until the app calls `govWait` (held while the title or menu shows; 120 intervals ignored after
+  each ENTER or Resume: 2 s at a 60 cap, 4 s uncapped), nor for 30 after a step, a resize or the
+  page being shown again (`govSized`, called by the engine); the average is held at 1 through
+  every wait. It runs first in a frame. The dev harness never calls `govWait`, so it has no
+  governor. There is no GPU probe: a fence probe was tried and retired after it walked Medium to
+  Low on this PC and on the operator's phone, whose fence read about one display interval
+  whatever was drawn and which offers no timer query. Known and accepted: a rotation on the exact
+  frame a tier step is due stores one tier lower (review 6, finding 6: the engine fix cost 24
+  bytes); a 24 Hz uncapped display sits on the line [O: T14, M5].
+- **The operator's phone** (Pixel 9 Pro XL, Chrome 158, Mali-G715, 2026-12-07): Medium holds 60.0
+  frames a second at scale 1.00 in a 672x1495 buffer, 0.5% long frames, first frame 2.5 s, and
+  the battery went from 81.5 to 87.8 F in ten minutes (the original: over 105 F). The mirror
+  being on or off made no difference there. The texts are in `docs/PERF.md` [O: the operator].
 - Post is three programs since T14 (first down pass; the other downs and ups; the final pass),
   split by the build's `MIRROR` and `FAR` defines: the final pass fell from 1.13 to 0.17 ms as
   shipped at 0 bytes [O: T14].
