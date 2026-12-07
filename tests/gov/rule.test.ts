@@ -6,14 +6,19 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 type Rule = (ms: number, busy: number, cap: number, s: number, lo: number, hi: number) => number;
 let rule: Rule;
+let wait: (k: number) => void;
 
-/** A fresh copy of the rule (its state starts over). */
-async function fresh(): Promise<void> {
+/** A fresh copy of the rule (its state starts over), as the app leaves it at ENTER: govWait(-90).
+ *  `held` leaves it as it starts, before any ENTER. */
+async function fresh(held = false): Promise<void> {
   vi.resetModules();
-  rule = (await import('../../src/gov/rule')).govRule;
+  const m = await import('../../src/gov/rule');
+  rule = m.govRule;
+  wait = m.govWait;
+  if (!held) wait(-90);
 }
 
-beforeEach(fresh);
+beforeEach(() => fresh());
 
 /** Feeds `n` frames of interval `ms` (busy flag `busy`) at cap `cap`, applying each result to the
  *  scale; returns the scales after each frame (0 where the rule asked for a tier step). */
@@ -92,6 +97,26 @@ describe('governor rule', () => {
   it('holds still for a 60 cap on a 144 Hz display (13.9 and 20.8 ms in turn)', () => {
     const r = run(WARM + 2000, (i) => (i & 1 ? 20.83 : 13.89), 60, 1, 0.6, 1);
     expect(Math.min(...r)).toBe(1);
+  });
+
+  it('moves nothing before ENTER or while the menu is open, and ignores the first frames after each ENTER or Resume (review round 4)', async () => {
+    // The title: no govWait yet. Long frames for as long as you like move nothing.
+    await fresh(true);
+    expect(Math.min(...run(3000, 40, 60, 1, 0.6, 1))).toBe(1);
+    // ENTER: the first 120 frames are ignored, then the long frames step the scale down.
+    wait(-90);
+    const entered = run(WARM + 40, 40, 60, 1, 0.6, 1);
+    expect(entered.slice(0, WARM).every((s) => s === 1)).toBe(true);
+    expect(Math.min(...entered)).toBeLessThan(1);
+    // The menu again (-1 / 0): nothing moves however long it stays, and the calm step up waits too.
+    wait(-1 / 0);
+    expect(Math.min(...run(3000, 40, 60, 0.9, 0.6, 1))).toBe(0.9);
+    expect(Math.max(...run(3000, 10, 60, 0.9, 0.6, 1))).toBe(0.9);
+    // Resume: again 120 frames ignored before anything moves.
+    wait(-90);
+    const resumed = run(WARM + 40, 40, 60, 0.9, 0.6, 1);
+    expect(resumed.slice(0, WARM).every((s) => s === 0.9)).toBe(true);
+    expect(Math.min(...resumed)).toBeLessThan(0.9);
   });
 
   it('counts a frame the probe saw busy as long, whatever its interval', () => {

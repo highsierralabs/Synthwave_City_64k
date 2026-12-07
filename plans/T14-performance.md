@@ -332,6 +332,27 @@ another task's path is one logged step that can be reverted alone.
   table; the checkpoint can be asked as M4 says.
 - [ ] M5 (whoever resumes): with the operator's answers, the table at the end of "Ready for the
   checkpoint".
+- [x] 2026-12-07 (review round 4, the orchestrator's finding G, executor for the orchestrator) **The
+  governor acted while the title or menu was showing.** WebKit here, at the first menu with no load
+  added (`.tmp/R4/wkmenu.mjs`, before the fix): about 45 ticks a second, the canvas 1280 to 896 px
+  wide within 5 s, and the stored tier 1 three seconds after ENTER. Chromium with each frame made
+  45 ms long while the city is not shown (`tests/app/e-review4.input.mjs`, G): 1280 px and tier 2
+  to 896 px and stored tier 1 after 14 s at the title and menu. Now `src/gov/rule.ts` has
+  `govWait(k)`, which sets the frame counter: the rule starts held (`n = -1 / 0`, nothing moves),
+  the app calls `govWait(-90)` at each ENTER and Resume (120 frames ignored, as the start was) and
+  `govWait(-1 / 0)` when the menu opens. The leaky count keeps running while held; it decays by
+  0.95 a frame, so by the 120th frame after ENTER what the menu left is under 0.3% of itself.
+  After: G passes (1280 px and tier 2 throughout, and 2.5 s after ENTER); WebKit at the menu 1280
+  px for 40 s; `npm run smoke` shows WebKit's canvas 1280 x 720 (was 1152 x 648). `npm run smoke
+  -- --phone` still passes its governor check unchanged (it enters with `?autostart=1`, whose
+  `go()` calls `govWait(-90)`): Medium 672 down to 604 under load and back in 1.8 s; tier 0 under
+  the heavy load, kept after a reload (380 x 848). Unit test added in `tests/gov/rule.test.ts`
+  (nothing moves before the first `govWait(-90)` however long the frames; 120 frames ignored after
+  it; held again at -1 / 0 for both stepping down and up; 120 ignored after Resume): it failed on
+  the old rule at its first assertion (the scale reached 0, a tier step, at the title). The other
+  nine tests now start from `govWait(-90)`, as the app leaves the rule at ENTER; their assertions
+  are unchanged. Cost about 8 bytes (whole file, the change taken back out, zopfli noise about
+  the same size).
 
 ## 9. Surprises and discoveries
 
@@ -431,6 +452,12 @@ another task's path is one logged step that can be reverted alone.
 - 2026-12-07, **`scripts/serve.mjs`** (T00's path): 127.0.0.1 only, port 5210 by default, files
   directly inside `dist/` only, `/` lists them, `cache-control: no-store`, every request logged,
   `--for <minutes>` stops it by itself (the orchestrator's request). `npm run serve`.
+- 2026-12-07 (review round 4, G) **The governor counts only while the city is flown**, told by the
+  app through `govWait` in the rule's file (one counter, already there, set from outside) rather
+  than a flag read every frame. Starting held means every page without the app (the dev harness,
+  `tests/engine/view-gpu.mjs`) has no governor at all; the lab page runs the app, so its governor
+  now also waits for ENTER, as the product's does: a lab bench taken at the menu no longer moves
+  the scale.
 
 ## 11. Contract change requests
 
