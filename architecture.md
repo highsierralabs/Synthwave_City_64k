@@ -594,7 +594,9 @@ First frame within 1 s of opening on this desktop and within 3 s with the CPU sl
 
 Agreed in the opening answers: once, when the full city first runs (after T13). The orchestrator
 serves the packed candidate and the lab page on a local port, asks the operator to open them on
-the phone, and carries on with work that does not depend on the answer. The lab page shows frame
+the phone. By the operator's instruction of 2026-12-06 (D-25), if no answer comes shortly the run
+stops cleanly there (everything committed, pushed and logged) and is resumed when the operator
+returns, instead of carrying on with other work. The lab page shows frame
 rate, frame time, render scale, tier, whether a GPU probe works and what it reads, and has
 switches for the mirror, bloom, target format, pixel budget, frame cap and each layer, plus a
 one-minute bench that ends on a summary to read back. What the operator reports steers T14.
@@ -691,6 +693,7 @@ nothing else runs while one of them is editing.
 | D-22 | 2026-12-06: the street life's budget is 7,400, provisionally; nothing cut by the task | Measured 7,374 whole. The motorcycles and the people in alleys and on plazas, which the operator asked for in the original, stay; its five subtle switches (448 together) are rungs for the squeeze |
 | D-23 | 2026-12-06: the wire holograms over the plazas are built (holograms' budget 8,200, provisional); the holograms' four subtle treatments (glitch, fringing, rolling bar, bob and sway) are not built | A supporting feature named in §1.1 outranks subtle ones; the build is over the cap before cuts, so subtle features that would be the first picture rungs to go are not worth building. They are entered in the fidelity ledger as cut |
 | D-24 | 2026-12-06: the camera closes at 8,056 bytes (budget 8,100, provisional) | Tested whole (36 unit tests, 20 real-event input checks). With the gamepad, photo mode and viewpoints off it is 7,318; those are the first rungs of the squeeze |
+| D-25 | 2026-12-06, the operator's instruction mid-run: at the phone checkpoint, if no answer comes shortly, the run comes to a graceful stop and the operator resumes it | Their words are in the run log. The checkpoint itself (A9) is unchanged; only what happens while waiting |
 | D-12 | Review rounds are done by Codex (`gpt-6.2-astra`); browser testing by a Claude agent that wrote none of the code | The operator's standing direction for these builds; Codex cannot drive a browser on this machine |
 
 ## 10. Open risks

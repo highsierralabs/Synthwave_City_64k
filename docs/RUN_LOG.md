@@ -114,6 +114,12 @@ What the summary told the operator was still open at approval: the original's ma
 time and audio cost were still being measured, so R6's rows (c) and (d) are ratios with no
 baseline figure yet.
 
+## Instructions from the operator during the run
+
+| When | The operator's words | What it changes |
+|---|---|---|
+| 2026-12-06 20:15 | "It's getting late for me. When my phone test is called for I may not be available immediately. When the time comes if I don't reply shortly let the work come to a graceful stop and I will pick this back up when I can." | The phone checkpoint (`architecture.md` §6.3, decision D-25): the question is asked once; with no answer shortly, the run stops cleanly instead of carrying on with other work. "Cleanly" means: no agent left running, every finished unit committed, the gate run, the tree pushed to the private remote, the servers stopped, and a row under Resumptions saying where to pick up. The local server for the phone is not left running overnight; it is started again on resumption |
+
 ## Design changes
 
 Requests to change something under "What is agreed" in architecture.md. One row each, and
