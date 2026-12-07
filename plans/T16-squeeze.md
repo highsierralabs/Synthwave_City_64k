@@ -1,7 +1,7 @@
 ---
 id: T16-squeeze
 title: Under the cap, with a ledger
-status: draft
+status: ready
 depends_on: [T14, T15]
 owns: [src/features.ts, docs/SIZE.md, plans/T16-squeeze.md]
 reads: [architecture.md, AGENTS.md, src/**, tools/**, scripts/**]
@@ -38,9 +38,22 @@ order the operator chose (menu extras, then the radio, the picture last).
   are off, among them every `subtle` picture feature and one `supporting` one
   (`FEAT_HERO_DETAIL`, 218 bytes), because the page costs about 4,350 bytes against a budget of
   2,900. Every byte this task wins goes back into the picture.
-- **The order for turning switches back on** is the fidelity pass's ranking
-  (`docs/compare/README.md`, "what a viewer misses most"), with `FEAT_HERO_DETAIL` first because
-  it is the only `supporting` feature off. Where two switches rank alike, the cheaper one first.
+- **The order for turning switches back on** is the fidelity pass's ranking, made from the
+  pictures (`docs/compare/README.md`, "what a viewer misses most"; the pairs are in
+  `docs/compare/switches/`): 1 `FEAT_BLD_SHOP_ROOMS` with `FEAT_BLD_SHAPES` (shop fronts are flat
+  slabs without them); 2 `FEAT_HULL_DETAIL` (near haulers and drones are unlit grey slabs);
+  3 `FEAT_BLD_ROOMS` with `FEAT_BLD_GLASS` and `FEAT_BLD_REVEAL` (near facades are flat squares);
+  4 `FEAT_BLD_RING_SIGNS`; 5 `FEAT_SKY_CLOUDS`; 6 `FEAT_GND_POSTS`; 7 `FEAT_SKY_LIGHTS`;
+  8 `FEAT_BLD_BARS`; 9 `FEAT_BLD_HELIPADS`; 10 `FEAT_CAR_TRIM`; 11 `FEAT_HERO_DETAIL`;
+  12 `FEAT_GND_ZEBRA` and `FEAT_GND_STOP`; 13 `FEAT_CA`; 14 `FEAT_SWAY`; 15 `FEAT_GND_POOLS`;
+  nothing was seen from the rest. **This order replaces the design's class order inside the
+  picture** (D-32: `FEAT_HERO_DETAIL` is the one `supporting` switch off, and the pictures put it
+  eleventh, because no hero ship is near in any reference view). Where a rung does not fit the
+  room and a later, cheaper one does, take the later one and say so: the aim is the most missed
+  picture per byte, in rank order. A group named together goes on together or not at all, unless
+  the pictures show one of them alone is worth it.
+- **More billboards are in** (D-31, the operator's request; about 42 bytes in `src/plan/index.ts`).
+  They are not a rung: do not switch them off to pay for anything.
 - **Page cuts that pay for picture** (the orchestrator's decision, in the spirit of R4: the picture
   last). Three things on the page that are not in R4's list of menu extras but are not picture
   either, as T13 measured them: the favicon (88 bytes), the second full-screen icon (48: one icon
