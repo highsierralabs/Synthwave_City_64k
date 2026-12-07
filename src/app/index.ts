@@ -8,7 +8,7 @@
 //   Q ready (menu shown, loading gone)   R running (overlay gone, HUD shown)   P photo mode
 //   F free flight   S stats   L context lost   O full screen on   B the typed city number is bad
 //   T touch-first device
-// Tags: o overlay, e and f the lines round the title, g loading (bar v, status k; or a message),
+// Tags: o overlay, e and f the lines round the title, g loading (status k; or a message),
 // m menu, r row, j row label, d row buttons, z row caption, x keys table, y touch help, w HUD,
 // c mode chip, t toast, l hint, n touch buttons, h context-lost notice.
 // Every button carries its action in `value`: two digits "row, choice" for a menu choice, or a letter
@@ -38,7 +38,7 @@ const STATION = STATION_TABLE.split('|').map((s) => s.split(','));
 const ROWS = (
   'mood,sunset,midnight,miami|detail,low,medium,high|frame rate,30,60,display|sound,on,off|radio,' +
   STATION.slice(0, ON_AIR).map((s) => s[0]).join() +
-  '|screen,clean,crt|full screen,off,on'
+  (FEAT_CRT ? '|screen,clean,crt' : '|') + '|full screen,off,on'
 ).split('|').map((r) => r.split(','));
 /** The frame-rate row's values, by choice. */
 const CAPS = [30, 60, 0];
@@ -50,7 +50,7 @@ const HINTS = (
   'drag to look · pinch to zoom · double tap to fly · ≡ for the menu|' +
   'hold to fly · back to tour to ride along'
 ).split('|');
-const STATUS = 'booting the grid|surveying the city|raising the towers|ready'.split('|');
+const STATUS = 'booting the grid|surveying the city|raising the towers'.split('|');
 const VIEWS = 'sunset avenue|downtown canyon|rooftop|panorama|megatower|plaza'.split('|');
 const KEY = 'sc64';
 
@@ -60,8 +60,11 @@ let stored: Float64Array;
 let keep = NaN;
 let mark = -1;
 let touchFirst = 0;
+/** 1 in free flight (the F class), for the hint. */
+let free = 0;
 let running = 0;
 let entered = 0;
+let lost = false;
 let body: HTMLElement;
 let canvas: HTMLCanvasElement;
 let buttons: NodeListOf<HTMLButtonElement>;
@@ -77,8 +80,9 @@ function save(): void {
   } catch {}
 }
 
+/** Gives up the focus (the body's blur when nothing has it does nothing). */
 function unfocus(): void {
-  document.querySelector<HTMLElement>(':focus')?.blur();
+  (document.activeElement as HTMLElement).blur();
 }
 
 /** Shows a HUD line for `ms`: the opacity runs from k down to 0, so it holds (clamped at 1) for all
@@ -96,7 +100,7 @@ function toast(text: string): void {
 
 /** The hint for the device and mode (7 s, then a 1 s fade). */
 function hint(): void {
-  show('l', HINTS[2 * touchFirst + (body.classList.contains('F') ? 1 : 0)]!, 8, 8000);
+  show('l', HINTS[2 * touchFirst + free]!, 8, 8000);
 }
 
 /** The pressed state of every choice and the radio caption, from S. */
@@ -117,7 +121,9 @@ function fullScreen(): void {
 /** A menu choice (or the key that stands for one): applied, shown, stored. */
 function choose(row: number, c: number): void {
   if (row == 0) setMood(c);
-  if (row == 1) setTier(c);
+  // A Detail press is remembered; setTier (which rebuilds every target) only for a new tier (review
+  // round 2, finding 15).
+  if (row == 1 && (keep = c) != S[S_TIER]) setTier(c);
   if (row == 2) S[S_CAP] = CAPS[c]!;
   if (row == 3) audioMute(!(S[S_SOUND] = 1 - c));
   // A station chosen before ENTER is only remembered: audioStation never starts the sound.
@@ -198,10 +204,10 @@ export function appPage(): HTMLCanvasElement {
   (motion.onchange = () => (S[S_MOTION] = +motion.matches))();
   // The same test as the engine's: touch-first is a coarse pointer and no fine one.
   touchFirst = matchMedia('(pointer:coarse)').matches && !matchMedia('(pointer:fine)').matches ? 1 : 0;
-  // Full screen: the standard API (a menu row, and a HUD button on touch); nothing when launched
-  // from the home screen; otherwise the Add to Home Screen hint.
-  const api = document.fullscreenEnabled;
-  const offer = api ? 1 : matchMedia('(display-mode:standalone),(display-mode:fullscreen)').matches ? 0 : 2;
+  // Full screen: nothing when launched from the home screen (tested first: such a launch may still
+  // have the API; review round 2, finding 13); else the standard API (a menu row, and a HUD button
+  // on touch); else the Add to Home Screen hint.
+  const offer = matchMedia('(display-mode:standalone),(display-mode:fullscreen)').matches ? 0 : document.fullscreenEnabled ? 1 : 2;
 
   let rows = '';
   for (let i = 0; i < 7; i++) {
@@ -213,7 +219,8 @@ export function appPage(): HTMLCanvasElement {
     if ((i == 5 && !FEAT_CRT) || (i == 6 && !offer)) continue;
     rows += '<r><j>' + r[0] + '</j>' + (i == 6 && offer > 1
       ? '<z>use share → add to home screen, then open it from there</z>'
-      : '<d>' + r.slice(1).map((t, c) => '<button value=' + i + c + '>' + t + '</button>').join('') + '</d>' + (i == 4 ? '<z></z>' : '')) + '</r>';
+      // R5: a touch-first device never runs uncapped, so its Frame rate row has 30 and 60 only.
+      : '<d>' + r.slice(1, i == 2 && touchFirst ? 3 : 9).map((t, c) => '<button value=' + i + c + '>' + t + '</button>').join('') + '</d>' + (i == 4 ? '<z></z>' : '')) + '</r>';
   }
   const keys = 'drag / wheel,look / zoom on the tour,double-click,fly yourself,mouse,look,w a s d,fly,q / e,down / up,shift,boost,space,tour on / off' +
     (FEAT_VIEWS ? ',1 – 6,viewpoints' : '') + ',t,next mood,r,next station,m,mute' + (FEAT_PHOTO ? ',p,photo mode' : '') + (FEAT_STATS ? ',h,stats' : '') + ',esc,menu';
@@ -225,47 +232,58 @@ export function appPage(): HTMLCanvasElement {
     "<link rel=icon href=\"data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><circle cx='8' cy='8' r='8' fill='%23ff7a1a'/></svg>\">" +
     '<style>' +
     '*{box-sizing:border-box;margin:0}html{font:clamp(13px,.55vw + .75vh,22px) system-ui,sans-serif}' +
-    'body{overflow:hidden;background:#06021c;color:#f3e9ff;text-align:center;-webkit-user-select:none;user-select:none}' +
-    'canvas,o,w,h' + (FEAT_LOGO ? ',o:before' : '') + '{position:fixed;inset:0}canvas{width:100%;height:100%;touch-action:none}' +
+    // Only the prefixed user-select and background-clip: all three engines take them (CSS.supports,
+    // 2026-12-07); the canvas's touch-action is the camera's (cameraInit sets it).
+    'body{overflow:hidden;background:#06021c;color:#f3e9ff;text-align:center;-webkit-user-select:none}' +
+    'canvas,o,w,h' + (FEAT_LOGO ? ',o:before' : '') + '{position:fixed;inset:0}canvas{width:100%;height:100%}' +
     'o{display:grid;align-content:safe center;justify-items:center;gap:1.4rem;padding:4vh 5vw;overflow:auto;' +
     'background:linear-gradient(#06021cd0,#06021c40 40%,#06021ce8);transition:.6s}' +
     // The title's ornament (FEAT_LOGO): scanlines over the overlay, stripes and two glows on the title.
     (FEAT_LOGO ? 'o:before{content:"";z-index:1;pointer-events:none;background:repeating-linear-gradient(#0000 0 2px,#0003 0 3px)}' : '') +
     '.R o,:not(.R)>w' + (FEAT_PHOTO ? ',.P w' : '') + '{opacity:0;visibility:hidden}' +
-    'e,f,k,j,z,c,t,l,h,button,x,y{font-size:.8rem;letter-spacing:.2em;text-transform:uppercase}' +
+    'e,f,k,j,z,c,t,l,h,button' + (FEAT_KEYS ? ',x,y' : '') + '{font-size:.8rem;letter-spacing:.2em;text-transform:uppercase}' +
     'e{letter-spacing:.6em;color:#19f0ff}f{color:#ffc9f3}' +
     'h1{background:' + (FEAT_LOGO ? 'repeating-linear-gradient(#0000 0 .085em,#06021c90 0 .105em) 0 62%/100% 46% no-repeat,' : '') +
     'linear-gradient(#fff7c2,#ffe14d 22%,#ff7a1a 48%,#ff2bd6 78%,#7a1cff);font:italic 900 clamp(2.6rem,min(9vw,14vh),8rem)/.92 Arial Black,Impact,sans-serif;' +
-    'text-transform:uppercase;padding:0 .2em;transform:skewX(-6deg);color:#0000;-webkit-background-clip:text;background-clip:text' +
+    'text-transform:uppercase;padding:0 .2em;transform:skewX(-6deg);color:#0000;-webkit-background-clip:text' +
     (FEAT_LOGO ? ';filter:drop-shadow(0 0 .18em #ff2bd6c0) drop-shadow(0 .04em #19f0ff)' : '') + '}' +
-    'g,.Q m{display:grid;gap:.8rem;width:min(34rem,100%)}m,.Q g{display:none}' +
+    // Everything hidden by a state, in one rule: the menu before Q, the loading line after it, the
+    // full-screen icon not in use, Back to tour outside free flight, the chip in free flight on touch,
+    // the lost notice until L.
+    'g,.Q m{display:grid;gap:.8rem;width:min(34rem,100%)}m,.Q g,.O path:first-child,:not(.O)>w path+path,:not(.F)>w [value=b],.T.F c,:not(.L)>h{display:none}' +
     'button{font:inherit;color:inherit;background:0;border:0;padding:.6em .2em;cursor:pointer}' +
     'm>button{justify-self:center;padding:.8em 2.4em;font:italic 800 1.35rem system-ui,sans-serif;color:#06021c;transform:skewX(-8deg);background:linear-gradient(#ffe14d,#ff7a1a 55%,#ff2bd6);box-shadow:.3rem .3rem #19f0ff}' +
-    'r,x,c,l,h,n button{background:#06021ca0;box-shadow:0 0 0 1px #9b4dff;border-radius:.3rem}' +
-    'r{display:grid;grid-template-columns:7rem 1fr;align-items:center;gap:.3rem;padding:.3rem;text-align:left}' +
+    'r,' + (FEAT_KEYS ? 'x,' : '') + 'c,l,h,n button{background:#06021ca0;box-shadow:0 0 0 1px #9b4dff;border-radius:.3rem}' +
+    // Label column 8rem: in WebKit "FRAME RATE" and "FULL SCREEN" need 87 and 94 px at 13 px, more
+    // than 7rem less the padding (86 px), and wrapped; Chromium and Firefox need 79 and 84 (M5).
+    'r{display:grid;grid-template-columns:8rem 1fr;align-items:center;gap:.3rem;padding:.3rem;text-align:left}' +
     'j{color:#19f0ff;padding-left:.4rem}d,form{display:flex;gap:.3rem}r button{flex:1}' +
     '[aria-pressed=true]{color:#06021c;background:#19f0ff;box-shadow:0 0 1rem #19f0ff}' +
     'z{grid-column:2;color:#ffe14d}' +
     (FEAT_SEED
       ? 'form+z{display:none}.B form+z{display:block}' +
-        'input{flex:1;width:6em;border:0;font:700 16px system-ui,sans-serif;text-align:center;color:inherit;background:#06021c;-webkit-user-select:text;user-select:text}.B input{outline:2px solid #ff2bd6}'
+        'input{flex:1;width:6em;border:0;font:700 16px system-ui,sans-serif;text-align:center;color:inherit;background:#06021c;-webkit-user-select:text}.B input{outline:2px solid #ff2bd6}'
       : '') +
     (FEAT_KEYS ? 'x{display:grid;grid-template-columns:repeat(2,auto 1fr);gap:.4rem .8rem;padding:.8rem;text-align:left}kbd{font:inherit;color:#06021c;background:#f3e9ff;padding:0 .4em;justify-self:end}@media(max-height:40rem){x{display:none}}' : '') +
     'small{font-size:.7rem;opacity:.7}a{color:#19f0ff}' +
-        'w{pointer-events:none;transition:.5s}c,t,l,w pre{position:absolute;padding:.4rem .8rem}c{left:1rem;top:1rem;color:#19f0ff}' +
+    // The HUD keeps inside the safe area (the page asks for viewport-fit=cover, so the city runs
+    // under a notch or rounded corners while the chip, hint, toast and touch buttons, positioned in
+    // w, do not; review round 2, finding 12). env() is 0 where there is nothing to avoid.
+    'w{pointer-events:none;transition:.5s;inset:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}c,t,l' + (FEAT_STATS ? ',w pre' : '') + '{position:absolute;padding:.4rem .8rem}c{left:1rem;top:1rem;color:#19f0ff}' +
     'l,t{left:1rem;right:1rem;width:fit-content;margin:auto;opacity:0}l{bottom:5%}' +
-    't{top:12%;font:italic 800 1rem system-ui,sans-serif;letter-spacing:.2em;color:#ffe14d;text-shadow:0 0 .8em #ff7a1a}' +
+    't{top:12%;font:italic 800 1rem system-ui,sans-serif;color:#ffe14d;text-shadow:0 0 .8em #ff7a1a}' +
     (FEAT_STATS ? 'w pre{right:1rem;bottom:1rem;font:12px monospace;text-align:left;display:none}.S pre{display:block}' : '') +
-    'n button{position:fixed;top:.8rem;right:.8rem;min-width:2.6rem;height:2.6rem;pointer-events:auto}[value=m]{font-size:1.3rem}[value=f]{right:4rem}' +
-    'svg{width:1.4rem;fill:none;stroke:#fff;stroke-width:2.4}.O path,path+path{display:none}.O path+path{display:inline}' +
-    '[value=b]{display:none;left:.8rem;right:auto;padding:0 1rem;color:#06021c;background:#19f0ff}.F [value=b]{display:block}.T.F c{display:none}' +
-    'h{inset:40% 10% auto;padding:1rem;display:none}.L h{display:block}' +
+    // No padding on the touch buttons: the button padding left the ≡ 3 to 4 px under centre (M5).
+    'n button{position:absolute;top:.8rem;right:.8rem;padding:0;min-width:2.6rem;height:2.6rem;pointer-events:auto}[value=m]{font-size:1.3rem}[value=f]{right:4rem}' +
+    'svg{width:1.4rem;fill:none;stroke:#fff;stroke-width:2.4}' +
+    '[value=b]{left:.8rem;right:auto;padding:0 1rem;color:#06021c;background:#19f0ff}' +
+    'h{inset:40% 10% auto;padding:1rem}' +
     '@media(prefers-reduced-motion:reduce){*{transition:none!important}}' +
     '</style><canvas></canvas>' +
     '<w><c>tour</c><t></t><l></l>' + (FEAT_STATS ? '<pre></pre>' : '') +
     (touchFirst
       ? '<n><button value=m aria-label=menu>≡</button>' +
-        (api ? '<button value=f aria-label="full screen"><svg viewBox="0 0 20 20"><path d="M2 7V2h5m6 0h5v5m0 6v5h-5m-6 0H2v-5"/><path d="M7 2v5H2m16 0h-5V2m0 16v-5h5M2 13h5v5"/></svg></button>' : '') +
+        (offer == 1 ? '<button value=f aria-label="full screen"><svg viewBox="0 0 20 20"><path d="M2 7V2h5m6 0h5v5m0 6v5h-5m-6 0H2v-5"/><path d="M7 2v5H2m16 0h-5V2m0 16v-5h5M2 13h5v5"/></svg></button>' : '') +
         '<button value=b>back to tour</button></n>'
       : '') +
     '</w><h>graphics context lost. waiting to recover…</h>' +
@@ -295,13 +313,10 @@ export function appPage(): HTMLCanvasElement {
     flag('O', !!document.fullscreenElement);
     sync();
   });
-  addEventListener('visibilitychange', () => {
-    audioHidden(document.hidden);
-    save();
-  });
   if (FEAT_STATS)
     setInterval(() => {
-      if (body.classList.contains('S'))
+      // Only while it can be seen: not under the menu, not in a hidden tab (review round 2, finding 17).
+      if (running && !document.hidden && body.classList.contains('S'))
         el('pre').textContent =
           `${Math.round(1000 / frameMs)} fps  ${frameMs.toFixed(1)} ms  cpu ${cpuMs.toFixed(1)} ms\n` +
           `scale ${scale.toFixed(2)}  tier ${tier}  city ${S[S_SEED]}\n` +
@@ -312,8 +327,9 @@ export function appPage(): HTMLCanvasElement {
   return canvas;
 }
 
-/** The loading status: 0 booting, 1 surveying, 2 raising (shown through the compile), 3 ready. No
- *  bar: nothing can follow the compile, so the status line is the progress. */
+/** The loading status: 0 booting, 1 surveying, 2 raising (shown through the compile). No bar:
+ *  nothing can follow the compile, so the status line is the progress. No "ready": the menu
+ *  replaces the status in the same task, so it was never painted (M5, -16 bytes). */
 export function appStatus(text: number): void {
   el('k').textContent = STATUS[text]!;
 }
@@ -326,15 +342,23 @@ export function appBoot(): void {
   const t = stepDown(stored[K_MARK]!, q >= 0 ? q : keep);
   if (t != (q >= 0 ? q : keep)) keep = t;
   setTier(t);
-  if (stored[S_CAP] == stored[S_CAP]) S[S_CAP] = stored[S_CAP]!;
+  // A stored cap (NaN fails the test): Display (0) only where it is offered, off touch (R5); a
+  // touch-first device keeps boot's 60 instead.
+  if (stored[S_CAP]! >= touchFirst) S[S_CAP] = stored[S_CAP]!;
   mark = t;
   save();
+  // Saving on hide only from here, once every stored field is restored: before, a hidden page (or
+  // the no-WebGL2 page) wrote its defaults over the user's choices (review round 2, finding 6).
+  addEventListener('visibilitychange', () => {
+    audioHidden(document.hidden);
+    save();
+  });
   onTier((x) => {
     keep = x;
     sync();
     save();
   });
-  onLost(() => flag('L', true));
+  onLost(() => flag('L', (lost = true)));
   canvas.addEventListener('webglcontextrestored', () => location.reload());
 }
 
@@ -342,12 +366,17 @@ export function appBoot(): void {
  *  menu with ENTER focused, and enters at once with ?autostart=1 (no gesture, so no sound). */
 export function appReady(): void {
   if (frames < 4) {
-    requestAnimationFrame(appReady);
+    // Not after a context loss: the loop has stopped and the fourth frame never comes (review round
+    // 2, finding 9).
+    if (!lost) requestAnimationFrame(appReady);
     return;
   }
   mark = -1;
   save();
-  appStatus(3);
+  // A program that would not link (gl.ts ready() keeps its log in window.__E): the start-up failure
+  // message with the log, over whatever still draws, instead of a menu over a picture that may be
+  // blank (design 5.5; review round 2, finding 1).
+  if (window.__E) return appFail(window.__E);
   sync();
   flag('Q', true);
   enterButton.focus();
@@ -357,9 +386,11 @@ export function appReady(): void {
 /** A start-up that cannot go on: 0 for no WebGL2, else the error that stopped it. */
 export function appFail(e: unknown): void {
   const g = el('g');
+  // g is a grid: the no-WebGL2 sentence goes in one <p>, or its bold word became a grid item on a
+  // line of its own (the tester's t8 picture, M5).
   g.innerHTML = e
     ? 'The city could not be started on this device.<p>'
-    : 'Synthwave City needs <b>WebGL2</b>, and this browser or device is not offering it. Try a current browser, with hardware acceleration switched on.';
+    : '<p>Synthwave City needs <b>WebGL2</b>, and this browser or device is not offering it. Try a current browser, with hardware acceleration switched on.';
   if (e) g.lastChild!.textContent = String(e);
 }
 
@@ -378,8 +409,7 @@ export function appAction(a: number): void {
     choose(4, (S[S_STATION]! + 1) % ON_AIR);
     toast(STATION[S[S_STATION]!]![0] + ' ' + STATION[S[S_STATION]!]![1]);
   } else if (a < ACT_VIEW) {
-    const free = a == ACT_FREE ? 1 : 0;
-    flag('F', free > 0);
+    flag('F', (free = a == ACT_FREE ? 1 : 0) > 0);
     el('c').textContent = MODES[free]!;
     toast(MODES[free]!);
     hint();

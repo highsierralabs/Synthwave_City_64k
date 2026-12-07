@@ -94,10 +94,22 @@ describe('step-down', () => {
     expect(stepDown(1, 1)).toBe(0);
     expect(stepDown(0, 0)).toBe(0);
   });
-  it('no mark, or a mark for another tier, changes nothing', () => {
+  it('no mark, or a mark above the tier about to be used, changes nothing', () => {
     expect(stepDown(NaN, 2)).toBe(2);
     expect(stepDown(-1, 1)).toBe(1);
+    expect(stepDown(-1, 0)).toBe(0);
     expect(stepDown(2, 1)).toBe(1);
-    expect(stepDown(0, 2)).toBe(2);
+  });
+  it('a mark below the tier about to be used (a forced ?q=) still caps it one under the mark', () => {
+    expect(stepDown(0, 2)).toBe(0);
+    expect(stepDown(1, 2)).toBe(0);
+  });
+  it('converges under a forced ?q=high on a device that fails before four frames at every tier (review round 2, finding 8)', () => {
+    // Each boot: the tier comes from ?q= (High), the step-down rule caps it, the boot writes its tier
+    // as the mark and never clears it. The tiers tried must end at Low, not alternate.
+    let mark = -1;
+    const tried: number[] = [];
+    for (let i = 0; i < 5; i++) tried.push((mark = stepDown(mark, 2)));
+    expect(tried).toEqual([2, 1, 0, 0, 0]);
   });
 });

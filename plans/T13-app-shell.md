@@ -1,7 +1,7 @@
 ---
 id: T13-app-shell
 title: The page
-status: in-progress
+status: done
 depends_on: [T03, T04, T05, T06, T07, T08, T09, T10, T11, T12]
 owns: [src/main.ts, src/app/**, tests/app/**, plans/T13-app-shell.md]
 reads: [architecture.md, AGENTS.md, src/**, docs/original/behaviour.md]
@@ -197,6 +197,21 @@ the build's switch override (asked of T00) for the candidate and files a contrac
 for the defaults. Each switch goes into the Decision log with the bytes it saved; reaching the
 picture rung is reported to the orchestrator at once. The ledger itself is T16's.
 
+**M5. The page's bytes (reopened 2026-12-07).** The page cost 5,348 packed bytes with every switch
+on and 4,306 with its own optional switches off, against 2,900; forty switches, every `subtle`
+picture feature among them, were turned off to fit the cap, so each byte out of the page turns
+picture back on. Goal: at or under 3,400 all on and 2,900 at the release's switches, **without
+changing what the page does or shows**. Work: measure the whole file first (`.tmp/T13/m5.mjs`:
+T00's stub page, the page at the M5 start (commit 07aa3cb) and the working tree, back to back, same
+switches; all on from `.tmp/T13/allon`, a copy of the tree with every switch on); split the page's
+cost by stubbing each part (`.tmp/T13/split.mjs`); take bytes out biggest first, one idea at a
+time, keeping only what made the file smaller. Also in M5: the review round 2 findings in this
+task's files (orchestrator, 2026-12-07), each confirmed by a failing check before its fix
+(`tests/app/d-review.input.mjs`, `tests/app/settings.test.ts`), with its byte cost reported apart
+from the squeeze. Proof: every check of section 6, the input scenarios on the release's switches and
+on an all-on build, smoke and phone smoke, and fresh pictures (`shots/T13/g-*`) beside the `f-*`
+set.
+
 **What the user sees** (exact text; menu labels and buttons shown in capitals by CSS as in the
 original):
 
@@ -271,20 +286,20 @@ and `?t=` if the engine offers a way to pin its clock (else cut, recorded).
 
 | Id | Feature | End state |
 |---|---|---|
-| APP-01 | Boot order, title over the flying city, progress | kept: title and status painted at about 25 ms in all three engines, "Raising the towers" shown through the compile; the city flies behind the menu. Simplified: four statuses, no progress bar (nothing can follow the compile), no loading glow |
+| APP-01 | Boot order, title over the flying city, progress | kept: title and status painted at about 25 ms in all three engines, "Raising the towers" shown through the compile; the city flies behind the menu. Simplified: three statuses ("Ready" dropped in M5: the menu replaced it in the same task, never painted), no progress bar (nothing can follow the compile), no loading glow; a program that will not link shows the start-up failure message instead of the menu (M5) |
 | APP-02 | Title and menu: every row, Esc, ≡, landscape fit | kept; simplified look (one letter-spacing, one panel style, flat pressed colour, no loading glow); title size `min(9vw,14vh)` so a phone on its side keeps the title on one line and the menu scrolls; the original's extra tightening below 30rem tall was cut (30 bytes) |
 | APP-03 | HUD: chip, hint, toast, touch buttons, notice | kept; fades by `Element.animate`; the hint wraps instead of running off a narrow phone |
 | APP-04 | Stats overlay (`FEAT_STATS`) | kept behind the switch, three lines (fps, frame and CPU ms; scale, tier, city; radio, speed, altitude); no draw or triangle counts (not exported in the shipped build) and no audio state. Off in the candidate |
 | APP-05 | Sound starts on the first ENTER only | kept: `audioStart` only in ENTER/Resume and Esc-resume handlers, wrapped so a browser without Web Audio still enters (Playwright WebKit) |
 | APP-06 | Mood | kept (menu eased and silent, T with a toast, stored, `?mood=`) |
 | APP-07 | Detail, now live | kept: `setTier`, no reload; the governor's changes come back through `onTier` |
-| new | Frame rate row and first-run cap | kept: 30 / 60 / Display; first run is the engine's (60 on touch-first, display otherwise) |
-| APP-08 | Full screen | kept: standard API with `navigationUI: 'hide'` (passed the packed-file test), state from `fullscreenchange`, hint where there is no API, nothing when launched standalone. Simplified: no webkit-prefixed pair (iPad Safari before 16.4 gets the hint); standalone detected by `display-mode` only |
+| new | Frame rate row and first-run cap | kept: 30 / 60 / Display, and on a touch-first device 30 / 60 only, a stored Display restoring as 60 (R5, M5); first run is the engine's (60 on touch-first, display otherwise) |
+| APP-08 | Full screen | kept: standard API with `navigationUI: 'hide'` (passed the packed-file test), state from `fullscreenchange`, hint where there is no API, nothing when launched standalone. Simplified: no webkit-prefixed pair (iPad Safari before 16.4 gets the hint); standalone detected by `display-mode` only, and tested before the API (M5); the HUD keeps inside the safe area under `viewport-fit=cover` (M5) |
 | APP-09 | Back to tour on touch | kept |
 | APP-10 | City row (`FEAT_SEED` for the typed field), `?seed=`, New | kept; with `FEAT_SEED` off the row shows the number and New |
 | APP-11 | Radio row and R | kept, frequencies on the buttons, caption "NAME freq · GENRE"; three stations with `FEAT_STATIONS5` off. Simplified: no per-button title (the caption names the station) |
 | APP-12 | Stored settings (the unused volume is dropped) | kept: one key `sc64`, a comma record, each field validated alone |
-| APP-13 | First-run tier, step-down | kept (first-run tier is the engine's device default; the original's memory/cores rule is gone, as designed) |
+| APP-13 | First-run tier, step-down | kept; since M5 a mark caps the next boot at one tier under it, so a forced `?q=` converges to Low too (first-run tier is the engine's device default; the original's memory/cores rule is gone, as designed) |
 | APP-14 | URL parameters | kept `?seed=`, `?q=low|medium|high` (this load), `?mood=sunset|midnight|miami`, `?autostart=1`; cut `?t=` (the engine has no way to pin the live clock) |
 | APP-15 | Messages (no-script text only if the container carries it) | kept: no WebGL2 (shortened: "Try a current browser, with hardware acceleration switched on."), start-up failure with the error, context lost with reload on restore; no no-script text (the container carries none) |
 | APP-16 | Debug API (tooling only; the smoke run's flags stay) | cut from the shipped file; DEV only `window.__A` (S, the kept tier, the mark) for tests |
@@ -322,6 +337,27 @@ turned back on in one pass. Nothing outside this folder is written.
   (Chromium on the RTX 4070 SUPER, first frame 1,146 ms; Firefox 5,987 ms; WebKit 6,169 ms);
   `--phone` SMOKE OK (672 x 1497, 60.0 frames/s at 165 ticks/s; harness 30.0 / 59.9 / 164.9);
   `SC_PACKED=.tmp/T13/cand.html npm run input` INPUT OK (50 ok, 30 of them the app's, no FAIL).
+- [x] 2026-12-07 M5 measured first (`.tmp/T13/m5.mjs`, whole file, T00's stub page against the
+  page, back to back): at the M5 start the page cost 4,336 max / 4,642 quick at the release's
+  switches and 5,068 / 5,492 all on (other modules had moved since the 5,348 and 4,306 of M4).
+  Breakdown in section 9. Squeeze kept: see section 10 (about -48 max at the release's switches).
+- [x] 2026-12-07 M5 review round 2: each finding confirmed failing before its fix on a build of the
+  page before the fixes (`.tmp/T13/pre.html`, `pre-allon.html`; `.tmp/T13/run-one.mjs`): 2 "Display
+  offered true; pressed ... 22"; 6 stored "2,2,0,0,1,0,77,0,0,NaN,-1" over "2,0,30,..."; 7 classes
+  "Q F", toast "sunset avenue"; 1 classes "Q" (menu over the failed program); 9 165 frame requests
+  in 1 s after the loss; 13 row and button shown; 15 15 allocations; 17 (all on) the text changed
+  under the menu; 8 `[2, 1, 2, 1, 2]` in `tests/app/settings.test.ts`. After the fixes all pass
+  (`tests/app/d-review.input.mjs`, 13 unit tests). The tester's no-WebGL2 line check failed on the
+  old page and passes now (`c-messages`).
+- [x] 2026-12-07 M5 proofs on `.tmp/T13/final.html` (release switches, 65,356 bytes) and
+  `.tmp/T13/allon.html` (every switch on, 70,826): `npm run check:task -- T13` PASS (13 unit tests);
+  `SC_PACKED=.tmp/T13/final.html npm run input` INPUT OK (59 ok, 39 of them the app's, no FAIL);
+  `SC_PACKED=.tmp/T13/allon.html npm run input` INPUT OK (61 ok, 41 the app's: stats, photo, keys
+  table, typed seed, five stations, Screen row, finding 17); `npm run smoke -- --file
+  .tmp/T13/final.html` SMOKE OK (Chromium on the RTX 4070 SUPER first frame 1,209 ms, Firefox
+  7,460, WebKit 6,443, other jobs running); `--phone` SMOKE OK (60.0 frames/s at 165.3 ticks/s).
+  Pictures `shots/T13/g-{chromium,firefox,webkit}-{desktop,phone,land}-{title,hud,menu}.png`,
+  `g-allon-*` (Chromium and WebKit, all on), `g-nowebgl.png`; compared with `f-*` and `c-*-land-*`.
 - [ ] Left for others: `npm run gate` with default switches (needs `src/features.ts`, T16 / the
   orchestrator); first frame within 1 s here and 3 s at CPU 4x (T00's start-up work; not met by
   Firefox and WebKit, 1,146 ms in Chromium; the 4x run not made); the human checks of section 6.
@@ -349,6 +385,34 @@ turned back on in one pass. Nothing outside this folder is written.
   whole-file number of a candidate is firm.
 - With `FEAT_STATS` off the camera still reports H (`KEYS` in `src/camera/rig.ts` lists `KeyH`
   always, unlike `KeyP`), so H is swallowed with nothing shown: a dead key in T12's paths.
+  (Fixed by T12 since: `KeyH` only with `FEAT_STATS`.)
+- **M5: the page is near its floor for what it shows** [O]. Split at the release's switches
+  (max bytes; quick in brackets), each part stubbed alone (`.tmp/T13/split.mjs`): style 1,108
+  (1,182); messages 208 (226); rows table and loop 224 (240); settings 202 (424, the B set won);
+  hints and view names 176 (176); head (title, metas, icon) 168 (216); title lines, lost notice and
+  credit 152 (210); full screen 152 (192); touch buttons 136 (160); main's two paints 56 (48);
+  statuses 8 (32); the rest (choose, sync, press, the actions, listeners, boot glue) about 1,730.
+  About 370 of the page's bytes are other modules' code that only the page calls (`audioMute`,
+  `audioStation` with its tuning sweep, `audioHidden`, `cameraInput`, `cameraMode`): 4,336 with
+  them, 3,966 with those five as no-ops (`.tmp/T13/v/noext`).
+- **Structure ideas lost or tied** [O, quick / max, back to back]: capitals in the source instead
+  of `text-transform` +112 / +96 (lower-case text matches the rest of the program; upper case does
+  not); buttons carrying action numbers into `appAction` (no `press`) -8 / 0, not worth the test
+  churn; `onfullscreenchange` for `addEventListener` 0 / 0; a CSS property dictionary decoded at
+  run time +72 quick (`.tmp/T13/cssdict.mjs`): deflate already pays about two bytes for a repeated
+  property name.
+- **WebKit with phone emulation never started the page** [O] after finding 7's first fix:
+  `cameraInput(false)` called before `cameraInit` ran the camera's `release()`, which compared
+  `document.pointerLockElement` (undefined in WebKit on a phone) with the camera's element (not set
+  yet, undefined), found them equal and called `exitPointerLock`, which WebKit on a phone does not
+  have: "TypeError: document.exitPointerLock is not a function", the start-up failure message.
+  Chromium, Firefox and desktop WebKit passed everything; `npm run smoke -- --phone` runs Chromium
+  only, so only the pictures (`look.mjs`) showed it. Moved after `cameraInit` in `src/main.ts`.
+- **The no-WebGL2 sentence broke into three lines** (the tester's t8 picture) [O]: `g` is a grid,
+  so the `<b>` was a grid item of its own. Pre-existing since M1.
+- **WebKit's labels wrapped** (FRAME RATE 87 px, FULL SCREEN 94 px against an 86 px column at a 13
+  px root; Chromium and Firefox 79 and 84) and the ≡ sat 3 to 4 px under centre in all three
+  engines (the button's padding) [O: `.tmp/T13/labels.mjs`]. Both pre-existing (`f-*` pictures).
 
 ## 10. Decision log
 
@@ -381,6 +445,40 @@ turned back on in one pass. Nothing outside this folder is written.
   compile, which `run` waits for while the page paints. Nothing draws before `run`'s loop.
 - 2026-12-06 The progress bar is cut (about 60 bytes): nothing can follow the compile, and three
   steps of a bar said no more than the status line (orchestrator's note: do not fake one).
+- 2026-12-07 **M5 squeeze, kept** (each measured back to back at the release's switches; quick /
+  max): the Screen row's words only with `FEAT_CRT`; only `-webkit-user-select` and
+  `-webkit-background-clip` (all three engines take them, `CSS.supports`); no `touch-action` on
+  the canvas (the camera sets it); no second `letter-spacing` on the toast; `activeElement.blur()`
+  for the focus; free flight kept in a number for the hint (together -40 / -48); every
+  state-hidden thing in one `display:none` rule (-8 / -24); the keys table's and stats' selectors
+  only with their switches; no "ready" status: the menu replaced it in the same task, so it was
+  never painted (-8 / -16). Nothing visible changed by these.
+- 2026-12-07 **Review round 2 fixes** (orchestrator's list; each first seen failing, section 8),
+  cumulative cost at the release's switches, quick / max: finding 8, the step-down caps at one
+  under the mark (`stepDown(mark, t) = mark >= 0 ? max(0, min(t, mark - 1)) : t`) +8 / -8;
+  finding 6, saving on hide only from `appBoot` on 0 / 0; finding 2, a touch-first device offers 30
+  and 60 only and a stored 0 restores as boot's 60 (`stored >= touchFirst`) +16 / +16; finding 7,
+  `cameraInput(false)` after `cameraInit` 0 / +8; finding 9, `appReady` stops polling once lost
+  +8 / -8; finding 1, `window.__E` at the fourth frame shows the start-up failure message with the
+  logs instead of the menu (the city keeps drawing behind the title where it can; the user cannot
+  enter) +24 / +16; finding 13, standalone tested before the API -8 max; finding 15, a Detail press
+  on the tier in use only remembers it (`(keep = c) != S[S_TIER]`, so a press during a `?q=` load
+  still keeps the choice) +8 / +16; finding 17, the stats text only while running and visible 0 at
+  the release (+8 / +24 all on). Finding 12: kept `viewport-fit=cover` and inset the HUD (`w`) by
+  `env(safe-area-inset-*)`, the touch buttons positioned in it (+32 / +32), rather than drop
+  `cover` (-8 / -24): without `cover` a notched iPhone or a phone with a camera cut-out in full
+  screen letterboxes the city, a change to the picture on the operator's kind of device [I: no such
+  device here].
+- 2026-12-07 **Tester's notes:** the no-WebGL2 sentence in one `<p>` (+3 characters); the label
+  column 8rem instead of 7rem (same bytes; every engine's buttons start 13 px further right at a
+  13 px root, `g-*` beside `f-*`); `padding:0` on the touch buttons (the ≡ now centred, +10
+  characters). Left: the title's jump when the menu appears (keeping the menu's space from the
+  first paint needs the menu laid out but hidden, about +10 bytes [I, not built], leaves an empty
+  menu-sized area under the loading title and the no-WebGL2 message, and the status line still
+  goes); a scroll cue for the landscape menu (no free form found).
+- 2026-12-07 Not taken, for the orchestrator (visible or behavioural, measured at the release's
+  switches, max): no favicon -88; one full-screen icon for both states -48; no theme colour and no
+  `apple-mobile-web-app-capable` -32; the lost notice without its box -8.
 
 ## 11. Contract change requests
 
@@ -388,6 +486,16 @@ turned back on in one pass. Nothing outside this folder is written.
 - **To T12, `src/camera/rig.ts`:** `KeyH` in `KEYS` only with `FEAT_STATS`, as `KeyP` is with
   `FEAT_PHOTO` (camera imports features already), so H is not a dead key when the stats are off.
 - **To T16 / the orchestrator, `src/features.ts`:** the defaults for the cap, section 12.
+- M5, savings in other owners' files: none found worth 20 bytes. The page's own copy of the
+  engine's touch-first test is the engine's exact text, so deflate makes it nearly free; the page
+  calls five exports of audio and camera worth about 370 bytes together, which are those modules'
+  features, not the page's.
+- M5, **to T00 (`scripts/smoke.mjs`):** `--phone` runs Chromium only, so a fault that shows only in
+  WebKit with phone emulation (as the M5 start-up one did) passes smoke; a WebKit phone run would
+  have caught it. **To T12 (`src/camera/index.ts`):** `release()` compares
+  `document.pointerLockElement` with `element` by `==`, true when both are undefined (before
+  `cameraInit`, in WebKit on a phone), and then calls an `exitPointerLock` that may not exist; the
+  page no longer calls it before `cameraInit`, so nothing is broken today.
 
 ## 12. Outcomes and retrospective
 
@@ -406,6 +514,26 @@ the context was made.
 main, same build), 4,306 in the candidate; budget 2,900. `npm run size -- app` prints 12,352: its
 stub of `src/app/index.ts` also drops the audio module, which only the app imports now, so that row
 is not the app's cost.
+
+**Bytes after M5** (`.tmp/T13/m5.mjs`, full build pipeline, T00's stub page, the page at the M5
+start (07aa3cb) and the page now, back to back on 2026-12-07; quick in brackets):
+
+| | M5 start | M5 end | change |
+|---|---|---|---|
+| page, release switches | 4,322 (4,642) | 4,354 (4,674) | +32 (+32) |
+| page, every switch on | 5,060 (5,486) | 5,108 (5,558) | +48 (+72) |
+| whole file, release switches | 65,324 | **65,356** (180 under the cap, 76 over 65,280) | +32 |
+| whole file, every switch on | 70,778 | 70,826 | +48 |
+
+The targets (3,400 all on, 2,900 at the release's switches) are **not met**. The squeeze took out
+about 48 at the release's switches and 40 all on; the review fixes and the tester's notes put back
+about 80 and 90 (section 10, each measured). What is left (section 9) is the style (1,108: the
+title, the panels, the HUD; no rule found that the browser default or another rule already gives),
+about 370 of other modules' code that the page calls, and text the plan requires word for word
+(messages, hints, statuses, credit, head). Measured options that would change what is seen or how
+the page behaves are in section 10 (favicon -88, one full-screen icon -48, the two metas -32).
+The 65,280 margin of M4 is lost by 76 bytes at the default switches: the orchestrator's call
+(T16).
 
 **The ladder** (cumulative, in this order; real bytes are `npm run build`'s pipeline,
 `.tmp/T13/realladder.mjs`, all on 70,890 at the time; sources of other tasks changed during the
@@ -480,4 +608,4 @@ number top-aligned with `FEAT_SEED` off. No title picture of the original exists
 **Not verified.** A real phone or tablet (Full screen, Back to tour, City and Radio rows: H-T12-7,
 H-T12-8 still open); Safari on an iPhone (R9 is checked only as the order of calls); the start-up
 times at CPU 4x; first frame within 1 s (Chromium 1,146 ms, Firefox and WebKit about 6 s);
-`npm run gate` with default switches; the webkit-prefixed full screen of old iPads (cut).
+`npm run gate` with default switches; the webkit-prefixed full screen of old iPads (cut). M5: the safe-area inset and finding 12 on a notched iPhone or a cut-out phone in full screen (env() is 0 everywhere here); finding 13 only with `matchMedia` stubbed (no standalone launch here); finding 1 only with a link status forced false (no real failing shader); Playwright WebKit with phone emulation is not Safari on iOS; `npm run gate` not run (default switches are T16's, and `dist/` is shared).

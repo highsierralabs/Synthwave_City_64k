@@ -31,6 +31,15 @@ export async function run(t) {
       const m = await page.evaluate(() => [document.querySelector('g')?.textContent, getComputedStyle(document.querySelector('m')).display, document.body.className]);
       await page.screenshot({ path: 'shots/T13/nowebgl.png' });
       check('no WebGL2: the message shows and the menu does not', /needs WebGL2, and this browser/.test(m[0] ?? '') && m[1] === 'none', JSON.stringify(m).slice(0, 160));
+      // The bold word stays inside its sentence: same line box as the words before it (M5: in the
+      // grid it was an item of its own, on its own line, and the comma began the next line).
+      const inline = await page.evaluate(() => {
+        const b = document.querySelector('g b');
+        const r = new Range();
+        r.selectNodeContents(b.parentNode.firstChild);
+        return b && Math.abs(b.getBoundingClientRect().top - r.getBoundingClientRect().top) < 4;
+      });
+      check('no WebGL2: "WebGL2" sits inline in its sentence', inline);
       errors(check, 'no WebGL2', log);
     } finally {
       await nb.close();

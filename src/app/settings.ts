@@ -43,8 +43,10 @@ export function record(s: Float64Array, keep: number, mark: number): string {
   return s.join() + ',' + keep + ',' + mark;
 }
 
-/** The step-down rule (APP-13): a boot that finds its own mark on the tier it is about to use never
- *  drew four frames last time, so it drops one tier, not below Low. */
+/** The step-down rule (APP-13): a mark is the tier of a boot that never drew four frames, so the
+ *  next boot uses at most one tier under it, not below Low; no mark (-1 or NaN) changes nothing.
+ *  Capping (not comparing with the tier about to be used) makes a forced ?q= converge to Low too
+ *  (review round 2, finding 8: High, Medium, High, Medium before). */
 export function stepDown(mark: number, tierNow: number): number {
-  return mark == tierNow ? Math.max(0, tierNow - 1) : tierNow;
+  return mark >= 0 ? Math.max(0, Math.min(tierNow, mark - 1)) : tierNow;
 }

@@ -10,7 +10,7 @@
 import { appAction, appBoot, appFail, appPage, appReady, appStatus } from './app/index';
 import { boot, run } from './engine';
 import { govInit } from './gov';
-import { cameraInit } from './camera/index';
+import { cameraInit, cameraInput } from './camera/index';
 import { init as post } from './post/index';
 import { init as sky } from './sky/index';
 import { init as ground } from './ground/index';
@@ -41,6 +41,11 @@ async function start(): Promise<void> {
   holo();
   govInit();
   cameraInit(canvas, appAction);
+  // No camera input behind the first title, as whenever the menu is open (review round 2, finding
+  // 7); ENTER turns it on. After cameraInit, not before: cameraInput(false) gives back pointer lock,
+  // and before init it compared an undefined element with WebKit's undefined pointerLockElement and
+  // called the exitPointerLock that WebKit on a phone does not have (M5).
+  cameraInput(false);
   run();
   appReady();
 }
