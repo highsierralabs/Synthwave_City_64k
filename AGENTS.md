@@ -45,7 +45,8 @@ npm run typecheck              # tsc --noEmit (product and tests)
 npm test                       # vitest run (tests/** only; DEV is true there)
 npm run check                  # typecheck + tests + import boundaries + plans-check
 npm run check:task -- T06      # the same gates, counted only for the paths that plan owns
-npm run gate                   # check + build (fails over 65,536 bytes) + GPU hash check + verify + plans-check --unowned
+npm run gate                   # check + build (fails over 65,536 bytes) + GPU hash check + texture-unit check + verify + plans-check --unowned
+npm run gate -- --keep-going   # the same, but runs every step after a failure and still fails at the end, naming the steps
 npm run dev -- --layers sky,buildings          # harness with rebuild on save; blocks; prints its URL
 
 node scripts/shot.mjs --layers sky,ground,buildings --view street --t 12 --out shots/T06/a.png
@@ -59,9 +60,13 @@ statistics, and **draws, vertices and triangles per layer and per pass**, with h
 of each set were in the visible list. Harness parameters are the original's (`view`, `cam`, `t`,
 `q`, `mood`, `seed`, `post`), read from the URL query; `whole=1` (DEV) draws every set whole.
 `smoke` only reports the picture until `post` and one of sky, ground or buildings are real, then
-requires it not to be empty. `verify` shoots a differing pair a second time and fails only if the
-difference repeats (a one-level flicker of a few pixels between loads of the same page was seen
-about once in twenty comparisons; cause not found [O: T00]).
+requires it not to be empty. `verify` passes a comparison only on an **identical** pair, taking
+up to five pictures of each page (`--tries`); if the GPU never gives one, both pages are drawn on
+the software rasteriser and must be identical there (printed `same*`). There is no pixel or level
+tolerance. The reason: on this GPU one page redrawing the same frame switches between two states
+over time (same `F`, `P` and `S`; a last-bit difference that post's grain hash turns into up to
+12 levels in thousands of pixels; the software rasteriser always gives one picture). The driver's
+cause was not found [O: T00 maintenance]. A whole-app `verify` takes about 80 s.
 
 T01 creates these [I]:
 
@@ -371,9 +376,18 @@ per-frame CPU budget for the whole program is in §5; a layer's share of it is c
   set (the air layer keeps lanes, hull corners and craft in one). An indexed set cannot also draw
   non-indexed: use two sets over the same table [O: T07, T08]. `recAt` is vertex-only; a
   fragment shader reads the record texture with `texelFetch(T4, ...)` [O: T07].
-- **A new or resized texture is bound on whichever unit is active** (`texParams` in `gl.ts`), so
-  a texture you bound once in `init` can be silently replaced. Bind what you sample at every
-  draw [O: T10; reported to T00].
+- **Unit 7 is the helper's scratch unit.** `tex`, `canvasTex`, `floatTex`, `target` and `mipmaps`
+  create, resize and mipmap on unit 7 and leave it active, so a texture you bound to your own unit
+  stays there (`tests/engine/units-gpu.mjs`, in the gate). No shader samples `T7`; a new texture
+  is not on your unit until you `bindTex` it there [O: T00 maintenance].
+- **A `true` in an options bag ships as `1`** (the build's terser set turns booleans into
+  integers). An API that takes an enumeration there throws in the packed file only:
+  `getContext('2d', { willReadFrequently: true })` broke the whole page in Chromium while every
+  harness picture looked right. Pass no boolean option you can do without, and **run
+  `npm run smoke` on the packed file** for anything that calls a platform API with options
+  [O: T10, found by the maintenance pass].
+- The harness's `probe` layer only raises `cellTop`; before the fix it overwrote it and culled
+  real towers under `verify`'s `probe,all` [O: T00 maintenance].
 - The engine's block pre-test uses the largest `reach` of any cell-listed set, so one set with a
   very long reach slows the walk for every layer. The beams fill their own list instead
   [O: T09].
@@ -388,9 +402,8 @@ per-frame CPU budget for the whole program is in §5; a layer's share of it is c
   the compression context is shared. Compare two variants back to back, never against a number
   from an hour ago [O: T05, T09].
 - A plain `npm run compare` with no `--view` re-renders every reference view into
-  `shots/compare/`: always name the view. The `top` pair is offset by about 12 pixels because
-  the original's harness clamps pitch to 1.55 rad; it is the reference camera, not a layer
-  [O: T05, T06].
+  `shots/compare/`: always name the view. (The `top` view's 12-pixel offset is gone: its
+  pitch is now inside the original harness's clamp) [O: T05, T06, T01].
 - Do not delete "the newest folder" in a shared scratch directory such as `.tmp/shot/`: it may
   be a sibling's. Bundle into your own `.tmp/T##/` [O: T09].
 - No command that waits on standard input (`python -`, `cat > /dev/null && ...`, a heredoc into
@@ -451,7 +464,7 @@ per-frame CPU budget for the whole program is in §5; a layer's share of it is c
 - **WebKit screenshots a WebGL canvas black when the frame was drawn once and not redrawn**; the
   harness redraws a frozen frame on the next two ticks for that reason [O: T00].
 - Phone emulation lays a page out 980 px wide unless it has a viewport meta; the product writes
-  one itself [O: T00].
+  one itself, and so does the harness now (`reduced=1` there sets reduced motion) [O: T00].
 - **Never judge smoothness with vsync off**, and take timings only on an idle machine [N: city].
 - Keep review screenshots at or under 1920 px wide so they are viewed unscaled.
 
