@@ -3,9 +3,10 @@
 //
 // Each frame:
 //   frame cap (skip the tick unless a frame is due) -> clock and the default beat into F
-//   -> canvas and target sizes -> the camera's update (writes P) -> P wrapped, matrices, frustum
+//   -> governor (a scale or tier step takes effect in this frame) -> canvas and target sizes
+//   -> the camera's update (writes P) -> P wrapped, matrices, frustum
 //   -> the other updates (lists filled against this frame's view; audio may overwrite the beat)
-//   -> governor -> settings into F, mood eased
+//   -> settings into F, mood eased
 //   -> visible lists (one walk of the cells, nearest first; one upload per set)
 //   -> mirror pass (tiers with a mirror; layers registered with mirror = 1) -> main pass
 //   -> post(scene texture).
@@ -14,6 +15,7 @@
 // uploads F once. A layer's draw binds its program, calls state(), and draws.
 import blit from './engine.glsl';
 import { govFrame } from './gov';
+import { govSized } from './gov/rule';
 import { attr, bindTarget, bindTex, buf, COUNT, drawInst, FULL, floatTex, gl, glInit, mipmaps, OPAQUE, prog, ready, resolve, state, target, tex, tri, type Target } from './gl';
 import { buildPlan, cells } from './plan/index';
 import {
@@ -233,8 +235,11 @@ export function beat(b: number, energy: number): void {
 /** Starts the frame loop on requestAnimationFrame once every program has linked (ready() in gl.ts;
  *  the page stays live meanwhile). Call once, after every init(); nothing may draw before. */
 export function run(): void {
+  // The first frame back has interval 0, and the governor waits as after a resize (the frames
+  // after a hidden spell can be slow while the browser catches up; review round 5).
   addEventListener('visibilitychange', () => {
     lastTick = -1;
+    govSized();
   });
   ready(() => requestAnimationFrame(loop));
 }
@@ -279,10 +284,14 @@ function render(seconds: number, dt: number, live: number): void {
   F[U_TIME + 1] = t / LOOP;
   beat(t / LOOP * BEATS_PER_LOOP, 1);
 
+  // The governor first: a tier step (setTier, whose callbacks replace the street's and the air's
+  // records) lands before any update has filled a list for the old tier, and a scale step is drawn
+  // in this frame (review round 5, finding 8: it ran after the updates, so one frame mixed tiers).
+  if (live) govFrame();
+
   // Canvas and scene size: CSS size x min(devicePixelRatio, the tier's cap) x render scale. The
   // canvas's drawing buffer is the scene size; the browser's compositor scales it to the page.
-  // Before the updates, so the view can be computed between the camera and the rest: a scale or
-  // tier the governor sets takes effect on the next frame.
+  // Before the updates, so the view can be computed between the camera and the rest.
   const o = tier * TIER_N;
   const ratio = Math.min(devicePixelRatio, TIERS[o + T_RATIO]!) * scale;
   const w = Math.max(1, canvas.clientWidth * ratio | 0);
@@ -297,6 +306,9 @@ function render(seconds: number, dt: number, live: number): void {
     // not at garbage collection; the next tier with one makes a new set (review round 3, finding 5).
     mirror = m ? target(Math.max(1, w * m | 0), Math.max(1, h * m | 0), 1, mirror, FORMATS[tier * 3 + FMT_MIRROR], 0, 1) : void (mirror && (gl.deleteFramebuffer(mirror[0]), gl.deleteTexture(mirror[1]), gl.deleteRenderbuffer(mirror[2])));
     for (const f of resizers) f(w, h);
+    // The frames after a reallocation are slow and are not load: the governor waits (a window being
+    // dragged resizes every few frames; review round 5, finding 5). Its own steps come here too.
+    govSized();
   }
 
   // The camera writes P, the view is computed from it, then every other update runs against this
@@ -304,7 +316,6 @@ function render(seconds: number, dt: number, live: number): void {
   cameraFn?.(dt, time);
   camera(w, h);
   for (const u of updates) u(dt, time);
-  if (live) govFrame();
 
   // Settings into F; the mood eases (the original's k = 1 - exp(-1.2 dt)), the sun renormalised.
   F[U_BEAT + 3] = S[S_STATION]!;

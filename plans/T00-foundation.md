@@ -625,6 +625,27 @@ this folder is written.
   when `loseContext()` returned, and had 200 ms later). After: 0 draw calls in that second. Cost
   16 bytes on the whole file (65,388 to 65,404; a variant keeping `lost` a number, set to 2 and
   masked with `&= 1` after, measured the same).
+- [x] 2026-12-07 (review round 5, executor for the orchestrator; findings 5 and 8 in the engine, 3
+  and 16 in `scripts/serve.mjs`; the governor's side is in T14's Progress and Decision log)
+  - `src/engine.ts`: **the governor runs first in `render`** (before the sizes), not after the
+    updates: a governor tier step's `setTier` used to replace the street's and the air's records
+    after their updates had uploaded this frame's lists (finding 8; `tests/app/e-review5.input.mjs`
+    check 8: 3 of 3 record uploads came after a list upload in the same frame before, 0 after). A
+    scale step is now drawn in the same frame. **`govSized()`** (from `src/gov/rule.ts`) is called
+    at the end of the resize branch and in the visibilitychange handler: the governor ignores the
+    30 frames after any reallocation, a window being dragged included (finding 5: a 3 s drag with
+    four 35 ms frames after each resize took the canvas 1280 to 1080 px and the stored tier 2 to 1
+    before; unchanged after). Bytes: 0 net (`.tmp/R5/variants.mjs`, T14's Progress).
+  - `scripts/serve.mjs`: **regular files only** (`lstat`, which does not follow a link, must say
+    file; a link is neither served nor listed) and **400 for a path that will not decode**, with
+    any other error in a request answered 500, so the server stays up. Before
+    (`.tmp/R5/serve-before.mjs`, `serve-crash.mjs`): a symbolic link in `dist/` to a file outside
+    served its contents (200, "SECRET OUTSIDE DIST"); `/%E0%A4%A` killed the process (URIError,
+    exit 1; the next request refused). After: 404, 400, and the next request 200. `respond` and
+    `serve` take a `dir` (default `dist/`) for the new `tests/engine/serve.test.mjs` (3 tests, a
+    scratch folder with a file link and a junction under `.tmp/`, removed after). Not covered: a
+    hard link in `dist/` (it is a regular file to `lstat`); nothing here makes one.
+  - `scripts/smoke.mjs`: not changed; its governor check passes with the new rule as it stands.
 
 ## 9. Surprises and discoveries
 
@@ -982,6 +1003,15 @@ set stays under 65,536 records; T07 and T08 encode their own 16-bit entries.
   (not built or measured), but a single stray error after the menu would then freeze the city with nothing
   on screen to say so; before the fourth frame the app has already turned any error into the
   start-up failure, so stopping there loses nothing.
+- 2026-12-07 Review round 5, finding 8: **the governor moved to the start of the frame** rather than
+  deferring its step to the next frame with a flag: the frame's interval is known when `loop` calls
+  `render`, so the decision can be made first; a step then takes effect at once with no state
+  carried between frames, at 0 bytes net. Finding 5: the engine calls the rule's `govSized` on
+  every reallocation rather than the rule detecting resizes itself, because only the engine knows
+  when it reallocated.
+- 2026-12-07 Review round 5, findings 3 and 16 (`scripts/serve.mjs`): a link is refused rather than
+  resolved and checked to lie inside `dist/` (`realpath`): nothing in `dist/` is ever a link, so
+  refusing them all is the smaller rule to trust.
 
 ## 11. Contract change requests
 
