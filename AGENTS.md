@@ -404,9 +404,12 @@ per-frame CPU budget for the whole program is in §5; a layer's share of it is c
   [O: T09].
 - The camera's update runs first (`addUpdate(fn, 1)`), then the engine computes the view, then the
   other updates run: `laneSpan`, `cellSeen` and `discSeen` in an update see this frame's view
-  (`tests/engine/view-gpu.mjs`, in the gate). The street's pad stays 12 m and the air's 130 m:
+  (`tests/engine/view-gpu.mjs`, in the gate). The street's pad is 14 m and the air's 130 m:
   6 m and 120 m were tried after review 2 and review 3 showed by geometry that they could cut a
-  lamp halo at low resolution and a hauler's trail tip [O: T07; T00 after reviews 1 to 3].
+  lamp halo at low resolution and a hauler's trail tip; 14 covers a halo down to a render height
+  of about 190 pixels, the lowest a phone reaches [O: T07; T00 after reviews 1 to 4].
+- A frame that throws before four are drawn stops the engine's loop (`lost` is set around
+  `render` while `frames < 4`) [O: T00, review 4].
 - An error thrown in a frame before the menu reaches `appFail` through `onerror` (`src/main.ts`);
   Chromium shows only "Script error." for it, because the container runs the program through
   `.then(eval)` [O: T13, review 3].
@@ -421,8 +424,10 @@ per-frame CPU budget for the whole program is in §5; a layer's share of it is c
   and both builds uncapped; quote the as-shipped figure beside it (`docs/PERF.md`) [O: T14].
 - The governor (`src/gov.ts`, rule in `src/gov/rule.ts`): a frame is long over 1.4 times the
   target interval; a leaky count of long frames steps the scale down 0.1, at the tier's floor the
-  tier; it waits 120 frames at the start and 30 after a step, steps up after 300 calm frames,
-  never steps a tier up. Its fence probe is built but off (`FEAT_PROBE`): at a 60% busy target it
+  tier; it does nothing until the app calls `govWait` (held while the title or menu shows; 120
+  frames ignored after each ENTER or Resume), waits 30 frames after a step, steps up after 300
+  calm frames, never steps a tier up. The dev harness never calls `govWait`, so it has no
+  governor. Its fence probe is built but off (`FEAT_PROBE`): at a 60% busy target it
   walked this PC down to Low [O: T14].
 - Post is three programs since T14 (first down pass; the other downs and ups; the final pass),
   split by the build's `MIRROR` and `FAR` defines: the final pass fell from 1.13 to 0.17 ms as
