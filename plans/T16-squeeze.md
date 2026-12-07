@@ -1,7 +1,7 @@
 ---
 id: T16-squeeze
 title: Under the cap, with a ledger
-status: ready
+status: done
 depends_on: [T14, T15]
 owns: [src/features.ts, docs/SIZE.md, plans/T16-squeeze.md]
 reads: [architecture.md, AGENTS.md, src/**, tools/**, scripts/**]
@@ -132,7 +132,34 @@ or one logged change that can be reverted alone.
 
 ## 8. Progress
 
-- [ ] Not started.
+- [x] 2026-12-07 (T16 executor) M1 baseline: 65,462 bytes (room 74), split, `npm run size` and the
+  cost of every off switch turned on alone, measured on a copy of the tree as it stood
+  (`.tmp/T16/m1tree/`, so the squeeze's edits could not leak into it). In `docs/SIZE.md`.
+- [x] 2026-12-07 M2 squeeze, kept so far (each measured back to back with the product pipeline;
+  log in `docs/SIZE.md`): glslmin merges neighbouring declarations (-306) and writes whole-number
+  constructor arguments as ints (-66); glslmin writes frequent language words through macros
+  defined at the top of `common.glsl` (-498); `const` printed as `let` (-136); terser set D,
+  set C without `reduce_funcs` (-490); the shaders hoisted side by side at the top of the
+  program (about -500) and every terser set packed at max, the smallest kept (-144); common
+  first in that order (-16); the unpacker's loop shortened (-20 with its padding). 63,124 bytes.
+  `npm run verify` passed after the GLSL batch and after the JS batch; the glslmin GPU proof
+  (`node tools/glslmin/browser-test.mjs`, macros on) passes after a latent minifier bug it showed
+  was fixed (Surprises).
+- [x] 2026-12-07 M2 continued: keywords as macro words (-98), `Math` through an alias (-40),
+  esbuild's syntax minifier ahead of terser (-24), GLSL parameters named by position (-80);
+  `FEAT_PROBE` deleted. 62,882 bytes at the old switches: 2,580 below M1, no pixel or behaviour
+  changed. Every step and every idea that failed is in `docs/SIZE.md`, M2.
+- [x] 2026-12-07 M3 ladder: cumulative builds of the ranking (`docs/SIZE.md`, M3) and candidate
+  final sets. On: ranks 1 to 10 (`FEAT_BLD_SHOP_ROOMS`, `FEAT_BLD_SHAPES`, `FEAT_HULL_DETAIL`,
+  `FEAT_BLD_ROOMS`, `FEAT_BLD_GLASS`, `FEAT_BLD_REVEAL`, `FEAT_BLD_RING_SIGNS`, `FEAT_SKY_CLOUDS`,
+  `FEAT_GND_POSTS`, `FEAT_SKY_LIGHTS`, `FEAT_BLD_BARS`, `FEAT_BLD_HELIPADS`, `FEAT_CAR_TRIM`),
+  12 (`FEAT_GND_ZEBRA`, `FEAT_GND_STOP`) and 13 (`FEAT_CA`); 11 did not fit. One page cut (the
+  second full-screen icon). 65,404 bytes, room 132. Each switch's picture on and off looked at
+  (`shots/T16/m3/`), no shot error or shader failure.
+- [x] 2026-12-07 M4: `npm run gate` GATE OK; smoke (three engines) SMOKE OK; phone smoke SMOKE OK;
+  `npm run input` INPUT OK (94 checks); glslmin GPU proof PASS (28 programs); two builds the same
+  bytes (sha256 a7084c91...). Pairs and sheets rendered again into `docs/compare/` (19 MB), its
+  README corrected. Phone views' frame cost in `docs/SIZE.md`.
 
 - 2026-12-06 (orchestrator, at T13's landing; design §5.1) **Forty switches turned off so the
   committed tree passes the gate.** With the real page in, the file was 70,778 bytes with every
@@ -177,10 +204,56 @@ or one logged change that can be reverted alone.
   (`npm run size -- holo --off ...`, measured one after another on 2026-12-06): wires 1,134 (with
   the stage glow), tickers 586, sublines 258, skyline 88; the other motifs' isolated figures are in
   `plans/T10-holograms.md` section 11. With every switch on the file did not change (holo 8,442).
+- 2026-12-07 (T16) **The bytes were in the tools, not the modules.** Shaders side by side at the
+  top of the program, every terser set packed at max, terser without `reduce_funcs` and GLSL
+  macros of language words came to about 1,750 of the 2,580; source-level ideas (the page, tables,
+  duplicate helpers, other globals through aliases, arrows for functions, reordering) measured at
+  zero or worse. The quick size (zlib 9) mis-ranks terser sets by up to 144 bytes once the shaders
+  sit together, which is why the build now packs every set.
+- 2026-12-07 (T16) **A latent glslmin bug**: a source `#define` could be given a swizzle's letter as
+  its short name (a fixture's `#define` became `z`, so `p.z` expanded to `p.7`). The product never
+  hit it; the macro step moved the names and the GPU proof's sky fixture showed it. Fixed (names on
+  a `#define` line never take a word used after a "."), with a test seen failing on the old rule.
+- 2026-12-07 (T16) **The favicon cut is not free of R1**: without a `<link rel=icon>` a browser
+  asks a static host for `/favicon.ico`, a network request. Not taken.
+- 2026-12-07 (T16) The packer's mood moves a whole-file figure by up to about 100 bytes between
+  near-identical inputs (the macro threshold 40 against 60 was 16 bytes one way at the old switches
+  and 56 the other at the final ones), so the last choices were made by building the candidate
+  final sets themselves, not by adding single costs.
+- 2026-12-07 (T16) Build time: `npm run build` is about 110 s now (four sets packed at max, was
+  about 35 s). Twelve builds in parallel on this PC take about four minutes each.
 
 ## 10. Decision log
 
-None yet.
+- 2026-12-07 **Room: at least 128 bytes**, the orchestrator's number for this window, which
+  supersedes this plan's 256 (section 2): the final review's fixes come out of it. Ended at 132.
+- 2026-12-07 **Edits outside the owned paths, each for bytes only** (owner T00 for all):
+  `tools/glslmin/index.mjs` (merged declarations and constructor ints hooked in; language-word
+  macros named with the globals, never a swizzle's letter, locals avoiding them; parameters named
+  by position; source macros never given a swizzle's letter, a fix); `tools/glslmin/squeeze.mjs`
+  (new: `mergeDeclarations`, `constructorInts`, `macroCandidates`); `tools/glslmin/browser-test.mjs`
+  (the GPU proof minifies with the macros, as the build does); `tools/pack/container.mjs` (the
+  unpacker's loop, 10 characters shorter; its Node decoder runs the same text, so the tests follow);
+  `scripts/lib/bundle.mjs` (macros on in `minifyAllGlsl`; esbuild's `minifySyntax` for the packed
+  program; terser set D; `constToLet`, `hoistShaders`, `aliasGlobals`); `scripts/build.mjs`
+  (`buildFile` takes `on`, hoists the shaders, aliases `Math`, packs every set at max and keeps the
+  smallest; the lab page no longer names `FEAT_PROBE`); `tests/glslmin/rename.test.mjs` (renaming
+  tests run with `squeeze: false`); `tests/glslmin/squeeze.test.mjs` (new). `src/common.glsl` was
+  edited once for a trial (samplers in two declarations, 0 bytes) and restored byte for byte.
+- 2026-12-07 **Owner T13: `src/app/index.ts`, one page cut** (a visible change, for the operator's
+  list): the full-screen button on a touch-first device shows one icon (enter full screen) in both
+  states; the second icon's path and the two rules that swapped them are gone. It buys
+  `FEAT_GND_ZEBRA` with `FEAT_GND_STOP` (rank 12): with colour fringing on, 65,508 without the cut,
+  65,404 with it (65,380 with the theme-colour cut as well, which was therefore not needed). The
+  favicon and the theme colour and home-screen meta stay.
+- 2026-12-07 **The ladder past rank 10**: rank 11 (`FEAT_HERO_DETAIL`) does not fit even with
+  every page cut (R1 to 11: 65,580 at threshold 40, against 65,408 for 128 of room). So the later,
+  cheaper 12 and 13 were taken (rule of section 2). 14 (`FEAT_SWAY`) and 15 (`FEAT_GND_POOLS`)
+  do not fit after them.
+- 2026-12-07 Not taken for bytes: zopfli at 500 iterations (-8 for 60% more build time); `unsafe`
+  terser options (not lossless for NaN); `<body>` out of the container's head (-12 [I]; the
+  unpacker promises `document.body`).
+- 2026-12-07 `FEAT_PROBE` deleted from `src/features.ts` and from the lab build (`scripts/build.mjs`).
 
 ## 11. Contract change requests
 
@@ -188,4 +261,37 @@ None.
 
 ## 12. Outcomes and retrospective
 
-Not finished.
+**Result against Purpose.** The file is 65,404 bytes, 132 under the cap, and `docs/SIZE.md` says
+what every byte buys: the M1 baseline, the squeeze log (24 steps tried, 13 kept), the cumulative
+ladder and the candidate final sets, every switch's cost and state against the final tree, each
+module against its budget, the section showing R4 kept, the phone views' frame cost and the
+reproducibility.
+
+**Bytes.** M1 65,462 (room 74, 42 switches off). The squeeze took 2,580 bytes out at those
+switches (62,882), with no source module edited for bytes: the GLSL minifier (merged declarations,
+int constructor arguments, macros of language words, positional parameters: about -1,050), the
+JavaScript pipeline (terser set D, `const` as `let`, esbuild's syntax pass, `Math` alias: about
+-690), the shaders side by side and every set packed (-666), the unpacker (-24). The ladder spent
+2,522 of it on 16 picture switches: ranks 1 to 10, 12 and 13. Budget of this task: 0 (it ships no
+feature of its own).
+
+**Fidelity.** The pairs' similarity rose in 25 of 26 views (by up to 3.2); every rank of the
+fidelity pass's top ten is on, as are zebra crossings and fringing. Off and missed: hero detail
+(rank 11, 250 bytes alone), craft sway (14, 104) and lamp pools (15, 144); the radio's rungs and
+every menu extra. Nothing switched on looked wrong.
+
+**Frame cost.** +2 draws and 5,800 to 10,400 triangles in the phone views, all of it the lamp
+posts (main and mirror). The governor, tiers and cap untouched; the operator's phone held 60 with
+every picture switch on.
+
+**Proofs (2026-12-07, final tree).** `npm run gate`: GATE OK (verify among its steps: 16 views,
+0 differing pixels, packed against unminified). `npm run smoke`: SMOKE OK (Chromium first frame
+1,384 ms, Firefox 6,506, WebKit 7,002). `npm run smoke -- --phone`: SMOKE OK. `npm run input`:
+INPUT OK. `node tools/glslmin/browser-test.mjs`: PASS, 28 programs. Two builds: same sha256.
+
+**Not verified.** The page cut on a real phone (the one-icon full-screen button was exercised only
+by the input scenarios and phone smoke in emulation); the new picture features on the phone's GPU
+(the operator's all-switches-on run is the evidence, `docs/PERF.md`); Safari; timings (none were
+taken); the "What differs" lines of `docs/compare/README.md` view by view at full size (they were
+corrected from the sheets and the on and off pictures); that a static host makes no favicon
+request with the favicon kept (unchanged by T16).
