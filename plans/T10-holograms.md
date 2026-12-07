@@ -1,11 +1,11 @@
 ---
 id: T10-holograms
 title: Holographic billboards
-status: ready
+status: in-progress
 depends_on: [T00, T02, T03]
 owns: [src/holo/**, tests/holo/**, plans/T10-holograms.md]
 reads: [architecture.md, AGENTS.md, src/contracts.ts, src/common.glsl, src/gl.ts, src/engine.ts, src/plan/index.ts, docs/original/moving.md]
-budget: 5400
+budget: 7000
 updated: 2026-12-07
 ---
 
@@ -140,6 +140,20 @@ original (300 m); close up it is softer, which the scanlines hide. Mipmapped tri
 u (strips wrap), clamp in v. The original decoded the canvas as sRGB; either upload as
 `SRGB8_ALPHA8` or write dim inks at the original's decoded levels, and check mipmaps generate for
 the format chosen [M].
+
+**As built (checked 2026-12-06 against the files; the files win, see Decision log D1):** every
+need below is provided. `addSet(records, tpr, cellOf, nearRadius, reach, top)` takes a horizontal
+reach and a top height; `canvasTex(c)` in `src/gl.ts` uploads a canvas as **RGBA8, linear, not
+sRGB, without anisotropy**, mipmapped trilinear, repeat in u, clamp in v, v = 0 at the canvas top;
+`touch` (engine) is the touch-first flag; `STATION_TABLE` and `STATIONS` are in
+`src/contracts.ts`, and the count `FEAT_STATIONS5 ? STATIONS : 3` is computed here; the switches
+are in **`src/features.ts`** (not `contracts.ts`), all of this plan's names present;
+`npm run size -- holo --off FEAT_X` and `shot.mjs --param k=v` work; `tests/holo/**` is owned.
+Uniforms by this build's names: the original's `uBeat.x` (its beat pulse) is `uTime.w` here; its
+`uGlow` is `uLevel.z`; `uMotion` is `uLook.z`; density `uRes.w`; metres per pixel at 1 m `uFade.z`;
+`uLoop` is `uTime.y` (use `laps(n)` / `lap(n, phase)`). Site values are float32 (T02), so
+`floor(seed * 65536)` can differ from the original's for a seed within 2^-24 of a multiple of
+2^-16 (about 1 site in 500): accepted (D2).
 
 **Needs from T00** (file change requests in §11 when you start, for any not already provided):
 
@@ -347,15 +361,143 @@ its switch from the commit that adds it, so turning one off never needs an edit.
 
 ## 8. Progress
 
-- [ ] Not started.
+- [x] 2026-12-06 Sections 2 and 4 checked against the files as built; the differences are in the
+  "As built" paragraph of section 4 (D1, D2).
+- [x] 2026-12-06 M1 generator written: `src/holo/atlas.ts` (grammar, 13 rule motifs, 8 bespoke
+  motifs behind their switches, the station family, strips), `src/holo/index.ts` (draws the atlas
+  at 2048, or 1024 when `touch`; uploads it with `canvasTex` to unit 3; DEV dump `?holoAtlas=1`,
+  DEV `?holoSize=1024`), `tests/holo/atlas.test.ts` (6 tests; the copy test was seen failing once,
+  on a motif line it should have skipped, then fixed). No panel, wire or ticker is drawn yet.
+- [x] 2026-12-06 M1 proof run (evidence below). **The gate fails**: 4,802 packed bytes for the
+  generator with every motif on, against 2,640; with all eight bespoke motifs off 4,154, against
+  the 2,000 at which the plan says stop. **Status `blocked`: waiting on the orchestrator's budget
+  decision** (section 12 lays out the numbers and the options). Nothing else blocks: no contract
+  change is needed.
+- [ ] M2 panels, M3 treatment, M4 tickers and wire solids, M5 subtle features and mirror: not
+  started. To resume: read section 12, then start M2 in `src/holo/index.ts` and a new
+  `src/holo/holo.glsl` (one source, `#define FAR` for the far draw); the atlas is already on unit 3
+  and the ad index to rectangle formula is `adRect` in `atlas.ts` (cells 0..15 wide, 16..23 tall,
+  in the original's cell order, so round-robin assignment gives each panel the original's advert).
+
+M1 evidence (2026-12-06, seed 1984, Chromium on the RTX 4070 SUPER unless named):
+
+```
+npm run size -- holo                       holo 4,802 / 5,400   (generator + upload only)
+  --off FEAT_MOTIF_BOLT                    4,788  (bolt 14)
+  --off FEAT_MOTIF_EYE                     4,756  (eye 46)
+  --off FEAT_MOTIF_BOWL                    4,700  (bowl 102)
+  --off FEAT_MOTIF_CASSETTE                4,724  (cassette 78)
+  all eight FEAT_MOTIF_* off               4,154  (measured before a 67-byte compaction pass,
+                                                   so the eight together save about 600 to 670)
+  can, planet, car, palm alone: not measured whole-app (the build was broken by src/camera/rig.ts
+  importing names src/camera/tour.ts did not export yet, T12 mid-write, 19:03 to 19:12); isolated
+  (.tmp/T10/motifs.mjs) savings: bolt 33, eye 72, bowl 109, cassette 91, can 58, planet 78,
+  car 94, palm 100, all eight 661
+isolated (.tmp/T10/measure.mjs, minified module deflated alone): 4,722
+  of which the copy string ADS 831 deflated alone, the path strings 586 (8 bespoke + shard + columns),
+  nine single-use rule motifs (grid, skyline, checker, lasers, bars, halftone, bulbs, moon, speed
+  lines) 528 together (.tmp/T10/variant.mjs), the grammar and the rest about 2,800
+atlas draw (DEV console): 2048 101 ms, 1024 97 ms; with --cpu 4: 2048 614 ms, 1024 556 ms
+  standalone page: Chromium 195 ms, Firefox 168 ms, WebKit 87 ms (first fonts included)
+npm run check:task -- T10                  PASS (typecheck 0 in T10, tests 6/6, imports 0, plan 0)
+pictures: shots/T10/atlas.png (1600), atlas_full.png (2048), side512.png (mine | original's
+  atlas_stations.png, both downscaled 4x), atlas_firefox.png, atlas_webkit.png, side_ff_wk.png
+```
+
+What the pictures show, mine beside `shots/T10/ref/atlas_stations.png` (the original's dump):
+
+- Every one of the 24 cells shows the same advert as the original's cell at the same index, so a
+  panel will show the same advert in both builds. Wordmarks dominate every wide cell in both; at 4x
+  downscale every wordmark and frequency reads in both, sublines are thin in both and read as
+  texture. All three inks are used in every cell (A, B and white-hot; the dump shows them as
+  magenta, cyan and white).
+- Recognisable downscaled: the striped sun, palm (a black silhouette over the sun, as the
+  original's dark palms), sports car (smaller than the original's: it sits in a motif row under
+  the text), ringed planet, soda can (a plain cylinder; the original's is tilted with bubbles),
+  cassette, noodle bowl, eye, bolt, shard, fluted columns, chequered floor, skyline, rings,
+  equaliser bars, chevrons, glyph runs, bulbs. Not reproduced: the original's maglev train, MIRA's
+  sine wave, STRATA's lit tower, ORBIT's flight path, the OPEN clock (concentric rings instead),
+  KIRO's glyph column, HOTEL's arrow, ARCADE's pixel heart, the MEGAMALL sale burst (a badge
+  instead), the five station billboards' varied type treatments (light lowercase "velvet", the
+  chrome "STARPORT", the spaced "P L A Z A": here every station name is the heavy italic wordmark).
+- Colourways: the original varies each wordmark's fill (solid, gradient, white with an ink
+  stroke); here nearly every wordmark is the primary ink fading to white-hot, with the pattern
+  rotating which ink is primary. Less variety; the same family.
+- Firefox and WebKit lay out every cell like Chromium (the squeeze to width holds); the stock
+  strip's monospace face differs by engine. No errors in any of the three.
 
 ## 9. Surprises and discoveries
 
-None yet.
+- 2026-12-06 **The grammar itself, not the copy or the pictures, is most of the generator's
+  bytes**: about 2,800 of 4,722 (isolated). The plan's 1,250 for "type, layouts, rule motifs,
+  strips" was about half of what a line-column layout, eleven line styles, thirteen rule motifs, a
+  path interpreter and the strip measurer cost. Micro-compaction (a font helper, bulbs as a dashed
+  stroke, triangles from `poly`, a shorter path format) saved 67 bytes: the size is in the shape of
+  the program, not its spelling.
+- 2026-12-06 The copy alone deflates to 831 bytes (1,392 characters, 24 adverts and 4 strips),
+  against the 500 the plan gave it.
+- 2026-12-06 Drawing at 1024 is barely faster than at 2048 (97 against 101 ms): the cost is per
+  operation (fonts, text layout, path fills), not per pixel. Slowed 4x it is 0.56 to 0.61 s of the
+  3 s start-up allowance. The original's 63 to 75 ms was its own measurement on the same machine.
+- 2026-12-06 `canvasTex` uploads linear RGBA8 (the original decoded sRGB); dim inks are written at
+  the original's decoded levels (D3).
 
 ## 10. Decision log
 
-None yet.
+- D1 2026-12-06 Section 4 amended to the files as built (the "As built" paragraph); every need it
+  listed from T00 exists, so section 11 stays empty.
+- D2 2026-12-06 Ad assignment keeps the original's formulas over the float32 site seeds T02
+  provides; a seed within 2^-24 of a multiple of 2^-16 can give a different second advert or wipe
+  than the original (about 1 site in 500). Not worth a contract change.
+- D3 2026-12-06 Inks are written for a linear upload: full inks at 1.0, the original's 75% fill as
+  `#800` (0.53, its decoded value) and its 50% fill as `#380000`-style 0.22.
+- D4 2026-12-06 The grammar is a **column of lines**, not fixed layouts: each advert has a layout
+  for its side motif (L left, R right, B backdrop, N none), an ink pattern (which of the three inks
+  is primary), and lines in eleven styles (W wordmark, O outlined, F frequency with FM tag, V
+  stacked letter, s tracked subline, w small white-hot line, B badge, G glyph run, - gradient rule,
+  D FM dial, @ a row of motifs), weighted and fitted to the text area; type is squeezed to width
+  by `fillText`'s own maxWidth. Tall banners and the "text over a motif row" layouts are the same
+  column. This replaced the plan's four fixed wide layouts because it also covers tall cells and
+  the station family with no extra code.
+- D5 2026-12-06 Station billboards are ordinary adverts whose words are `%df` fields of
+  `STATION_TABLE` (station d, field f); the two stations past the third carry a stand-in advert
+  after `~` (NOVA COLA, KIRO NOODLE BAR), used when `FEAT_STATIONS5` is off. The news strip's
+  "OBSIDIAN 93.3 FM" is `%11 %10 FM`.
+- D6 2026-12-06 Bespoke motifs are SVG path strings drawn with `Path2D` in a 100-unit box, each
+  segment led by its paint (fill or stroke, ink A, B, white-hot, black, or an A-to-white gradient);
+  a switched-off motif is its one-character fallback rule motif (planet and eye to rings, can and
+  bolt to burst, car to speed lines, cassette to chevrons, bowl to glyphs, palm to nothing, since
+  it always stands on a sun). The shard and the columns use the same format and have no switch
+  (station family).
+- D7 2026-12-06 New invented words, checked by eye against the no-real-brand rule: the stand-in
+  lines "SINCE 2088", "NEW", "HOT", "OPEN 25 HRS" (the last from the original's tall cell). A first
+  draft's "TASTE THE NEON" was replaced: it echoes a real confectioner's slogan.
+
+- 2026-12-06 19:20 (orchestrator) **Ruling on the M1 budget block: continue, budget 7,000,
+  provisional, with everything optional behind switches.** Reasons and conditions:
+  - The advert panels with their art are a `signature` feature (R3) and the generator already
+    shows the original's advert in the original's cell. That is worth more than the 2,640 the
+    plan guessed for it.
+  - The whole build is running a few thousand bytes over the cap before cuts (mid-wave size
+    table, 19:15: 59,734 bytes with the app shell, the governor and this layer's panels still to
+    come). The cap is hard and the squeeze (T16) will turn switches off in R4's order: menu
+    extras, the radio, then `subtle` picture features. So **this layer must be cuttable in fine
+    steps**: every bespoke motif (already), every single-use rule motif, the sublines of the
+    copy, the tickers, the wire solids and their stage each sit behind a switch whose cost is
+    measured and written in this plan. Missing switch names are a contract change request; use a
+    local `const` until granted.
+  - Before M2, spend one bounded pass (at most an hour of work) on the generator's core, the
+    2,800 bytes that are neither copy, paths nor motifs: fewer layouts or ink patterns if two
+    look alike in the dump, shared drawing calls, tables as strings. Keep a change only if
+    `npm run size -- holo` drops and the atlas dump beside the original's still shows the same
+    advert in every cell. Record what was tried.
+  - Then M2 (panels: the signature), M3 (the treatment that makes a quad read as a hologram),
+    M4 tickers, then wire solids, M5 subtle features last. Measure after each. If the layer
+    passes 7,000 with `signature` and `supporting` features in, stop adding and report the
+    numbers: do not cut the panels' art to make room for subtle features.
+  - Start-up cost matters on a phone: the atlas took about 100 ms to draw here and about 600 ms
+    with the CPU slowed four times. Nothing may make that worse; say what it is at the end.
+  Design D-19.
 
 ## 11. Contract change requests
 
@@ -363,4 +505,25 @@ None.
 
 ## 12. Outcomes and retrospective
 
-Not finished.
+Stopped at M1, `blocked` on a budget decision that is the orchestrator's (section 5's gate rule).
+
+**The numbers.** The generator and its upload measure 4,802 marginal packed bytes with every
+switch on, about 4,150 with the eight bespoke motifs off; the plan's gate was 2,640 and its stop line
+2,000; the whole layer's budget is 5,400. The planner's estimate for everything after M1 (panel
+GLSL and JS, wires, tickers, init and draws) was about 2,500 [I, not measured]. So the layer as
+designed would be about 7,300 with every switch on [I], and about 5,500 to 6,000 with the whole
+"first to go" list cut [I].
+
+**Options, for the orchestrator** (bytes are this run's measurements unless marked [I]):
+
+1. Raise T10's budget to about 7,300 [I], paid as R4 orders it (menu extras, then the radio)
+   before any picture feature. The atlas then keeps every advert kind, the station family and the
+   bespoke motifs.
+2. Keep 5,400 and cut the generator: the eight bespoke motifs (648), then the nine single-use rule
+   motifs (528 together, each 30 to 100), then copy (sublines; up to about 300 [I]). The generator
+   would land near 3,300 [I], leaving about 2,100 for panels, wires and tickers, which is less than
+   the 2,500 estimated [I], so wires or the wire stage would go too.
+3. A mix: a budget near 6,500 [I] with the bespoke motifs kept and the single-use rule motifs cut.
+
+What was not verified: anything drawn in the city (no panel exists yet); legibility at 300 m;
+the atlas on a phone's own fonts; the 1024 atlas's look in a panel.

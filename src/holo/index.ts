@@ -1,5 +1,38 @@
-// STUB by T00, owned by T10, which replaces this file. Billboards and their art, wire holograms, ticker rings (plans/T10-holograms.md).
+// Holograms (plans/T10-holograms.md): floating advert panels with their projectors, wire solids
+// over the plazas, ticker rings round the megatowers. Owner: T10.
+//
+// DEV review aid: ?holoAtlas=1 lays the advert atlas over the page with the inks re-coloured
+// (A magenta, B cyan, white-hot white), as the original's previewAtlas did.
+import { canvasTex, bindTex } from '../gl';
+import { touch } from '../engine';
+import { S, S_SEED, TEX_ATLAS } from '../contracts';
+import { layerSeed, rngSeed } from '../rand';
+import { drawAtlas } from './atlas';
 
 /** Compiles the programs, registers sets, layers and updates with the engine. Called once by the app
  *  after boot(), before run(). */
-export function init(): void {}
+export function init(): void {
+  rngSeed(layerSeed(S[S_SEED]!, 'holograms'));
+  const t0 = DEV ? performance.now() : 0;
+  const canvas = drawAtlas(touch || (DEV && location.search.includes('holoSize=1024')) ? 1024 : 2048);
+  if (DEV) {
+    const ms = performance.now() - t0;
+    console.warn(`holo: atlas ${canvas.width} drawn in ${ms.toFixed(0)} ms`);
+    if (location.search.includes('holoAtlas=1')) {
+      const v = document.createElement('canvas');
+      v.width = v.height = canvas.width;
+      const d = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.width);
+      const p = d.data;
+      for (let i = 0; i < p.length; i += 4) {
+        const r = p[i]!, g = p[i + 1]!, b = p[i + 2]!;
+        p[i] = Math.min(255, r + g * 0.1 + b);
+        p[i + 1] = Math.min(255, r * 0.17 + g * 0.94 + b);
+        p[i + 2] = Math.min(255, r * 0.84 + g + b);
+      }
+      v.getContext('2d')!.putImageData(d, 0, 0);
+      v.style.cssText = 'position:fixed;left:0;top:0;width:100vmin;height:100vmin;z-index:9';
+      document.body.append(v);
+    }
+  }
+  bindTex(TEX_ATLAS, canvasTex(canvas));
+}
