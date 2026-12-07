@@ -462,6 +462,12 @@ per voice.
   back to back): file 70,930 before and after; marginal +2 to +10 (noise of the shared context;
   the `/ 8) * 32` form cost +16 in the file and was not kept).
 
+- [x] 2026-12-07 (orchestrator, review round 2, finding 5) `audioStart` asked a context to resume
+  only when one already existed; a context made inside the gesture that still starts suspended
+  (Safari can) stayed silent until the next gesture. It now calls `resume()` on the new context too,
+  in the same gesture. `npm run check:task -- T11` PASS; the app's input scenario (ENTER makes one
+  context, running, session set to playback first) is run with the next whole-file check.
+
 ## 9. Surprises and discoveries
 
 - **Playwright's WebKit on this machine has no Web Audio at all** [O]: `AudioContext`,

@@ -54,6 +54,8 @@ export function audioStart(): void {
   const session = navigator.audioSession;
   if (session) session.type = 'playback';
   ctx = new AudioContext();
+  // A context made in a gesture can still start suspended (Safari): ask, in this same gesture.
+  ctx.resume();
   build(ctx);
   if (muted < 0) muted = S[S_SOUND] ? 0 : 1;
   if (current < 0) current = S[S_STATION]!;
