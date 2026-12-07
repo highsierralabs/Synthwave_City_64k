@@ -16,13 +16,20 @@
 // the GPU's time for the frame, with the polling's granularity); the governor's own fence (how
 // often it found the GPU busy at 60% of the interval); the time to the first frame; the renderer.
 // BENCH: one minute of the tour at the current setting, menu closed, then a block of plain text
-// on screen with a copy button.
+// on screen with a copy button. Time with the page hidden (a phone's screen timing out) is left out
+// and the bench runs that much longer; the summary then opens with INTERRUPTED and the hidden time
+// (review round 5, finding 15).
+//
+// The readouts say what really runs (review round 5, findings 13 and 14): no mirror on a tier
+// without one (Low), no probe in a file built without FEAT_PROBE (lab-release.html), and bloom=0
+// for what it is: the final pass adds no bloom, but the first bloom pass (half size) still runs.
 import { appAction, appBoot, appFail, appPage, appReady, appStatus } from '../../src/app/index';
 import { boot, cpuMs, devLayer, devOff, frameMs, frames, run, scale, sceneH, sceneW, setScale, setTier, tier } from '../../src/engine';
 import { devGov, govInit } from '../../src/gov';
 import { COUNT, gl } from '../../src/gl';
 import { cameraInit, cameraInput, cameraMode } from '../../src/camera/index';
 import { MODE_TOUR, S, S_CAP, S_SOUND, T_MIRROR, T_MSAA, T_RATIO, TIER_N, TIERS } from '../../src/contracts';
+import { FEAT_PROBE } from '../../src/features';
 import { init as post } from '../../src/post/index';
 import { init as sky } from '../../src/sky/index';
 import { init as ground } from '../../src/ground/index';
@@ -65,7 +72,7 @@ let fence: WebGLSync | null = null;
 let fenceT0 = 0;
 const fenceMs: number[] = [];
 // The bench's own record, while it runs.
-let bench: { end: number; ms: number[]; cpu: number[]; scales: number[]; tiers: number[]; ticks0: number; frames0: number; t0: number; gov0: number[]; timer: number[]; fence: number[]; draws: number[]; tris: number[] } | null = null;
+let bench: { hid: number; hidAt: number; hides: number; end: number; ms: number[]; cpu: number[]; scales: number[]; tiers: number[]; ticks0: number; frames0: number; t0: number; gov0: number[]; timer: number[]; fence: number[]; draws: number[]; tris: number[] } | null = null;
 let lastSummary = '';
 
 function pollFence(): void {
@@ -128,7 +135,9 @@ function onFrame(): void {
     setTimeout(pollFence, 1);
   }
   if (bench) {
-    bench.ms.push(frameMs);
+    // The first frame after a hidden spell has interval 0 (the engine restarts its clock): not a
+    // frame interval.
+    if (frameMs > 0) bench.ms.push(frameMs);
     bench.cpu.push(cpuMs);
     bench.draws.push(drawsLast);
     bench.tris.push(trisLast);
@@ -176,10 +185,16 @@ function renderer(): string {
 // list). Reload: bloom=0 (bloom left out: levels=1 and no bloom in the final pass), fmt=abc (post's
 // DEV switch: the scene, mirror and bloom formats on every tier; a RGBA16F, b R11F_G11F_B10F,
 // c RGBA8).
+/** The probe's state as it really is: not in a file built without FEAT_PROBE. */
+function probeState(): string {
+  return FEAT_PROBE ? (q.get('p') == '1' ? 'on' : 'off') : 'not in this build';
+}
+
 function setting(): string {
   const off = LAYERS.map((l) => l[0]).filter((n) => devOff[n]);
-  return `tier ${'LMH'[tier]} scale ${f2(scale)}${q.get('g') == '0' ? ' (held)' : ''}${q.get('p') == '1' ? ' probe on' : ''} cap ${S[S_CAP] || 'off'} mirror ${q.get('m') == '0' ? 'off' : 'on'} ` +
-    `msaa ${q.get('a') == '1' ? '4x' : q.get('a') == '0' ? 'off' : 'tier'} ratio ${q.get('r') || 'tier'} bloom ${q.get('bloom') == '0' ? 'off' : 'on'} ` +
+  const mirror = TIERS[tier * TIER_N + T_MIRROR] ? 'on' : q.get('m') == '0' ? 'off' : `none at ${'LMH'[tier]}`;
+  return `tier ${'LMH'[tier]} scale ${f2(scale)}${q.get('g') == '0' ? ' (held)' : ''}${FEAT_PROBE && q.get('p') == '1' ? ' probe on' : ''} cap ${S[S_CAP] || 'off'} mirror ${mirror} ` +
+    `msaa ${q.get('a') == '1' ? '4x' : q.get('a') == '0' ? 'off' : 'tier'} ratio ${q.get('r') || 'tier'} bloom ${q.get('bloom') == '0' ? 'gain 0 (first bloom pass still runs)' : 'on'} ` +
     `fmt ${q.get('fmt') || 'default'} layers ${off.length ? 'off: ' + off.join(',') : 'all'} sound ${S[S_SOUND] ? 'on' : 'off'}`;
 }
 
@@ -213,12 +228,12 @@ const SWITCHES: [string, string, string[], number][] = [
   ['tier', 'tier', ['0:low', '1:medium', '2:high'], 0],
   ['cap', 'c', ['30:30', '60:60', '0:off'], 0],
   ['governor', 'g', ['1:on', '0:held'], 0],
-  ['gov probe', 'p', ['0:off', '1:fence 60%'], 0],
+  ['gov probe', 'p', FEAT_PROBE ? ['0:off', '1:fence 60%'] : ['0:not in this build'], 0],
   ['scale (held)', 's', ['0.5:.5', '0.6:.6', '0.75:.75', '0.85:.85', '1:1'], 0],
   ['mirror', 'm', ['1:on', '0:off'], 0],
   ['msaa', 'a', [':tier', '0:off', '1:4x'], 0],
   ['ratio cap', 'r', [':tier', '1:1', '1.5:1.5', '2:2', '3:3'], 0],
-  ['bloom', 'bloom', ['1:on', '0:off'], 1],
+  ['bloom', 'bloom', ['1:on', '0:gain 0'], 1],
   ['targets', 'fmt', [':default', 'aaa:16F', 'bbb:11F', 'ccc:8bit'], 1],
   ['sound', 'snd', ['1:on', '0:off'], 0],
 ];
@@ -360,7 +375,7 @@ function read(): string {
     `draws ${drawsLast} triangles ${k0(trisLast)} a frame`,
     `timer query: ${timerExt ? `median ${f2(pct(timerMs.slice(-300), 0.5))} p95 ${f2(pct(timerMs.slice(-300), 0.95))} ms` : timerExt === null ? 'not offered' : '…'}`,
     `fence: median ${f1(pct(fenceMs.slice(-300), 0.5))} p95 ${f1(pct(fenceMs.slice(-300), 0.95))} ms, past 60% of the interval ${share(fenceMs.slice(-300))}% (n ${fenceMs.length})`,
-    `governor probe ${q.get('p') == '1' ? 'on' : 'off'}: ${gov[0]} probes, ${gov[0] ? f1(100 * gov[1]! / gov[0]) : '0'}% busy at 60%`,
+    `governor probe ${probeState()}: ${gov[0]} probes, ${gov[0] ? f1(100 * gov[1]! / gov[0]) : '0'}% busy at 60%`,
     `first frame ${f1(firstFrame / 1000)} s`,
     setting(),
     renderer(),
@@ -387,27 +402,36 @@ function startBench(seconds: number): void {
   cameraMode(MODE_TOUR);
   document.body.classList.remove('labon');
   const now = performance.now();
-  bench = { end: now + seconds * 1000, ms: [], cpu: [], scales: [scale], tiers: [tier], ticks0: ticks, frames0: frames, t0: now, gov0: devGov(q.get('g') == '0' ? 1 : 0, q.get('p') == '1' ? 1 : 0), timer: [], fence: [], draws: [], tris: [] };
+  bench = { hid: 0, hidAt: -1, hides: 0, end: now + seconds * 1000, ms: [], cpu: [], scales: [scale], tiers: [tier], ticks0: ticks, frames0: frames, t0: now, gov0: devGov(q.get('g') == '0' ? 1 : 0, q.get('p') == '1' ? 1 : 0), timer: [], fence: [], draws: [], tris: [] };
   draw();
 }
+
+/** A hidden spell during a bench: left out of its time, and the bench runs that much longer. */
+document.addEventListener('visibilitychange', () => {
+  if (!bench) return;
+  const now = performance.now();
+  if (document.hidden) bench.hidAt = now, bench.hides++;
+  else if (bench.hidAt >= 0) bench.hid += now - bench.hidAt, bench.end += now - bench.hidAt, bench.hidAt = -1;
+});
 
 function finishBench(): void {
   const b = bench!;
   bench = null;
-  const now = performance.now(), sec = (now - b.t0) / 1000;
+  const now = performance.now(), sec = (now - b.t0 - b.hid) / 1000;
   const gov = devGov(q.get('g') == '0' ? 1 : 0, q.get('p') == '1' ? 1 : 0);
   const probes = gov[0]! - b.gov0[0]!, busy = gov[1]! - b.gov0[1]!;
   const tm = b.timer, fm = b.fence;
   const long = b.ms.filter((x) => x > 1400 / (S[S_CAP] || 60)).length;
   lastSummary = [
     `SC64K LAB BENCH (${window.LABSET == 'release' ? 'release switches' : 'all picture switches'}) ${new Date().toISOString().slice(0, 16)}Z`,
+    ...(b.hid > 0 ? [`INTERRUPTED: page was hidden for ${f1(b.hid / 1000)} s (hidden ${b.hides}x); that time is left out and the bench ran that much longer`] : []),
     `${f1(sec)} s: ${b.ms.length} frames = ${f1(b.ms.length / sec)}/s, ${f1((ticks - b.ticks0) / sec)} ticks/s`,
-    `interval ms: median ${f1(pct(b.ms, 0.5))} p95 ${f1(pct(b.ms, 0.95))} p99 ${f1(pct(b.ms, 0.99))} max ${f1(pct(b.ms, 1))}; long ${f1(100 * long / Math.max(1, b.ms.length))}%`,
+    `interval ms: median ${f1(pct(b.ms, 0.5))} p95 ${f1(pct(b.ms, 0.95))} p99 ${f1(pct(b.ms, 0.99))} max ${f1(pct(b.ms, 1))}; long (over 1.4x the target) ${f1(100 * long / Math.max(1, b.ms.length))}%`,
     `cpu ms/frame: median ${f2(pct(b.cpu, 0.5))} p95 ${f2(pct(b.cpu, 0.95))}`,
     `draws ${Math.round(pct(b.draws, 0.5))} triangles ${k0(pct(b.tris, 0.5))} (median a frame)`,
     `timer query: ${timerExt ? `median ${f2(pct(tm, 0.5))} p95 ${f2(pct(tm, 0.95))} ms (n ${tm.length})` : 'not offered'}`,
     `fence: median ${f1(pct(fm, 0.5))} p95 ${f1(pct(fm, 0.95))} ms, past 60% of the interval ${share(fm)}% (n ${fm.length})`,
-    `governor probe ${q.get('p') == '1' ? 'on' : 'off'}: ${probes} probes, ${probes ? f1(100 * busy / probes) : '0'}% busy`,
+    `governor probe ${probeState()}: ${probes} probes, ${probes ? f1(100 * busy / probes) : '0'}% busy`,
     `scale ${b.scales.map(f2).join(' > ')} (${b.scales.length - 1} changes)  tier ${b.tiers.map((t) => 'LMH'[t]).join(' > ')}`,
     `buffer ${sceneW}x${sceneH}  css ${innerWidth}x${innerHeight} @${devicePixelRatio}`,
     `first frame ${f1(firstFrame / 1000)} s`,

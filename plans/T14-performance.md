@@ -193,7 +193,8 @@ resuming after D-25's clean stop). This section is the record; the run log says 
 npm run build; npm run lab
 ```
 
-`npm run build` writes `dist/synthwave-city-64k.html` (the candidate, 65,356 bytes on 2026-12-07);
+`npm run build` writes `dist/synthwave-city-64k.html` (the candidate, 65,396 bytes after review
+round 5 on 2026-12-07);
 `npm run lab` writes `dist/lab.html` (every picture switch on) and `dist/lab-release.html` (the
 release's switches). Neither lab file is capped or shipped.
 
@@ -204,7 +205,9 @@ npm run serve -- --for 45
 ```
 
 It blocks (run it in the background) and logs every request with its time, so you can see when
-the phone has opened a page. It serves only the files directly inside `dist/`; `/` lists them.
+the phone has opened a page. It serves only the regular files directly inside `dist/` (never a
+symbolic link out of it); `/` lists them; a malformed request gets 400 and the server stays up
+(review round 5).
 The operator maps their own tailnet address to this PC's port 5210; this build runs no `tailscale`
 command. Stop it with Ctrl+C or let `--for` end it; check that nothing listens on 5210 afterwards.
 
@@ -226,10 +229,18 @@ port 5210):
 >    motion looked smooth, whether the picture looks good enough at the phone's size, and anything
 >    that looked or sounded wrong.
 
+If a text begins with `INTERRUPTED: page was hidden for N s`, the screen went off or the page
+was left during that bench: the hidden time is left out and the bench ran that much longer, so
+the numbers still describe a minute of drawing, but ask for that bench again if the operator can
+(a phone that slept may have cooled). The summary says `mirror none at L` when the governor ended
+the bench at Low, `bloom gain 0 (first bloom pass still runs)` for the bloom switch, and `probe not
+in this build` in `lab-release.html`.
+
 Why each step: 2 is the build as it would ship (with every picture feature on, which is what the
 final squeeze will try to bring back); 4 says what the mirror costs on the phone; 5 says whether
 the GPU probe helps or, as on this desktop, walks the tier down; 6 is the candidate itself, which
-the lab cannot replace for heat (`?q=medium` starts at Medium whatever the lab left stored). If the
+the lab cannot replace for heat (`?q=medium` starts at Medium whatever the lab left stored; since
+review round 5 a governor step from there never raises the stored tier). If the
 operator has time for more, `ADDRESS/lab-release.html` and one bench there says what the
 switched-off features cost.
 
@@ -237,7 +248,7 @@ switched-off features cost.
 
 | The operator reports | It means | M5 does |
 |---|---|---|
-| Bench 1: about 60 frames/s, "long" under 1%, scale 1.00 with 0 changes; phone cool or warm after 10 min | Medium holds 60 at full size with headroom the governor cannot see but the hand can | Nothing to the touch tier; `FEAT_PROBE` stays off and its code can go (T16 gets about 0 bytes back, it is already off); record the readings in `docs/PERF.md` |
+| Bench 1: about 60 frames/s, "long (over 1.4x the target)" under 1%, scale 1.00 with 0 changes; phone cool or warm after 10 min | Medium holds 60 at full size with headroom the governor cannot see but the hand can | Nothing to the touch tier; `FEAT_PROBE` stays off and its code can go (T16 gets about 0 bytes back, it is already off); record the readings in `docs/PERF.md` |
 | Bench 1 holds 60 at scale 1.00, but the phone is hot after 10 min | The work per frame is too much for the phone's sustained power, though it meets the deadline | Lower Medium's cost: ratio cap 1.5 to 1.25 (or Medium's scale range to 0.6 to 0.85), then the mirror target smaller (0.5 to 0.35); if bench 3 held its tier with fewer scale changes, turn `FEAT_PROBE` on (80 to 100 bytes of the 180 of room) |
 | Bench 1: scale changes, or tier ends at L | The phone cannot hold Medium at full size | Compare bench 2: if the mirror off holds 60 at 1.00, make Medium's mirror smaller or drop layers from it on touch; otherwise lower the ratio cap. Check the floor's render height (Decision log) |
 | Bench 2 (mirror off) clearly better than bench 1 (more frames, fewer scale changes, fence median well down) | The mirror pass is the phone's main cost | Smaller mirror target on Medium, fewer mirrored layers, or no mirror mipmaps on touch (hand-over item) |
@@ -354,7 +365,46 @@ another task's path is one logged step that can be reverted alone.
   are unchanged. Cost about 8 bytes (whole file, the change taken back out, zopfli noise about
   the same size).
 
+- [x] 2026-12-07 (review round 5, executor for the orchestrator; findings 1, 2, 5, 10 the rule, 11
+  the probe, 13, 14, 15 the lab; 3 and 16 in T00's server, 4 and 6 in T13's page, 8 in T00's
+  engine). Each confirmed first on the code as it was:
+  - `tests/gov/rule.test.ts`, eight new cases (`.tmp/R5/rule-before.txt`: 5 failed on the old rule).
+    1: the reviewer's 75 Hz sequence asked for the tier at frame 275 (120 after the warm-up); of
+    the engine's own cap simulated on 60 to 165 Hz displays at cap 60 and 30 (and 1 ms jitter),
+    75 Hz cap 60 and 90 Hz cap 60 with jitter stepped. 2: 40 ms frames to the floor, then good
+    frames: tier step at the 31st good frame (the reviewer's number), and at the first one when
+    the load ran into the wait. 10: from 0.8 the scale never rose in 12,000 frames. 5: a 4 s drag
+    (a resize every third frame, 35 ms frames) stepped the tier. Passing on both: a slow device
+    (25 and 45 ms) steps, a pause (interval 0, or one 5 s interval), the start and the hold.
+  - The page (`tests/app/e-review5.input.mjs`, 5 and 8 there; `.tmp/R5/base.html`, the release
+    before the round): 5 a 3 s drag with four 35 ms frames after each resize took the canvas from
+    1280 to 1080 px with the window at 1200 and the stored tier from 2 to 1; 8 all 3 record
+    uploads of a governor tier step came after a list upload in the same frame.
+  - The lab (`tests/gov/lab-review5.mjs` on `.tmp/R5/old/dist`, the lab as it was): 15 a 6 s bench
+    with the page hidden 5 s read 10.6 frames/s and no word of it; 14 `mirror on` at Low, `probe
+    on` in `lab-release.html`; 13 `bloom off`; 11 172 probes in 3 s under the menu, and 0 of 72
+    probes busy with the main thread made late (12 ms busy waits back to back).
+  After: 18 of 18 rule tests, the page checks and `LAB OK` (60.1 frames/s and `INTERRUPTED: page
+  was hidden for 5.0 s`; `mirror none at L`; `probe not in this build`; `bloom gain 0 (first bloom
+  pass still runs)`; 0 probes at the menu, 149 in 4 s after ENTER; 73 of 73 late checks busy).
+  `npm run smoke -- --phone` passes with its timing unchanged: load 50,625, Medium 672 to 604 px
+  and back in 2.0 s; load 202,500, Low (380 px) in 9.5 s (7.8 s before), kept after a reload.
+  Bytes (whole file, level max, each step added to HEAD in `.tmp/R5/old`, `.tmp/R5/variants.mjs`;
+  zopfli moves a single number by 8 to 16): HEAD 65,404; the rule and gov.ts 65,388; + govSized on
+  resize 65,388; + the governor first in the frame 65,404; + govSized on visibility 65,388; + the
+  page's two fixes 65,388. Final file 65,388, room 148.
+
 ## 9. Surprises and discoveries
+
+- **The scale's last step to the floor can be a wasted one** (review round 5, seen in the rule
+  tests): the scale is stepped in doubles, the tier table holds float32. On High (floor 0.7,
+  float32 0.69999999) three steps give 0.7000000000000001, above the floor, so a fourth step
+  "lowers" it to 0.69999999: a reallocation at the same size and a 31-frame wait before the tier
+  step (about a second under load). Medium (0.6 is float32 0.60000002) and Low reach their floor
+  exactly. Not changed (not a finding; about 5 bytes, `s > lo + .01`); for M5 or T16.
+- **A frame interval read one at a time cannot tell cadence from load** (review round 5): a 60
+  cap on a 75 or 90 Hz display draws two interval lengths in turn, one of them 1.33 to 1.6 times
+  the target, while holding 60 a second exactly. Only an average over a few frames sees that.
 
 - **A fence made outside the frame's task is not flushed** (Chromium 156 on the RTX, 2026-12-07):
   the governor's first probe (a `fenceSync` in a timeout after the frame) read busy on 93% of
@@ -458,6 +508,41 @@ another task's path is one logged step that can be reverted alone.
   `tests/engine/view-gpu.mjs`) has no governor at all; the lab page runs the app, so its governor
   now also waits for ENTER, as the product's does: a lab bench taken at the menu no longer moves
   the scale.
+
+- 2026-12-07 (review round 5) **The rule is a smoothed interval, not a count of long frames**
+  (`src/gov/rule.ts`). Each frame moves an average a tenth of the way to its interval over the
+  target, capped at 2 (busy probe: 2). Down 0.1 over 1.25, up 0.1 under 1.05 once 300 frames have
+  passed since the last step or resize; the average is held at 1 while waiting (120 frames after
+  ENTER, 30 after a step, a resize or the page being shown again), so nothing from a wait or from
+  before a step carries over. Why these numbers: every cadence of the engine's cap on 60 to 165 Hz
+  at cap 60 and 30, with 2 ms of jitter, peaks at 1.10 (the 75 Hz sequence at 1.04); one 50 ms
+  frame in ten peaks at 1.15, one in five at 1.24, one in four steps; the cap of 2 means one stall
+  of any length adds at most 0.1, so three long frames in a row are the least that steps. 1.25 is
+  about 48 frames a second at a 60 cap: a steady 22 ms device now steps (the old rule never did,
+  its line was 23.3 ms), a steady 50 a second does not. Only this shape was built and measured (16
+  bytes under the old rule); a block mean over a fixed window was considered and not built, as it
+  needs a second running sum.
+- 2026-12-07 (review round 5) **The engine tells the rule about reallocations** (`govSized` in the
+  rule's file, called from the engine's resize branch and its visibilitychange handler). It sets
+  the counter to 0 unless the counter is already lower, so a resize never shortens the start's
+  wait or releases a hold. The governor's own steps come through it as well (they resize), which
+  is what the design's "ignores the frame after a resize" meant; the step itself also sets 0.
+- 2026-12-07 (review round 5) **The governor runs first in the frame** (finding 8; the engine is
+  T00's, noted there): a tier step's `setTier` then replaces the street's and air's records before
+  any update fills a list, and a scale step is drawn in the same frame. 0 bytes net (the variant
+  steps measured 16 up and 16 down; zopfli noise).
+- 2026-12-07 (review round 5) **The probe** (finding 11): a check that runs more than 2 ms after
+  its deadline counts as busy (it cannot tell a fence that signalled in time from one that
+  signalled late, and the main thread missed the deadline either way); no probe is issued unless
+  the rule counts (`govOn()`: not held, past the 120 frames after ENTER). Release cost 0
+  (`FEAT_PROBE` off).
+- 2026-12-07 (review round 5) **The lab**: a hidden spell is left out of the bench and the bench is
+  extended by it, rather than restarted (a phone screen that times out once should not throw away
+  a minute; the summary's first line says INTERRUPTED with the hidden time so the reader knows);
+  the frame with interval 0 after it is not counted as an interval. Bloom: labelled `gain 0 (first
+  bloom pass still runs)` rather than made really off, because making it off means a change in
+  `src/post` (T03's), whose final pass reads the first level. Mirror and probe readouts say what is
+  really running.
 
 ## 11. Contract change requests
 

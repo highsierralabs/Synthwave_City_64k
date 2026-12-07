@@ -9,7 +9,11 @@
 // The probe (FEAT_PROBE): at the end of a frame (a timeout set in govFrame runs after the engine's
 // loop callback has drawn the whole frame) a fenceSync goes in after the frame's commands;
 // at 60% of the target interval a timeout asks whether it has signalled. Not yet means the GPU is
-// still busy with that frame: no headroom, a long frame for the rule. One probe at a time. Only the
+// still busy with that frame: no headroom, a long frame for the rule. A timeout that runs more than
+// 2 ms late cannot tell a fence that signalled in time from one that signalled after the deadline,
+// so it counts as busy too: the main thread missed the deadline either way (review round 5, finding
+// 11). One probe at a time, and only while the rule counts (not under the title or the menu, not in
+// the wait after ENTER). Only the
 // fence is used, not a timer query: fenceSync is core WebGL2 in every browser, a timer query is an
 // extension that Firefox and WebKit here lack (AGENTS.md) and Android Chrome may lack too [I]; the
 // lab page (dev/lab) reads both on the phone, so the checkpoint can say whether the fence is worth
@@ -24,13 +28,15 @@ import { frameMs, scale, setScale, setTier, tier } from './engine';
 import { gl } from './gl';
 import { S, S_CAP, T_SCALE_MAX, T_SCALE_MIN, TIER_N, TIERS } from './contracts';
 import { FEAT_PROBE } from './features';
-import { govRule } from './gov/rule';
+import { govOn, govRule } from './gov/rule';
 
 /** 1 when the last probe found the GPU still busy at 60% of the target interval; read once. */
 let busy = 0;
 /** Non-zero (the timeout's id) while a probe is out. */
 let probing: ReturnType<typeof setTimeout> | 0 = 0;
 let sync: WebGLSync;
+/** When the probe's answer is due (performance.now() ms). */
+let probeDue = 0;
 // DEV: the lab page's hold and probe switches, and the probe's tally (answers, of which busy).
 let devHold = 0;
 let devProbe = 0;
@@ -48,14 +54,15 @@ export function devGov(hold: number, probe: number): number[] {
 /** Called once by the app after boot(), before run(). Nothing to do: the tier to keep is the app's. */
 export function govInit(): void {}
 
-/** Called by the engine's loop once per drawn frame, after the updates and before the passes. */
+/** Called by the engine's loop once per drawn frame, before the sizes and the updates (a step takes
+ *  effect in the same frame). */
 export function govFrame(): void {
   if (DEV && devHold) return;
   const o = tier * TIER_N;
   const s = govRule(frameMs, busy, S[S_CAP]!, scale, TIERS[o + T_SCALE_MIN]!, TIERS[o + T_SCALE_MAX]!);
   busy = 0;
   s ? setScale(s) : tier && setTier(tier - 1);
-  if (FEAT_PROBE && !probing && (!DEV || devProbe)) probing = setTimeout(probe);
+  if (FEAT_PROBE && !probing && govOn() && (!DEV || devProbe)) probing = setTimeout(probe);
 }
 
 function probe(): void {
@@ -63,11 +70,12 @@ function probe(): void {
   // Without the flush the fence sat in Chromium's command buffer until the next frame's commands
   // went out, so it read busy on 93% of frames on the RTX while its timer query read 1.7 ms.
   gl.flush();
+  probeDue = performance.now() + 600 / (S[S_CAP]! || 60);
   setTimeout(check, 600 / (S[S_CAP]! || 60));
 }
 
 function check(): void {
-  busy = gl.getSyncParameter(sync, 37140) != 37145 ? 1 : 0; // SYNC_STATUS, SIGNALED
+  busy = performance.now() > probeDue + 2 || gl.getSyncParameter(sync, 37140) != 37145 ? 1 : 0; // SYNC_STATUS, SIGNALED
   gl.deleteSync(sync);
   probing = 0;
   if (DEV) devProbes++, devBusy += busy;
