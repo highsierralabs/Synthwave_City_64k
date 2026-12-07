@@ -1,12 +1,12 @@
 ---
 id: T06-buildings
 title: Neon towers
-status: draft
+status: ready
 depends_on: [T00, T02, T03]
 owns: [src/buildings/**, tests/buildings/**, plans/T06-buildings.md]
 reads: [architecture.md, AGENTS.md, src/contracts.ts, src/common.glsl, src/gl.ts, src/engine.ts, src/plan/index.ts, docs/original/picture.md]
 budget: 8500
-updated: 2026-12-06
+updated: 2026-12-07
 ---
 
 # T06: neon towers

@@ -1,12 +1,12 @@
 ---
 id: T12-camera
 title: The ride
-status: draft
+status: ready
 depends_on: [T00, T02]
 owns: [src/camera/**, tests/camera/**, plans/T12-camera.md]
 reads: [architecture.md, AGENTS.md, src/contracts.ts, src/engine.ts, src/plan/index.ts, docs/original/behaviour.md]
 budget: 4300
-updated: 2026-12-06
+updated: 2026-12-07
 ---
 
 # T12: the ride

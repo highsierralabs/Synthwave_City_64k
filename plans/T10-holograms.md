@@ -1,12 +1,12 @@
 ---
 id: T10-holograms
 title: Holographic billboards
-status: draft
+status: ready
 depends_on: [T00, T02, T03]
 owns: [src/holo/**, tests/holo/**, plans/T10-holograms.md]
 reads: [architecture.md, AGENTS.md, src/contracts.ts, src/common.glsl, src/gl.ts, src/engine.ts, src/plan/index.ts, docs/original/moving.md]
 budget: 5400
-updated: 2026-12-06
+updated: 2026-12-07
 ---
 
 # T10: holographic billboards

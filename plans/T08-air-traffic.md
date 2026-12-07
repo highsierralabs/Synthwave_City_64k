@@ -1,12 +1,12 @@
 ---
 id: T08-air-traffic
 title: Flying traffic
-status: draft
+status: ready
 depends_on: [T00, T02, T03]
 owns: [src/air/**, tests/air/**, plans/T08-air-traffic.md]
 reads: [architecture.md, AGENTS.md, src/contracts.ts, src/common.glsl, src/gl.ts, src/engine.ts, src/plan/index.ts, docs/original/moving.md]
 budget: 5800
-updated: 2026-12-06
+updated: 2026-12-07
 ---
 
 # T08: flying traffic

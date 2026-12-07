@@ -1,12 +1,12 @@
 ---
 id: T04-sky
 title: The synthwave sky
-status: draft
+status: ready
 depends_on: [T00, T03]
 owns: [src/sky/**, tests/sky/**, plans/T04-sky.md]
 reads: [architecture.md, AGENTS.md, src/contracts.ts, src/common.glsl, src/gl.ts, src/engine.ts, docs/original/picture.md]
 budget: 3200
-updated: 2026-12-06
+updated: 2026-12-07
 ---
 
 # T04: the synthwave sky

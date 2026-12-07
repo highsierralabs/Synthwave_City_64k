@@ -1,12 +1,12 @@
 ---
 id: T07-street-life
 title: Busy streets
-status: draft
+status: ready
 depends_on: [T00, T02, T03]
 owns: [src/street/**, tests/street/**, plans/T07-street-life.md]
 reads: [architecture.md, AGENTS.md, src/contracts.ts, src/common.glsl, src/gl.ts, src/engine.ts, src/plan/index.ts, docs/original/moving.md]
 budget: 6800
-updated: 2026-12-06
+updated: 2026-12-07
 ---
 
 # T07: busy streets

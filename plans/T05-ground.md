@@ -1,12 +1,12 @@
 ---
 id: T05-ground
 title: Streets, plazas and the wet reflection
-status: draft
+status: ready
 depends_on: [T00, T02, T03]
 owns: [src/ground/**, tests/ground/**, plans/T05-ground.md]
 reads: [architecture.md, AGENTS.md, src/contracts.ts, src/common.glsl, src/gl.ts, src/engine.ts, src/plan/index.ts, docs/original/picture.md]
 budget: 5000
-updated: 2026-12-06
+updated: 2026-12-07
 ---
 
 # T05: streets, plazas and the wet reflection

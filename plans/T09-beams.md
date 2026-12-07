@@ -1,12 +1,12 @@
 ---
 id: T09-beams
 title: Shafts of light
-status: draft
+status: ready
 depends_on: [T00, T02, T03]
 owns: [src/beams/**, tests/beams/**, plans/T09-beams.md]
 reads: [architecture.md, AGENTS.md, src/contracts.ts, src/common.glsl, src/gl.ts, src/engine.ts, src/plan/index.ts, docs/original/moving.md]
 budget: 3000
-updated: 2026-12-06
+updated: 2026-12-07
 ---
 
 # T09: shafts of light
