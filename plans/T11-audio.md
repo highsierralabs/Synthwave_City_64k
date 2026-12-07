@@ -1,11 +1,11 @@
 ---
 id: T11-audio
 title: The radio
-status: ready
+status: done
 depends_on: [T00]
 owns: [src/audio/**, tests/audio/**, plans/T11-audio.md]
 reads: [architecture.md, AGENTS.md, src/contracts.ts, src/engine.ts, docs/original/behaviour.md]
-budget: 5500
+budget: 6500
 updated: 2026-12-07
 ---
 
@@ -348,23 +348,23 @@ Firefox and WebKit the same, noting any check a headless engine cannot run.
 
 | Id | Feature | Planned | End state |
 |---|---|---|---|
-| AUD-01 | Transport and scheduler | kept: 25 ms, 0.2 s ahead, late steps dropped, late pad | |
-| AUD-02 | Song structure | kept (rules; own random streams) | |
-| AUD-03 | Drums generator | kept; §2.2's simplifications only if short | |
-| AUD-04 | Bass line | kept | |
-| AUD-05 | Pads | kept; two persistent banks | |
-| AUD-06 | Arpeggio | kept; two alternating cells | |
-| AUD-07 | Lead | kept | |
-| AUD-08 | Ambience fly-bys and bed | simplified bed (one channel, one LFO); first to go | |
-| AUD-09 | Swing | kept; second to go | |
-| AUD-10 | Five stations | kept, hall length as send level; third and fourth to go | |
-| AUD-11 | Voices | simplified: two oscillators a cell (bass loses its second saw, glass its second triangle, flute its breath, keys its tine); tuning whistle cut | |
-| AUD-12 | Mix bus | simplified: one 1.5 s convolver, gated room as envelope, direct duck, one chorus delay | |
-| AUD-13 | Stations keep broadcasting | kept, no mixer rebuild | |
-| AUD-14 | Beat signal | kept exactly | |
-| AUD-15 | iPhone silent switch | kept, untestable here | |
-| AUD-16 | Start, mute, volume, suspend | kept; volume fixed at .49 | |
-| AUD-17 | Run-time cost | the goal: 0 nodes a second, one convolver | |
+| AUD-01 | Transport and scheduler | kept: 25 ms, 0.2 s ahead, late steps dropped, late pad | kept: 25 ms timer, 0.2 s ahead of max(now, quiet), late steps dropped, late pad starts now, shortened (transport tests) |
+| AUD-02 | Song structure | kept (rules; own random streams) | kept: forms, key moves, chorus choice, colours, half-speed break, turnaround, third chorus +2, energy table and its ease (unit tests, scores); own random streams |
+| AUD-03 | Drums generator | kept; §2.2's simplifications only if short | kept; none of the listed simplifications taken; the hats lose their +-0.18 pans (one hat channel) |
+| AUD-04 | Bass line | kept | kept (scores; unit tests: in scale, at or above 33) |
+| AUD-05 | Pads | kept; two persistent banks | kept: two persistent banks of four, pans -0.45 0.45 -0.2 0.2, a long chord on the even bar |
+| AUD-06 | Arpeggio | kept; two alternating cells | kept: two alternating cells at -0.45 and +0.45 |
+| AUD-07 | Lead | kept | kept, slides included |
+| AUD-08 | Ambience fly-bys and bed | simplified bed (one channel, one LFO); first to go | simplified: the bed is white noise low-passed at 240 Hz with one LFO (no brown noise, no 850 Hz band); whoosh kept; behind FEAT_AMBIENCE (saves 178 bytes) |
+| AUD-09 | Swing | kept; second to go | kept, Plaza only; behind FEAT_SWING (saves 16 bytes) |
+| AUD-10 | Five stations | kept, hall length as send level; third and fourth to go | kept: the original tables, hall length as reverb send; variants behind FEAT_VARIANTS (saves 282), stations 4 and 5 behind FEAT_STATIONS5 (saves 186) |
+| AUD-11 | Voices | simplified: two oscillators a cell (bass loses its second saw, glass its second triangle, flute its breath, keys its tine); tuning whistle cut | simplified: two oscillators a cell (bass loses a saw, glass its octave sine, flute its breath, keys its tine, leads their third oscillator); a new sine per kick; tuning whistle cut, tuning noise kept |
+| AUD-12 | Mix bus | simplified: one 1.5 s convolver, gated room as envelope, direct duck, one chorus delay | simplified: one 1.5 s convolver, gated room as the snare envelope, direct duck, one chorus delay, no bass drive, no high shelf, a tanh soft clamp |
+| AUD-13 | Stations keep broadcasting | kept, no mixer rebuild | kept: shared start time, the bar in progress at the quiet time, no mixer rebuild (live: five switches make no node but the kicks) |
+| AUD-14 | Beat signal | kept exactly | kept exactly through the engine beat() (live: 0 backward steps, .y matches, lag one frame plus output latency) |
+| AUD-15 | iPhone silent switch | kept, untestable here | kept: the assignment runs before the AudioContext in the DEV page and in the packed file (Chromium, Firefox); the silent switch itself is untestable here |
+| AUD-16 | Start, mute, volume, suspend | kept; volume fixed at .49 | kept: volume fixed at 0.49 x 0.49, mute, hide and show with fades (live checks) |
+| AUD-17 | Run-time cost | the goal: 0 nodes a second, one convolver | node churn 1.2 to 3.3 a second (kicks) against 52 to 147 (2.2 to 3.0 %); one convolver; audio-thread load about the original's (Surprises) |
 
 **Human checks.** Nobody will listen to this before the operator does: every check above measures
 signals, not music. The operator's ear decides, at the phone checkpoint (design §6.3) and at the end:
@@ -390,15 +390,165 @@ per voice.
 
 ## 8. Progress
 
-- [ ] Not started.
+- [x] 2026-12-06 Started. Sections 2 and 4 checked against the files T00 built (below, Decision log).
+- [x] 2026-12-06 M1. `synth.ts` (graph, cells, kick, noise channels, reverb, delay, master,
+  scheduler), checked on the real generator rather than a fixed pattern (Decision log).
+  `tests/audio/browser/render.mjs` (+ `page.js`, `analyse.js`, `count.js`, `lib.mjs`), `cost.mjs`,
+  and the baseline driver `.tmp/T11/orig/entry.js` (the original's sources at 9e8f90c). Evidence:
+  Chromium, Sunset bars 0-15: peak -7.71 dBFS, 0 clicks, NaN 0, nodes built 145 (31 oscillators,
+  one 2 x 1.5 s convolver), **0 created after build**. Firefox, same render: peak -7.74, 0 clicks
+  (its `OfflineAudioContext` has no `suspend`; the page schedules everything up front there).
+  Stems of the first chorus (bars 24-31): 0 clicks on every stem. Detector self-test: cuts at 0.8,
+  0.4, 0.2, 0.1 of the local peak seen on pad, bass, lead; on the arp only at 0.8. Engine probe
+  (hush in a tail, events inserted out of order, retrigger over a tail): 0 clicks and the expected
+  levels in Chromium and Firefox, identical numbers; WebKit has no Web Audio here (Surprises).
+  Cost: 0 nodes a second against the original's 131.1 (offline, same 64 bars), automation 199
+  calls a second against 141; offline render time 0.91 of the original's (Surprises, Decision log).
+- [x] 2026-12-06 M2. `song.ts`; `tests/audio/song.test.ts` (9 tests) and `transport.test.ts`
+  (5 tests): 14 pass. Each was seen failing: `.tmp/T11/sabotage.mjs` breaks the code twelve ways and
+  ten were caught at once; the eleventh (walk stash not reset on a station change) after a test
+  was added; the twelfth (a switch restarting at bar 0) changes no event, only work done, and is
+  not caught. Scores for bars 0-255 of each station in `shots/T11/score-<station>.txt`: forms,
+  key moves at movement boundaries, the third chorus +2, fills, risers, the lead's call and answer
+  read as AUD-02 to AUD-07 say.
+- [x] 2026-12-06 M3. `index.ts`; `tests/audio/browser/live.mjs` (+ `live-page.js`: the real engine
+  on a canvas, the radio, a real Playwright click). Chromium and Firefox: ALL PASS. Chromium: loop
+  clock 105.31 bpm before start; no AudioContext from `audioStation`/`audioMute` before start;
+  click to `running` 89.8 ms; **R9: `type=playback then AudioContext`** (fake
+  `navigator.audioSession` set before the page runs); 145 nodes at start; beat 104.971 bpm over
+  10 s, 0 backward steps; F lags the audio clock 32.9 to 50.7 ms with outputLatency 40 ms; `.y`
+  equals floor(beat) mod 16, 0 mismatches; muted: volume 0, 104.7 bpm, scheduling continues;
+  five switches round the dial at 112, 84, 120, 78, 105 bpm with 0 nodes and 0 buffers made and
+  frames +1670; hidden: suspended in 77 ms, 0 automation calls in 3 s; shown: 6 events in the
+  first 100 ms against 4.2 normally; no console error or warning. Firefox: the same, click to
+  running 82 ms, lag 15 to 33 ms with outputLatency 22 ms. WebKit: no Web Audio in this build.
+- [x] 2026-12-06 M4. Levels from stems against the original's balance (snare +6 dB, lead +2.4,
+  kick +2, Obsidian's bass level 0.55 to 1 and grit +5 dB, because its bass drive is not built).
+  `render.mjs --station all`, bars 0-63 / 192-255, peak before the volume stage and RMS (dBFS):
+  Sunset -7.82 / -7.97, -18.70 / -18.70; Obsidian -8.12 / -8.03, -18.74 / -18.65; Velvet -7.91 /
+  -7.98, -18.99 / -19.29; Starport -7.92 / -7.92, -19.21 / -19.96; Plaza -7.85 / -7.82, -19.09 /
+  -18.80. 0 clicks, NaN 0 everywhere. Stems of the first chorus, all stations: 0 clicks on every
+  stem; kick 11.4 to 15.5 % and bass 13.5 to 35 % of energy above 150 Hz. No silent bar: intro
+  bars 0-3 at -25 to -27 dBFS, every later bar -22 or louder. Kick timing (`--timing`, bars 8-39):
+  tempo 105.0001, 112.0000, 83.9997, 120.0001, 78.0011 bpm; constant offset 12.3 ms (compressor
+  lookahead and the tape delay); spread +-0.04 ms on Sunset, Obsidian, Starport after the kick
+  change (Decision log), +-1.6 ms Velvet and +-4.2 ms Plaza (Surprises); kicks found 96/96, 87/106,
+  48/49, 94/98, 72/73 (the onset finder needs 80 ms of near silence, so a kick two steps after
+  another is not found). WAVs: `shots/T11/<station>.wav`, 60 s each from bar 0, at the level
+  before the volume stage (6 dB louder than shipped).
+- [x] 2026-12-06 M5. Every switch is a real cut point: `render.mjs --off X --station all` (bars
+  16-31) for each switch and all four together: every station it has renders with peak -7.5 to
+  -8.1 dBFS, RMS within 1.12 dB of Sunset's, 0 clicks, no NaN, no page error; with FEAT_AMBIENCE
+  off the bed, its LFO, the whoosh channel and its panner are not built (136 nodes); with
+  FEAT_VARIANTS off 126 nodes (no FM gains, no tape) and every station plays Sunset's voices and
+  gated snare; with FEAT_STATIONS5 off three stations. Bytes per switch: Outcomes.
+- [x] 2026-12-06 M6. `cost.mjs --station all`; `live.mjs` in Chromium (with `renderCapacity`)
+  and Firefox, ALL PASS after the kick change; the packed product (`npm run build`, 16,010 bytes)
+  opened from disk and clicked: `type=playback` then `AudioContext`, state `running`, no error,
+  in Chromium and Firefox; `npm run check:task -- T11`: PASS (typecheck 0 errors, 14 tests, 0
+  import violations, plan 0 problems). Fidelity table filled. **Open: bytes 6,482 against 5,500
+  and the render-time target** (Outcomes); status stays `in-progress` until the orchestrator
+  decides.
 
 ## 9. Surprises and discoveries
 
-None yet.
+- **Playwright's WebKit on this machine has no Web Audio at all** [O]: `AudioContext`,
+  `OfflineAudioContext`, `BaseAudioContext`, `AudioParam` are all `undefined` (WebKit 27.2, user
+  agent "Macintosh"). No WebKit check of the radio can run here; real Safari has Web Audio. In this
+  WebKit `audioStart()` would throw a `ReferenceError` from a click; nothing defends against it
+  (design 5.5 lists no such case) and `smoke` does not click.
+- **Firefox's `OfflineAudioContext` has no `suspend()`** [O]: the test page schedules the whole
+  render up front there; the result matched Chromium's within 0.04 dB.
+- **Persistent voices cost the audio thread about what the original's churn costs** [O]. With no
+  note at all, the graph takes 4.0 s of a 6.5 s offline render of 32 bars; 13 oscillators are
+  0.9 s of it, the convolver about 1.4 s once it has input. Offline render time, same 64 bars,
+  this build against the original: Sunset 0.93, Obsidian 0.97, Velvet 0.82, Starport 0.97, Plaza
+  1.13 (`cost.mjs`). Live `renderCapacity` p50 by station 0.101, 0.100, 0.087, 0.097, 0.087 (max
+  0.120 to 0.131), the original's 0.08 to 0.13 (`docs/original/perf-baseline.md` 6); measured
+  with sibling agents running, so a comparison of load only, not a timing.
+- **A persistent kick oscillator starts every kick at a different phase** [O]: onsets spread
+  +-0.4 to +-4.8 ms around the schedule and each kick's first cycle differed. A new sine per kick
+  brought the spread to +-0.04 ms (Decision log).
+- **Velvet's and Plaza's kick onsets still spread +-1.6 and +-4.2 ms** [O]: the outliers are kicks
+  at other velocities (0.85 on the half and lazy grooves' later kicks); with their weak beater
+  click and the tanh drive, the onset finder's 20 % crossing moves by a half cycle. The schedule is
+  sample-exact (tempo within 0.0011 bpm). The finder also misses a kick two steps after another
+  (it needs 80 ms near silence): 87 of 106 on Obsidian.
+- **Rewriting code for repetition saved nothing** [O]: merging two helpers moved the deflated audio
+  part from 6,907 to 6,910 bytes. The tables are about 670 of it (station rows 450, variant rows
+  216); the rest is the generator's rules and the voices.
+- Chromium reported `outputLatency` 0 in one headless run and 40 ms in another [O]; the beat
+  subtracts whatever it reports.
+- The packed file opened in Firefox logs "This page is in Quirks Mode" (the container has no
+  doctype; T00's) [O].
 
 ## 10. Decision log
 
-None yet.
+- 2026-12-06 **Plan checked against the foundation as built.** The files agree with §4: the engine
+  exports one packing function `beat(b, energy)` (`src/engine.ts`), which wraps the beat at
+  `BEATS_PER_LOOP` (7168, a multiple of 64 and 16, so the wrap is seamless) and writes `uTime.z` as
+  beats modulo 64 and `uBeat.y` as `floor(beat) mod 16`; T11 calls it from its update and needs no
+  pinning test. The engine copies `S[S_STATION]` into `uBeat.w`; T11 does not write it.
+  `addUpdate(fn(dt, time))` gets the engine time, which the clock smoother uses as its wall clock
+  (no `performance.now`). Station names live in `STATION_TABLE` in `src/contracts.ts` (T00), so
+  T11's own table carries no names. `STATIONS` is 5; T11 computes `FEAT_STATIONS5 ? STATIONS : 3`.
+  Random numbers: `src/rand.ts` (`hashInts`, `rngSeed`, `rnd`, `rndInt`), not a private generator.
+  The build's switch option is `--off FEAT_X` on `build`, `size` and `shot`, and the test pages use
+  `scripts/lib/bundle.mjs`'s `bundle({ off })`, so M5 needs nothing from T00.
+- 2026-12-06 `navigator.audioSession` is not in TypeScript's DOM library. `src/audio/index.ts`
+  declares it as an optional `Navigator` member (`declare global`), so the R9 line typechecks
+  without a cast.
+- 2026-12-06 M1 was proven on the real generator, not a fixed test pattern: the generator was
+  written alongside, and rendering it exercises every voice, retrigger and chord change the pattern
+  would have, at the real density.
+- 2026-12-06 **The kick takes M1's fallback: a new oscillator and envelope gain per kick** (2 nodes,
+  disconnected on `ended`), into the persistent drive stage; the hush silences the latest kick. Why:
+  the persistent oscillator gave every kick a different start phase (Surprises). Cost: 1.2 to 3.3
+  nodes a second by station, 2.2 to 3.0 % of the original's; R6 row (d) asks for at most 25 %.
+  §6 "Cost" therefore reads "after the first `audioStart`: only the kicks, 2 nodes each"; the
+  render and live checks count exactly that.
+- 2026-12-06 Voices as built (§2.3 changed in these points): one hat channel for closed and open
+  hats (a closed hat chokes an open one), without the +-0.18 pans; the snare's noise is one
+  band-pass per variant (gated 2.6 kHz Q 0.5, soft 3.4 kHz, clap 1.2 kHz Q 1.1) with the gated
+  room as its envelope (hit, drop to a hold of 0.6 x tone, cut at 0.25 s); snare body and toms
+  share the body cell (a triangle and a sine at 1.5 x, sliding down 5 or 7 semitones). A cell
+  variant is 18 one-character columns; every time constant is c x c / 2000 s. The master's soft
+  clamp is `0.49 tanh(x / 0.49)` through the kick's tanh curve (one curve, no second shaper
+  shape); the original's is linear to 0.36. The reverb impulse falls 60 dB over 1.5 s and the
+  convolver normalises it (its default).
+- 2026-12-06 A switch applies the new station's sound (wave types, Q, detune, delay time, levels)
+  when the first note of the new station is scheduled, 0.25 s after the hush at the earliest, so no
+  wave type changes under a sounding voice. `begin()` resets the quiet time.
+- 2026-12-06 Levels set in M4 from the stems (Progress). Obsidian's bass level 0.55 became 1: the
+  original's value compensated a bass drive stage this build does not have.
+- 2026-12-06 **Offline render time: the target "at most half the original's" is not met** (0.82 to
+  1.13) and is left as measured, not loosened: the persistent graph runs whether or not it sounds.
+  The lever, if T14 wants one: fewer always-running oscillators (one pad bank of four voice-led
+  cells instead of two banks saves 8 oscillators, 4 filters and 4 gains; measured, 13 oscillators
+  were 22 % of the idle cost). Not taken: it changes how chords move (AUD-05).
+- 2026-12-06 The unit tests run with every switch on (Vitest reads `src/features.ts`); each cut
+  variant is proven by bundling it (`--off`) and rendering every station it has (M5), not by the
+  unit tests.
+- 2026-12-06 **Bytes: 6,482 against 5,500, over by 982 with every switch on; 5,840 with all four
+  off.** Every ladder rung is behind its switch and measured (Outcomes). No further cut is taken
+  here: the next ones would be features §3 does not list, and AGENTS.md says to report the
+  measured bytes for the orchestrator to rebalance.
+
+- 2026-12-06 (orchestrator, closing the task): **budget raised from 5,500 to 6,500, provisionally.**
+  Measured 6,482; 5,840 with all four switches off; restructuring saved nothing. With wave 1
+  landed the file is 16,010 bytes and the remaining budgets sum to about 45,400, so the audio fits
+  today. The radio is second in line for bytes (R4): if the assembled file needs room for the
+  picture, T16 turns this plan's switches off in order and, if that is not enough, asks for
+  further rungs here (two pad voices instead of four, three stations to two, the lead). Design
+  D-16.
+- 2026-12-06 (orchestrator): the plan's own target "offline render at most half the original's
+  time" was not met (0.82 to 1.13 of it; live load 0.09 to 0.10 against the original's 0.08 to
+  0.13) and is **not** loosened: it is handed to T14 as an open cost item, with the executor's
+  lever (one bank of four pad voices). R6 row (d), the agreed measure, is met: 1.2 to 3.3 nodes a
+  second against the original's 53 to 147 in the same runs.
+- 2026-12-06 (orchestrator): plan set `done` with those two items open and recorded; the work
+  itself passed its checks (the orchestrator re-ran `check:task` and `tests/audio/browser/live.mjs`:
+  ALL PASS).
 
 ## 11. Contract change requests
 
@@ -406,4 +556,44 @@ None.
 
 ## 12. Outcomes and retrospective
 
-Not finished.
+**Against Purpose.** Five stations play from one generator, each with its tempo, scale, keys,
+progressions, groove, patterns and sound; tuning in lands in the bar in progress of a song that
+kept its place; the beat drives F from the audio clock and the loop clock stands in otherwise; the
+R9 line runs before the context. Node churn is 2.2 to 3.0 % of the original's (only the kicks). The
+audio thread's load is about the original's, not lower (Surprises), and the module is over its byte
+budget.
+
+**Bytes** (`npm run size -- audio`, marginal packed): **6,482 against 5,500 (OVER by 982)** with
+every switch on. Off one at a time: FEAT_AMBIENCE 6,304 (saves 178), FEAT_SWING 6,466 (16),
+FEAT_VARIANTS 6,200 (282), FEAT_STATIONS5 6,296 (186); all four off 5,840 (saves 642), still 340
+over. The whole file built at 16,010 bytes with most layers still stubs.
+
+**Graph** (`render.mjs`, `live.mjs`, `cost.mjs`): 143 nodes at start (30 oscillators, 25 biquads,
+one 2 x 1.5 s convolver, no ConstantSource, 9 stereo panners, 2 wave shapers, 1 compressor);
+after start only the kicks, 2 nodes each: 2.9, 3.3, 1.2, 3.3, 1.6 a second for Sunset, Obsidian,
+Velvet, Starport, Plaza, against the original's 131.1, 147, 52.8, 146.6, 52.5 in the same offline
+runs (42 to 180 live, perf-baseline 6). Polyphony fixed by construction: 13 cells, the kick, 7
+noise channels and the bed. Automation 196, 216, 87, 218, 94 calls a second. Offline render time
+0.93, 0.97, 0.82, 0.97, 1.13 of the original's (target 0.5, not met). Live `renderCapacity` p50
+0.101, 0.100, 0.087, 0.097, 0.087.
+
+**Sound** (M4, Progress): peak before the volume stage -7.8 to -8.1 dBFS on every station and
+window; RMS within 1.3 dB of Sunset's; 0 clicks on the mix and on every stem of every station;
+kick 11 to 16 % and bass 13 to 35 % of their energy above 150 Hz; no silent bar outside the intro;
+tempo exact. The kick onset spread acceptance (0.5 ms) holds on three stations, not on Velvet and
+Plaza (Surprises: the onset finder, not the schedule).
+
+**Frame cost.** No draw. One update a frame (a few multiplications, two `locate` calls that walk
+at most one movement, no allocation).
+
+**Not verified, and what only ears or a device can judge.** Whether each station sounds like its
+genre and like the original's station, clicks or zipper noise heard on headphones, balance at the
+original's volume, kick and bass on a phone speaker, the pulse landing on the kick on the phone
+(H-T11-1 to H-T11-5: the operator). The iPhone silent switch (H-T11-6): only that the assignment
+happens before the context is shown, with a fake `navigator.audioSession`; nothing here can
+show that Safari then plays with Silent on. WebKit: no Web Audio in this build, so no WebKit
+check ran. The unit tests ran with every switch on only. The audio thread's load on a phone.
+
+**State.** Left `in-progress`: the §6 byte gate (5,500) and the render-time target are not met.
+What the module needs is a decision outside it: a larger budget, more rungs on the radio ladder,
+or a cheaper graph (Decision log lists the lever).
