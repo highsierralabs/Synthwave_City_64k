@@ -182,7 +182,8 @@ Units of work as they were checked and committed by the orchestrator. Times are 
 | 2026-12-06 18:05 | T02 city plan: done. R2 holds for six seeds | `2ea3ed9` | the orchestrator ran `check:task -- T02` (77 tests) and the golden generator (unchanged, same hash) |
 | 2026-12-06 18:10 | T03 post: built; its checks on the real sky and ground wait for them | `5a46196` | `check:task -- T03`; a probe picture through post opened (sun glow, vignette, reflections) |
 | 2026-12-06 18:13 | T01 reference tools: done | `157906f` | `check:task -- T01` (18 tests); a compare pair opened (the original above, this build still black); no server left listening |
-| 2026-12-06 18:50 | T11 audio: built and checked; closed by the orchestrator with its budget raised to 6,500 and its audio-thread load handed to T14 | see the next commit | `check:task -- T11` (14 tests); `tests/audio/browser/live.mjs` ALL PASS, including the playback-audio line before the audio context |
+| 2026-12-06 18:50 | T11 audio: built and checked; closed by the orchestrator with its budget raised to 6,500 and its audio-thread load handed to T14 | af2bdb9, 87baff5 | `check:task -- T11` (14 tests); `tests/audio/browser/live.mjs` ALL PASS, including the playback-audio line before the audio context |
+| 2026-12-06 18:55 | Gate green after wave 1 (16,010 bytes, 49,526 of room); pushed; wave 2 started: T04 to T10 and T12, one Opus executor each | a9ea3f6 | the orchestrator ran npm run gate: GATE OK |
 
 ## Resumptions
 
