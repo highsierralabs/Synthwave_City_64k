@@ -346,6 +346,12 @@ Evidence (2026-12-07, Chromium 156 on the RTX 4070 SUPER unless said):
     0 to -6 marginal, file unchanged. Every `.glsl` in `src/` searched: the only other `#if` that is
     not a plain `#ifdef`/`#ifndef` is `#if TRAIL > 1` (air.glsl), on a local macro, decided by the
     GLSL compiler as intended.
+- [x] 2026-12-07 (T00's review-fix executor, round 2, by the orchestrator's brief) The craft
+  laneSpan pad in `src/air/index.ts` is 120 m (was 130: the extra 10 m covered a frame of camera
+  lag that round 1 removed; the trail reaches 120 m). 286 frames rendered with both pads on
+  SwiftShader (13 poses turning 1.56 rad, time frozen and stepping; desktop and phone): 0 pixels
+  differ, while 0.4 to 4% of the craft entries go (desktop high 34 of 7,673, foot 152 of 3,863).
+  Evidence and bytes in `plans/T00-foundation.md` Progress, 2026-12-07.
 
 ## 9. Surprises and discoveries
 
