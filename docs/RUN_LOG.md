@@ -209,6 +209,7 @@ Units of work as they were checked and committed by the orchestrator. Times are 
 | 2026-12-06 19:46 | T07 street life: done, closed by the orchestrator at 7,374 bytes (budget 7,400, provisional) | `42ee0e7` | `check:task -- T07`; the street view with every layer but holograms beside the original opened: the same vehicles and people; the cars ahead have weaker tail-lamp glow |
 | 2026-12-06 19:46 | T10 M2 to M4 (panels, treatment, tickers) committed at 7,300 bytes; ruled on a second time (D-23) and restarted for the wire holograms | `850b004`, `2bcfd52` | `check:task -- T10` |
 | 2026-12-06 20:09 | T12 camera: done, closed by the orchestrator at 8,056 bytes (budget 8,100, provisional) | `9bd3dcd`, `e9eba38` | `check:task -- T12`; the orchestrator ran `npm run input`: INPUT OK, 20 of 20 |
+| 2026-12-06 20:36 | T10 holograms: done, closed by the orchestrator at 8,442 bytes (budget 8,450, provisional) with the wire solids on; the cone and floor ring under them and four subtle panel effects are not built | `a910cf6`, `a917d5e` | `check:task -- T10` (20 tests); the plaza view beside the original opened: the wire solid in the same place, size, pose and colours |
 
 ## Resumptions
 
