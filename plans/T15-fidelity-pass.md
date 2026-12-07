@@ -1,12 +1,12 @@
 ---
 id: T15-fidelity-pass
 title: Side by side with the original
-status: draft
+status: ready
 depends_on: [T13]
 owns: [docs/compare/**, plans/T15-fidelity-pass.md]
 reads: [architecture.md, AGENTS.md, src/**, tools/ref/**, docs/original/**, docs/reference/**]
 budget: 0
-updated: 2026-12-06
+updated: 2026-12-07
 ---
 
 # T15: side by side with the original
@@ -69,6 +69,37 @@ at beside the original and settle (fix, or enter in the ledger with the reason):
 - **Switched off for the cap** (`plans/T16-squeeze.md` Progress): every `subtle` picture switch.
   Compare with the switches as the squeeze leaves them, and with everything on (`--off` none in a
   scratch tree), so the ledger can say what each costs in the picture.
+
+### After the phone checkpoint (orchestrator, 2026-12-07)
+
+- **The operator's verdict on the phone** (Pixel 9 Pro XL, the candidate at Medium, 672x1495
+  buffer): "The visual Fidelity looks good, I can only tell the differences because I know what to
+  look for. The motion was smooth and clean." So nothing gross is wrong at phone size: this pass
+  looks for what someone who knows the original would notice, and for what a desktop at High shows
+  that a phone hides.
+- **Bytes.** The file has little room under 65,536 (read it from `npm run build` before the first
+  change). A retune changes numbers, which usually moves the size by a few bytes either way:
+  build after every change, never leave the file over the cap, and never spend more than 20 bytes
+  of the room in total. A difference that needs code is not this task's: write it down with what
+  it would take, for the squeeze (T16) to weigh against the switches it can turn back on.
+- **A ranking for the squeeze.** 42 switches are off (`src/features.ts`; `plans/T16-squeeze.md`
+  Progress lists them). M1 also renders the six most telling views with every switch on
+  (`node scripts/shot.mjs ... ` in a scratch build; `--off` lists what is off, so a build with
+  none off shows all) beside the release's switches and beside the original, and ends with a
+  ranked list in `docs/compare/README.md`: which switched-off picture features a viewer misses
+  most, most missed first, with the pair that shows it. T16 turns switches back on in that order
+  as far as its bytes reach. `FEAT_HERO_DETAIL` (`supporting`) and the shop rooms are expected
+  near the top; say whether the pictures agree.
+- **The post plan's open item** (`plans/T03-post.md`, Progress): the gradient check on the real
+  sky (`--layers sky,post --view away --mood 1`, the default format against `fmt=baa`, on the
+  GPU and the software rasteriser, and at `--q 2`), the mirror check on the real ground
+  (`fmt=aba` against `aaa`), and the `sun`, `away`, `street` and `top` pairs against the
+  original. This task does them and writes the result here; the orchestrator closes T03 from it.
+- **Pictures from the GPU cannot decide a small difference** (AGENTS.md): compare two variants of
+  this build on the software rasteriser.
+- **After the squeeze** the pairs are rendered again from the final tree (T16's last milestone
+  does it, in this task's folder, by the orchestrator's grant), so describe each pair in a way
+  that a re-render does not make false: what is there, not pixel counts.
 
 ## 3. Scope
 
