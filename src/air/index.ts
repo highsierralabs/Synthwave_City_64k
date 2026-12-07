@@ -36,7 +36,9 @@ export function init(): void {
   heroSet = addSet(heroRecs, 4, null, 0, 0, 0, 1, HEROES);
   const hulls = prog(src, '#define HULL\n');
   const lights = prog(src);
-  const lightsFar = prog(src, '#define FAR\n');
+  // The far program draws only with FEAT_SWAY; without it the lights program draws every entry, and
+  // a far program would be compiled and linked at start-up for nothing (review round 8).
+  const lightsFar = FEAT_SWAY ? prog(src, '#define FAR\n') : lights;
   const mirror = prog(src, '#define MIRROR\n');
   const heroHulls = prog(src, '#define HERO\n#define HULL\n');
   const heroLights = prog(src, '#define HERO\n');

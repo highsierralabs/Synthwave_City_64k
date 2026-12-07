@@ -22,8 +22,10 @@ flat in vec3 vU;
 flat in vec3 vF;
 flat in float vPart; // 0 body, 1 glass, 2 engine, 3 cargo, 4 fin, 5 light bar, 6 lamp
 
-// Antialiased box: 1 inside |p - c| < h.
+// Antialiased box: 1 inside |p - c| < h. fw is clamped as line() clamps it: a caller passing one
+// component of fwidth gets 0 on a face where that coordinate is constant (review round 8).
 float box(vec2 p, vec2 c, vec2 h, float fw) {
+  fw = max(fw, 1e-5);
   vec2 d = abs(p - c) - h;
   return 1.0 - smoothstep(-fw, fw, max(d.x, d.y));
 }

@@ -358,6 +358,23 @@ Evidence (2026-12-07, Chromium 156 on the RTX 4070 SUPER unless said):
   list tests; the reviewer calculated a case (seed 130, High) where a trail tip 8.2 m inside the
   view was left out at 120 m. No picture differed at 120 m in the views compared.
 
+- [x] 2026-12-07 (review round 8, finding 1; executor for the orchestrator) `box()` in
+  `src/air/air.glsl` clamps its `fw` to 1e-5 first, as `line()` and `pulse()` in `common.glsl`
+  do. Confirmed against the source: five callers pass one component of `fwidth(vL)` (`fl.y`: the
+  hauler's flank band, the airship's and the patrol ship's bands), which is exactly 0 on a face
+  where `L.y` is constant (a horizontal top or underside), and `smoothstep(-0, 0, x)` is undefined
+  in GLSL ES 3.00 (8.3); its result is multiplied by `side`, which is 0 there, so a NaN would
+  survive. Pictures: the 16 `verify` views and six street-level views on the software rasteriser,
+  before (HEAD) and after, identical (see T00's entry for views 1, 6 and 10, which take one of two
+  pictures there whatever the source). Bytes: 65,404 before and after (`npm run build`).
+- [x] 2026-12-07 (review round 8, finding 9) `lightsFar` is `FEAT_SWAY ? prog(src, '#define
+  FAR\n') : lights` in `src/air/index.ts`. Confirmed: only the `if (FEAT_SWAY)` draw uses it, and
+  with the switch off (the release) the program was still compiled and linked, and `run()` waited
+  for it. Bytes: 65,404 with finding 1 alone, 65,404 with both. First frame, `npm run smoke` on the
+  packed file, an indication only (one run each, other jobs on the machine; the after file also
+  carries T06's finding 6): Chromium 1,487 ms before and 1,405 after, Firefox 6,523 and 6,312,
+  WebKit 6,824 and 6,745.
+
 ## 9. Surprises and discoveries
 
 - 2026-12-07 The planner's byte estimate (5,900) was far below the port: the module measures 8,980
