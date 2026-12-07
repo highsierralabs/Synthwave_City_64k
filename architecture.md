@@ -432,7 +432,7 @@ packed bytes as `npm run size` measures them (the build repeated with that modul
 | T06 buildings | 8,500 | 13,726 | | T13 app | 2,900 | 4,461 plus 5,300 of page |
 | T07 street | 6,800 | 16,241 | | T14 governor | 500 | n/a |
 
-On 2026-12-06 T10 was raised to 7,000 and then 8,200 (D-19, D-23), T12 to 7,600 (D-20), T08 to
+On 2026-12-06 T10 was raised to 7,000, 8,200 and then 8,450 (D-19, D-23, D-26), T12 to 7,600 (D-20), T08 to
 9,000 (D-21), T07 to 7,400 (D-22), and T12 again to 8,100 (D-24); the table shows the
 starting values. With those the budgets no longer sum under the cap: the measured file and the
 cut ladder below decide, not the table.
@@ -694,6 +694,7 @@ nothing else runs while one of them is editing.
 | D-23 | 2026-12-06: the wire holograms over the plazas are built (holograms' budget 8,200, provisional); the holograms' four subtle treatments (glitch, fringing, rolling bar, bob and sway) are not built | A supporting feature named in §1.1 outranks subtle ones; the build is over the cap before cuts, so subtle features that would be the first picture rungs to go are not worth building. They are entered in the fidelity ledger as cut |
 | D-24 | 2026-12-06: the camera closes at 8,056 bytes (budget 8,100, provisional) | Tested whole (36 unit tests, 20 real-event input checks). With the gamepad, photo mode and viewpoints off it is 7,318; those are the first rungs of the squeeze |
 | D-25 | 2026-12-06, the operator's instruction mid-run: at the phone checkpoint, if no answer comes shortly, the run comes to a graceful stop and the operator resumes it | Their words are in the run log. The checkpoint itself (A9) is unchanged; only what happens while waiting |
+| D-26 | 2026-12-06: the holograms close at 8,442 bytes (budget 8,450, provisional) with the wire solids on at 1,070 | The solids match the original in the plaza view and are a supporting feature named in §1.1; the stop line of 900 was a starting value. The cone and floor ring under them are not built. The squeeze finds the room among subtle rungs |
 | D-12 | Review rounds are done by Codex (`gpt-6.2-astra`); browser testing by a Claude agent that wrote none of the code | The operator's standing direction for these builds; Codex cannot drive a browser on this machine |
 
 ## 10. Open risks
