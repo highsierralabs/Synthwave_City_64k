@@ -159,12 +159,16 @@
     orig.clear.call(gl, 0x4000);
     orig.clearColor.call(gl, cc[0], cc[1], cc[2], cc[3]);
   };
+  // A colour format name (fmtName) read back as floats.
+  // Every sized float format's name ends in F (RGBA16F, R11G11B10F, ...); unsized ones carry the
+  // type (RGBA/f16). R11G11B10F was missed before 2026-12-06 and read back with GL error 1282.
+  const isFloatColor = (color) => /F$|f16|f32/.test(color);
   const odRead = (gl, s) => {
     const ai = attachInfo(s.fb);
     if (!s.fb) ai.w = gl.drawingBufferWidth, ai.h = gl.drawingBufferHeight;
     const w = ai.w, h = ai.h;
     if (!w || !h) return;
-    const isFloat = /16F|32F|f16|f32/.test(ai.color);
+    const isFloat = isFloatColor(ai.color);
     const prevRead = readFb;
     let src = s.fb;
     let tmpFb = null, tmpRb = null;
@@ -235,7 +239,9 @@
       lines.splice(i, 0, 'uniform mediump vec2 glwOd;');
       body = lines.join('\n');
     } else return src;
-    const mainRe = /\bvoid\s+main\s*\(\s*(?:void)?\s*\)/;
+    // Every main is renamed: one source may hold several under #ifdefs (src/ground/lamp.glsl has
+    // three), and the one the preprocessor keeps need not be the first.
+    const mainRe = /\bvoid\s+main\s*\(\s*(?:void)?\s*\)/g;
     if (!mainRe.test(body)) return src;
     body = body.replace(mainRe, 'void glwOdMain()');
     return body + `\nvoid main() { glwOdMain(); ${name} = vec4(glwOd, 0.0, 1.0); }\n`;
@@ -250,7 +256,7 @@
     if (CFG.noDepth) orig.disable.call(gl, DEPTH_TEST);
     if (loc) {
       const ai = attachInfo(drawFb);
-      const inc = /16F|32F|f16|f32/.test(ai.color) ? 1 : 1 / 255;
+      const inc = isFloatColor(ai.color) ? 1 : 1 / 255;
       orig.uniform2f.call(gl, loc, odBlendOn ? 0 : inc, odBlendOn ? inc : 0);
     }
   };
@@ -434,6 +440,9 @@
       vp: s.vp, draws: s.draws, inst: s.inst, tris: s.tris, clears: s.clears, blits: s.blits, mips: s.mips || 0 };
   });
   G.captureOverdraw = () => { G.overdrawArmed = true; G.overdrawResult = null; };
+  // The two pure helpers of overdraw mode, for tests/ref/glwrap.test.mjs.
+  G.isFloatColor = isFloatColor;
+  G.odRewrite = odRewrite;
   G.since = (t0) => G.frames.filter((f) => f.ts >= t0);
   G.info = () => {
     const c = document.createElement('canvas');

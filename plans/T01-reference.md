@@ -231,6 +231,28 @@ GPU driver differences. A server left behind by a crash is found by its port and
   nothing listening on 5231..5239; the only Chromium running belonged to another task (its parent
   was `node .tmp/T11/...`). `git -C C:/highsierralabs/Synthwave_City status --short` printed
   nothing, before and after. `npm run check:task -- T01`: PASS.
+- [x] 2026-12-06 (maintenance pass, T00's executor, for the defects T10 reported) **`top` view**:
+  `tools/ref/views.json` pitch -1.5697963 -> -1.55, inside the original harness's clamp
+  (`dev/flyCamera.ts`: `Math.max(-1.55, Math.min(1.55, ...))`), so this build is now driven with the
+  pitch the original actually drew. `npm run ref:shots -- --view top` re-rendered
+  `docs/reference/top.png`: 2 of 921,600 pixels differ from the old picture by one level (the
+  original had always drawn -1.55), and `docs/reference/README.md`'s row says -1.55. `npm run
+  compare -- --view top`: similarity 99.5, and the pair lines up in `shots/compare/top.png` (the
+  avenues and the crossing at the same pixels; before, this build's picture was offset by about 12
+  pixels, as AGENTS.md records; the old similarity was not re-measured).
+- [x] 2026-12-06 (maintenance pass) **`tools/ref/measure/glwrap.js`**, overdraw mode: the float
+  test is one helper, `isFloatColor`, true for a format name ending in F or an unsized f16/f32
+  (R11G11B10F was read as bytes, GL error 1282, 0 counted); `odRewrite` renames every `void main()`
+  of a source, not the first (a source with three mains under `#ifdef`s failed to compile). Both
+  helpers are on `window.__glw` for `tests/ref/glwrap.test.mjs` (new), which runs the file in a bare
+  VM context: before the fix 2 of 3 tests failed ("expected [ 'R11G11B10F', false ] to deeply
+  equal [ 'R11G11B10F', true ]"; "expected [ Array(3) ] to have a length of 1 but got 3"), after it
+  21 of 21 in `tests/ref`. In the runner (`.tmp/MAINT/od.mjs`: `overdrawRun` on this build with
+  sky, ground, buildings and post at `street`, Medium, 672 x 1497): before, the mirror target
+  `336x748 R11G11B10F` read glError 1282 with 0 blended and the lamp program failed to compile
+  ("'main' : function already has a body"); after, glError 0, blended 0.0444 and opaque 1.0619 per
+  pixel in the mirror, no shader error. Note: R11G11B10F holds 6 mantissa bits in red and green,
+  so a pixel's count is exact only up to 128.
 
 ## 9. Surprises and discoveries
 
