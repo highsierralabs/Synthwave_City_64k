@@ -6,11 +6,11 @@
 import { ADD, bindTex, canvasTex, floatTex, gl, prog, state } from '../gl';
 import { addLayer, addSet, cellTop, drawSet, setCount, setNear, touch } from '../engine';
 import { O_HOLO, S, S_SEED, TEX_ATLAS } from '../contracts';
-import { FEAT_HOLO_STAGE } from '../features';
+import { FEAT_HOLO_STAGE, FEAT_HOLO_TICKERS, FEAT_HOLO_WIRES } from '../features';
 import { siteCount, sites } from '../plan/index';
 import { layerSeed, rngSeed } from '../rand';
 import { drawAtlas } from './atlas';
-import { cells, FEAT_HOLO_TICKERS, FEAT_HOLO_WIRES, pack, reach, recs, top } from './pack';
+import { cells, pack, reach, recs, top } from './pack';
 import { WIRE_STRIDE, wireMesh } from './wire';
 import panelSrc from './panel.glsl';
 import tickerSrc from './ticker.glsl';
@@ -74,8 +74,8 @@ export function init(): void {
 
 function draw(pass: number): void {
   state(ADD);
-  // Bound at every draw: gl.ts creates and resizes textures on whatever unit is active, so a
-  // binding made once in init does not survive (section 9).
+  // Bound at every draw because the wire draw below takes unit 3 for its mesh. (gl.ts creates and
+  // resizes textures on its scratch unit 7 since 2026-12-06, so that is no longer the reason.)
   bindTex(TEX_ATLAS, atlas);
   const n = setNear(panels);
   gl.useProgram(far);

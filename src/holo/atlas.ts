@@ -17,26 +17,21 @@
 // 256 x 512 at y 1024..1536, 4 strips 2048 x 128 at y 1536..2048, all in a 2048 space scaled to
 // the canvas. Every cell keeps a 10-unit black border so mip levels do not bleed.
 import { STATION_TABLE, STATIONS } from '../contracts';
+// Switches (src/features.ts). Each single-use rule motif draws nothing when its switch is off; the
+// advert keeps its other motifs and its words: GRID perspective grid floor (ZEPHYRA), SKYLINE
+// skyline with lit windows (STRATA TOWERS), BULBS marquee bulbs (ARCADE), CHECKER chequered floor
+// (PLAZA's billboard), LASERS lasers converging (STARPORT's billboard), BARS equaliser bars (SUNSET
+// FM tall, CLUB PARALLAX), HALFTONE halftone (KILOVOLT, GRAVBALL), MOON crescent moon (VELVET,
+// HOTEL), SPEED speed lines (HYPERLINE, OBSIDIAN; the car's fallback). FEAT_HOLO_SUBLINES: the
+// copy's taglines, small lines and the tails of sublines that do not name the product.
 import {
-  FEAT_MOTIF_BOLT, FEAT_MOTIF_BOWL, FEAT_MOTIF_CAN, FEAT_MOTIF_CAR, FEAT_MOTIF_CASSETTE, FEAT_MOTIF_EYE,
-  FEAT_MOTIF_PALM, FEAT_MOTIF_PLANET, FEAT_STATIONS5,
+  FEAT_HOLO_SUBLINES, FEAT_MOTIF_BARS, FEAT_MOTIF_BOLT, FEAT_MOTIF_BOWL, FEAT_MOTIF_BULBS, FEAT_MOTIF_CAN,
+  FEAT_MOTIF_CAR, FEAT_MOTIF_CASSETTE, FEAT_MOTIF_CHECKER, FEAT_MOTIF_EYE, FEAT_MOTIF_GRID, FEAT_MOTIF_HALFTONE,
+  FEAT_MOTIF_LASERS, FEAT_MOTIF_MOON, FEAT_MOTIF_PALM, FEAT_MOTIF_PLANET, FEAT_MOTIF_SKYLINE, FEAT_MOTIF_SPEED,
+  FEAT_STATIONS5,
 } from '../features';
 import { rnd } from '../rand';
 
-// Local switches, named as they should be in src/features.ts (plans/T10-holograms.md section 11
-// asks for them; until granted they are flipped here). Each single-use rule motif draws nothing when
-// its switch is off; the advert keeps its other motifs and its words.
-const FEAT_MOTIF_GRID = true; // perspective grid floor (ZEPHYRA)
-const FEAT_MOTIF_SKYLINE = true; // skyline with lit windows (STRATA TOWERS)
-const FEAT_MOTIF_BULBS = true; // marquee bulbs (ARCADE)
-const FEAT_MOTIF_CHECKER = true; // chequered floor (PLAZA's billboard)
-const FEAT_MOTIF_LASERS = true; // lasers converging (STARPORT's billboard)
-const FEAT_MOTIF_BARS = true; // equaliser bars (SUNSET FM tall, CLUB PARALLAX)
-const FEAT_MOTIF_HALFTONE = true; // halftone (KILOVOLT, GRAVBALL)
-const FEAT_MOTIF_MOON = true; // crescent moon (VELVET, HOTEL)
-const FEAT_MOTIF_SPEED = true; // speed lines (HYPERLINE, OBSIDIAN; the car's fallback)
-/** The copy's taglines: small lines and the tails of sublines that do not name the product. */
-const FEAT_HOLO_SUBLINES = true;
 const T = FEAT_HOLO_SUBLINES;
 
 /** Wide adverts (0..15), then tall ones (16..23), then the four strips. */
@@ -426,7 +421,7 @@ function item(it: string, x: number, y: number, draw: number): number {
 export function drawAtlas(size: number): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = size;
-  c = canvas.getContext('2d', { willReadFrequently: true })!;
+  c = canvas.getContext('2d')!;
   c.scale(size / 2048, size / 2048);
   c.fillRect(0, 0, 2048, 2048);
   c.textAlign = 'center';

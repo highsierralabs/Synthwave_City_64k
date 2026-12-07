@@ -589,6 +589,19 @@ What the pictures show (original above, this build below unless named):
 - Software rasteriser (`shots/T10/sw_vs_gpu.png`, SwiftShader against the RTX at the plaza): the
   same picture, no shader errors.
 
+- [x] 2026-12-06 (maintenance pass, T00's executor) Section 11 item 1 done: `FEAT_HOLO_TICKERS`,
+  `FEAT_HOLO_SUBLINES`, `FEAT_HOLO_WIRES` and the nine `FEAT_MOTIF_*` rule-motif switches are in
+  `src/features.ts` (all true); `atlas.ts`, `pack.ts` and `index.ts` import them and the local
+  consts are gone (their one-line descriptions moved into a comment in `atlas.ts`). No GLSL used
+  them. `npm run size -- holo`, run one after another: all on 8,442 (8,442 before the change);
+  `--off FEAT_HOLO_WIRES` 7,308 (saves 1,134, the plan's 1,134 with the glow); `--off
+  FEAT_HOLO_TICKERS` 7,856 (586); `--off FEAT_MOTIF_SKYLINE` 8,354 (88, the plan's isolated 88);
+  `--off FEAT_HOLO_SUBLINES` 8,184 (258). `tests/holo` 20 of 20.
+- [x] 2026-12-06 (maintenance pass) Section 11 item 2: `gl.ts` now creates and resizes textures
+  on its scratch unit 7 (T00's plan). The per-draw atlas bind stays: the wire draw binds its mesh
+  on unit 3 every frame, so the panels must bind the atlas again whatever `gl.ts` does; removing it
+  would need the wires on another unit. Only the comment in `draw()` changed.
+
 ## 9. Surprises and discoveries
 
 - 2026-12-06 **The grammar itself, not the copy or the pictures, is most of the generator's
@@ -647,6 +660,21 @@ What the pictures show (original above, this build below unless named):
   all white (`shots/T10/webkit_wordmark_atlas.png`, the M1 atlas dumps, Chromium left, WebKit
   right; in the city, faintly, `shots/T10/webkit_wordmark.png`). Recorded as a known difference
   of the canvas engine; nothing here changes it.
+- 2026-12-06 (maintenance pass, T00's executor; **defect in this layer, not fixed: not this pass's
+  to change**) `drawAtlas` calls `canvas.getContext('2d', { willReadFrequently: true })`. Terser set
+  C (`booleans_as_integers`), which the build picks, writes it `{willReadFrequently:1}`
+  (`dist/app.js`), and Chromium 156 rejects it: "Failed to read the 'willReadFrequently' property
+  from 'CanvasContextCreationAttributesModule': The provided value '1' is not a valid enum value of
+  type CanvasWillReadFrequently". `npm run verify`'s packed page threw this in init and never drew
+  (the whole-app timeouts of wave 2). The unminified harness does not throw, which is why every shot
+  and compare looked right. Only the DEV atlas preview reads pixels back (with its own context), so
+  the option can go: `canvas.getContext('2d')!`. With exactly that change in a scratch copy of the
+  tree, the whole-app verify ran clean (T00's plan, section 8).
+- 2026-12-06 (orchestrator) **Fixed as proposed:** `drawAtlas` now calls `canvas.getContext('2d')!`.
+  After it: `npm run gate` GATE OK on the real tree (the first whole-app pass; 65,460 bytes) and
+  `npm run smoke` SMOKE OK in Chromium, Firefox and WebKit; the plaza pair beside the original
+  re-rendered with the similarity unchanged at 98.0. The lesson (a `true` in an options bag ships as `1`, which an API that
+  takes an enumeration there refuses) is carried to `AGENTS.md`.
 
 ## 10. Decision log
 
@@ -847,18 +875,22 @@ What the pictures show (original above, this build below unless named):
    ```
 
    `FEAT_HOLO_STAGE` (already in `src/features.ts`) now switches HOLO-13's inner glow.
+
+   **Done** 2026-12-06 in the maintenance pass (section 8).
 2. **Defect report for T00, `src/gl.ts`** (not a request to change a contract): `texParams` binds
    to the active unit, so creating or resizing any texture replaces whatever a layer bound on the
    last unit `bindTex` touched (section 9). Either bind on a scratch unit inside `texParams`
    (`gl.activeTexture(33984 + 7)` first; unit 7 is post's, so another spare) or document that
    layers bind at every draw. T10 binds at every draw and needs nothing. (Third executor: the
-   workaround is kept; the wire draw binds its mesh texture on unit 3 the same way.)
+   workaround is kept; the wire draw binds its mesh texture on unit 3 the same way.) **Fixed** in
+   `gl.ts` 2026-12-06 (scratch unit 7; T00's plan, section 8).
 3. **Defect report for T01, `tools/ref/measure/glwrap.js`** (overdraw mode; evidence in section 9):
    (a) the float test `/16F|32F|f16|f32/` misses `R11G11B10F`, so this build's mirror target reads
    back with GL error 1282 and counts 0 blended fragments; adding `11F` (or testing the internal
    format) would fix it. (b) `odRewrite` renames the first `void main()` text in the source, so a
    program whose one source holds several mains under `#ifdef`s (`src/ground/lamp.glsl`) fails to
-   compile while measuring. T10 measured round both and needs nothing.
+   compile while measuring. T10 measured round both and needs nothing. **Both fixed** 2026-12-06
+   in `tools/ref/measure/glwrap.js` (T01's plan, section 8).
 
 ## 12. Outcomes and retrospective
 

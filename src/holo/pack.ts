@@ -8,15 +8,11 @@
 // density, so tiers change live and a lower tier keeps a subset of a higher one. Record layouts are
 // in panel.glsl, ticker.glsl and wire.glsl.
 import { CELL, CELLS, K_HOLO_OBJECT, K_HOLO_PANEL, K_TICKER, SI_N } from '../contracts';
+import { FEAT_HOLO_TICKERS, FEAT_HOLO_WIRES } from '../features';
 import { hashInts, hashUnit } from '../rand';
 
-/** HOLO-14, the ticker rings round the megatowers. A local switch, named as it should be in
- *  src/features.ts (plan section 11). */
-export const FEAT_HOLO_TICKERS = true;
-
-/** HOLO-12, the wire holograms over the plazas (wire.ts, wire.glsl), with HOLO-13's inner glow. A
- *  local switch, named as it should be in src/features.ts (plan section 11). */
-export const FEAT_HOLO_WIRES = true;
+// FEAT_HOLO_TICKERS: HOLO-14, the ticker rings round the megatowers. FEAT_HOLO_WIRES: HOLO-12, the
+// wire holograms over the plazas (wire.ts, wire.glsl), with HOLO-13's inner glow.
 
 /** The original's partner inks (pack.ts PARTNERS): three per palette index. */
 export const PARTNERS = '142023130041031214431102';
