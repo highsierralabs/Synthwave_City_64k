@@ -454,6 +454,30 @@ turned back on in one pass. Nothing outside this folder is written.
   - `tests/app/e-review5.input.mjs` check 5 now opens with the 60 cap stored (a `CAP60` init
     script): since round 6 an uncapped page aims at 30 a second, where its 35 ms frames are not
     slow, so it passed without exercising the governor. `npm run input`: INPUT OK.
+- [x] 2026-12-07 10:30 **Review round 7, findings 1 and 4** (`.tmp/review/r7-findings.md`), by the
+  orchestrator's executor. New scenarios in `tests/app/e-review7.input.mjs` (run by `npm run
+  input`), seen failing on the packed file first (65,462 bytes, with T02's extra billboards in):
+  `FAIL 1: High stored, a ?q=low visit, then a visit without it: the city starts at High and High is
+  kept: stored in the ?q=low visit "0,0,0,1,0,0,1984,0,0,0,-1", in the next visit
+  "0,0,0,1,0,0,1984,0,0,0,-1"` (the ?q=low of one visit stored as the tier kept, field 9) and
+  `FAIL 4: after an unrelated error, hiding and showing the page starts the sound again: audio
+  context: flying "running", hidden "suspended", shown again "suspended"`, `FAIL 4: and Resume
+  after the menu plays it ...: audio context after Resume "suspended", body classes "Q R"`.
+  - 1: `appBoot` keeps the step-down only when the crash mark itself lowered the tier asked for (the
+    `?q=` tier, else the kept one) and only downwards: `t < asked && t < keep && (keep = t)`. After:
+    the `?q=low` visit stores `...,0,2,-1` (used Low, kept High) and the next visit starts at High.
+    Round 6's scenario 3 (a mark from a forced High under a kept Low) still keeps Low. Measured
+    **-2 bytes** (65,462 to 65,460; noise).
+  - 4: the visibilitychange handler passes `document.hidden || !entered` instead of `|| stopped`:
+    `onLost` clears `entered` and nothing sets it again in that visit (the menu is hidden under L,
+    Esc needs `entered`, `appReady` returns once stopped), while an unrelated error (appFail through
+    `onerror`) sets `stopped` but leaves `entered`. Before the first ENTER there is no context, and
+    `audioHidden` does nothing. After: "running" again after hiding and showing, and after Esc and
+    Resume. Measured **+2 bytes** (65,460 to 65,462; noise). Tried first and dropped:
+    `|| body.classList.contains('L')` (the reviewer's suggestion), **+32** (65,460 to 65,492).
+  - Both scenario files run alone on the final packed file (`.tmp/R7/one.mjs`): e-review7 1, 4, 4
+    and the injected-error check ok; e-review6 3 and 7 ok. The full `npm run input` on the final
+    tree: see the acceptance under T14's Progress for round 7.
 
 ## 9. Surprises and discoveries
 
@@ -645,6 +669,14 @@ turned back on in one pass. Nothing outside this folder is written.
   (reading '0')" instead of "Script error.", seen in `.tmp/R3/cont.html`, a copy of the tree with
   that change). Cost +20 bytes (ten UTF-16 characters of container overhead): 65,464 against
   65,444 for the same tree at the time.
+- 2026-12-07 Review round 7 (the orchestrator's executor).
+  - 1: **the kept tier is lowered at boot only by the crash mark's own step-down**, and only
+    downwards: `t < asked && t < keep`, `asked` the `?q=` tier or else the kept one. A `?q=` is a
+    tier for one visit, as the record's comment in `settings.ts` says.
+  - 4: **`!entered`, not the L class,** keys "do not restart the sound": the same signal round 4's
+    finding 5 chose so that a stray error does not take Esc-to-resume away (`onLost` clears
+    `entered`; `appFail` does not). Measured against the reviewer's `body.classList.contains('L')`:
+    65,462 against 65,492.
 
 ## 12. Outcomes and retrospective
 
