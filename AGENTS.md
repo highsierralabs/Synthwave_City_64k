@@ -42,6 +42,7 @@ npm run smoke                  # the packed file from file:// in Chromium (GPU),
 npm run smoke -- --phone       # touch-first emulation: default tier, the frame cap counted, the governor under an injected load
 npm run lab                    # dist/lab.html (every picture switch on) and dist/lab-release.html: DEV, not capped, never shipped
 npm run serve -- --for 45      # dist/ on 127.0.0.1:5210 only; stops by itself after 45 minutes (no --for: until stopped)
+node tests/gov/lab-review5.mjs # after npm run lab: the lab page's probe and labels (by hand; in no gate)
 npm run input                  # runs tests/camera/*.input.mjs and tests/app/*.input.mjs with real mouse, key and touch events
 npm run typecheck              # tsc --noEmit (product and tests)
 npm test                       # vitest run (tests/** only; DEV is true there)
@@ -422,12 +423,16 @@ per-frame CPU budget for the whole program is in §5; a layer's share of it is c
   on this 165 Hz display the GPU idles and lowers its clock: the same frame reads 2.65 ms as
   shipped and 0.227 ms with the GPU kept busy (uncapped, vsync off). Compare work with vsync off
   and both builds uncapped; quote the as-shipped figure beside it (`docs/PERF.md`) [O: T14].
-- The governor (`src/gov.ts`, rule in `src/gov/rule.ts`): a frame is long over 1.4 times the
-  target interval; a leaky count of long frames steps the scale down 0.1, at the tier's floor the
-  tier; it does nothing until the app calls `govWait` (held while the title or menu shows; 120
-  frames ignored after each ENTER or Resume), waits 30 frames after a step, steps up after 300
-  calm frames, never steps a tier up. The dev harness never calls `govWait`, so it has no
-  governor. Its fence probe is built but off (`FEAT_PROBE`): at a 60% busy target it
+- The governor (`src/gov.ts`, rule in `src/gov/rule.ts`): it keeps a running average of each frame's interval over the target (a tenth
+  of the way each frame; one frame counts 2 at most), so a cadence that holds the cap reads about
+  1 whatever the display (a single-frame threshold read a 60 cap on a 75 Hz display as slow;
+  review 5). Above 1.25 the scale steps down 0.1, at the tier's floor the tier; under 1.05 and 300
+  frames after the last step or resize it steps up; it never steps a tier up. It does nothing
+  until the app calls `govWait` (held while the title or menu shows; 120 frames ignored after each
+  ENTER or Resume) and waits 30 frames after a step, a resize or the page being shown again
+  (`govSized`, called by the engine); the average is held at 1 through every wait. It runs first
+  in a frame, so a tier step never lands between the updates and the passes. The dev harness
+  never calls `govWait`, so it has no governor. Its fence probe is built but off (`FEAT_PROBE`): at a 60% busy target it
   walked this PC down to Low [O: T14].
 - Post is three programs since T14 (first down pass; the other downs and ups; the final pass),
   split by the build's `MIRROR` and `FAR` defines: the final pass fell from 1.13 to 0.17 ms as
