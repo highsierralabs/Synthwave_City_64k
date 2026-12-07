@@ -6,7 +6,7 @@
 //
 // Both containers carry a RAW deflate stream (DecompressionStream('deflate-raw')); the unpacker inflates
 // it and evaluates the text as a classic script, indirectly, after the document has been parsed.
-import { buildContainer, estimateContainer, extractStream, padStream } from './container.mjs';
+import { buildContainer, estimateContainer, extractStream, padStream, utf16lFile } from './container.mjs';
 import { compress, inflate, zlibDeflate } from './deflate.mjs';
 
 export { UTF16_HEAD, UTF16_TAIL, ASCII_HEAD, ASCII_TAIL } from './container.mjs';
@@ -28,11 +28,13 @@ export async function pack(js, options = {}) {
   const { streams } = await compress(js, options.level ?? 'normal');
   let best;
   for (const s of streams) {
-    const stream = container === 'ascii' ? s.bytes : padStream(s.bytes, inflate);
-    const html = buildContainer(stream, container);
+    // utf16l: the shortest padding whose blocks the shipped unpacker reads back exactly (utf16lFile).
+    const html = container === 'utf16l' ? utf16lFile(s.bytes, inflate)
+      : buildContainer(container === 'ascii' ? s.bytes : padStream(s.bytes, inflate), container);
     if (!best || html.length < best.html.length) best = { html, deflated: s.bytes.length, compressor: s.compressor };
   }
-  // The file must give the text back exactly; this is cheap and catches any container fault at build time.
+  // The file must give the text back exactly; this is cheap and catches any container fault at build
+  // time. For utf16l, extractStream decodes with the shipped unpacker's own loop (decodeUnitsBlocks).
   if (Buffer.compare(inflate(extractStream(best.html).stream), Buffer.from(js, 'utf8')) !== 0) {
     throw new Error('pack: the packed file does not unpack to its input');
   }

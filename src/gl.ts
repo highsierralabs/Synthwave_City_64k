@@ -101,6 +101,12 @@ export function ready(fn: () => void): void {
           }
         }
       }
+      // A failed program draws nothing. useProgram on it would fail and leave the previous program
+      // bound, which would then draw this layer's geometry; so from now on useProgram(p) binds no
+      // program, and the layer's draws are refused (INVALID_OPERATION, nothing drawn). 32 packed
+      // bytes; relinking p from a pair that draws nothing cost 114 (review round 1, finding 13).
+      const use = gl.useProgram;
+      gl.useProgram = (q) => use.call(gl, q == p ? null : q);
     }
   }
   fn();
@@ -214,6 +220,11 @@ function storage(rb: WebGLRenderbuffer, samples: number, format: number, w: numb
  *  `half = target(w >> 1, h >> 1, 0, half);` */
 export function target(w: number, h: number, depth = 0, old?: Target, format = 34842, samples = 0, mips = 0): Target {
   if (!floatTargets) format = 32856;
+  // At most the largest sample count the driver offers for this format (the list is in decreasing
+  // order): an unsupported count would leave the framebuffer incomplete and the scene black. An
+  // empty list, which EXT_color_buffer_float allows for a float format, gives NaN, which every use
+  // below reads as 0 (no multisampling; it never reaches a GL call). `| 0` would cost 8 bytes.
+  samples = Math.min(samples, gl.getInternalformatParameter(36161, format, 32937)[0]); // RENDERBUFFER, SAMPLES
   const t: Target = old ?? [gl.createFramebuffer()!, gl.createTexture()!, null, 0, 0, null, null, null, 0];
   t[3] = w;
   t[4] = h;
@@ -237,7 +248,15 @@ export function target(w: number, h: number, depth = 0, old?: Target, format = 3
     gl.bindFramebuffer(36160, t[5]);
     gl.framebufferRenderbuffer(36160, 36064, 36161, t[6]);
     gl.framebufferRenderbuffer(36160, 36096, 36161, t[7]);
-  } else t[5] = null;
+  } else {
+    // No multisampling (any longer): free its framebuffer and both renderbuffers (63 MiB of colour
+    // at 1920 x 1080 for High's), so a step down from High gives the memory back. Deleting null is a
+    // no-op; a step back up creates them anew.
+    gl.deleteFramebuffer(t[5]);
+    gl.deleteRenderbuffer(t[6]);
+    gl.deleteRenderbuffer(t[7]);
+    t[5] = t[6] = t[7] = null;
+  }
   return t;
 }
 

@@ -7,17 +7,22 @@ import { featuresSource, onSet, readFeatures, resolveGlsl } from '../../scripts/
 const ROOT = join(fileURLToPath(import.meta.url), '..', '..', '..');
 
 describe('feature switches', () => {
-  it('reads every switch of src/features.ts, all on', () => {
+  it('reads every switch of src/features.ts as a boolean', () => {
     const all = readFeatures(ROOT);
     expect(Object.keys(all).length).toBeGreaterThan(60);
-    expect(Object.values(all).every((v) => v === true)).toBe(true);
+    expect(Object.values(all).every((v) => v === true || v === false)).toBe(true);
   });
 
   it('turns a switch off in the TypeScript and in the on-set', () => {
-    expect(featuresSource(ROOT, ['FEAT_GRAIN'])).toMatch(/export const FEAT_GRAIN = false;/);
-    expect(featuresSource(ROOT, ['FEAT_GRAIN'])).toMatch(/export const FEAT_CA = true;/);
-    expect(onSet(ROOT, ['FEAT_GRAIN']).has('FEAT_GRAIN')).toBe(false);
-    expect(onSet(ROOT, ['FEAT_GRAIN']).has('FEAT_CA')).toBe(true);
+    // Two switches that are on in the file as it stands (the release turns some off).
+    const [a, b] = Object.entries(readFeatures(ROOT)).filter(([, v]) => v).map(([k]) => k);
+    expect(featuresSource(ROOT, [a])).toMatch(new RegExp('export const ' + a + ' = false;'));
+    expect(featuresSource(ROOT, [a])).toMatch(new RegExp('export const ' + b + ' = true;'));
+    expect(onSet(ROOT, [a]).has(a)).toBe(false);
+    expect(onSet(ROOT, [a]).has(b)).toBe(true);
+    // A switch that is off in the file stays off and is not in the on-set.
+    const off = Object.entries(readFeatures(ROOT)).filter(([, v]) => !v).map(([k]) => k)[0];
+    if (off) expect(onSet(ROOT, []).has(off)).toBe(false);
   });
 
   it('decides #ifdef / #ifndef FEAT_ blocks and leaves other directives alone', () => {

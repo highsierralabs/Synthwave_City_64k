@@ -10,7 +10,7 @@ owns: [package.json, package-lock.json, tsconfig.json, tsconfig.tests.json, vite
        plans/T00-foundation.md]
 reads: [architecture.md, AGENTS.md, docs/original/**]
 budget: 5200
-updated: 2026-12-06
+updated: 2026-12-07
 ---
 
 # T00: foundation
@@ -420,6 +420,94 @@ this folder is written.
     error, the rest of the city drawn (`.tmp/START/err-packed.png` looked at); harness (DEV), the
     same plus "ERROR: 0:428: 'this' : Illegal use of reserved word" and "fragment line 428: this
     is not glsl;", 1,352 frames drawn.
+- [x] 2026-12-07 Review round 1, T00's findings (`.tmp/review/r1-findings.md`; one executor, T13
+  rewriting `src/main.ts` and `src/app/**` at the same time, so bytes are measured on a scratch
+  tree, `.tmp/R1B/tree`: today's sources with HEAD's stub `main.ts` and `app/index.ts`, built by
+  `.tmp/R1B/bytes.mjs` at level max, back to back; "quick" is zlib 9). HEAD 65,540 bytes (quick
+  68,536); all six fixes and the ground literal 65,710 (quick 68,626): +170 (+90). Per step in the
+  order landed (`.tmp/R1B/seq.sh`): 7 +0 (+0, the file byte-identical), 13 +32 (+26), 1 +58
+  (+32), 5 +46 (+16), 15 -22 (+8), 2 +30 (+8), ground literal +34 (+6); then 1 without `| 0`
+  -8 (-6). Level max moves 20 to 50 bytes either way between neighbours (15 came out at -22), so
+  the quick column is the steadier marginal.
+  - **7 (pack) confirmed, fixed on the packing side.** `tests/pack/blocks.test.mjs` (new): a valid
+    512-byte stored stream with bytes 496..503 zero comes back from the shipped loop as 504 bytes
+    that do not inflate (16 lost for two zero words); `utf16lFile` failed first on it with the old
+    path (`padStream` then `buildContainer`: "unexpected end of file"), passes now. The build had a
+    round trip before (`pack` inflated `extractStream`'s output and compared it with the input,
+    so such a file would have failed the build, not shipped), but it decoded with a Node rewrite
+    of the loop and gave up instead of padding differently. Now `decodeUnitsBlocks` runs the
+    shipped text of `UTF16L_TAIL` itself (`node:vm`), `padCandidates` lists every valid padding
+    shortest first, `utf16lFile` takes the first one the shipped loop reads back exactly (throws if
+    none), and `pack`'s final check is unchanged. The shipped file is byte-identical.
+  - **13 (gl.ts ready) confirmed, fixed.** `tests/engine/ready-gpu.mjs` extended: with a program
+    that paints the canvas red bound, `useProgram(broken)` left the red one current and a
+    full-screen draw painted the canvas red (READY FAILED (4) with HEAD's gl.ts, with and without
+    KHR_parallel_shader_compile); now useProgram of a failed program binds none, the draw is
+    refused and the canvas keeps its colour (READY OK: Chromium GPU and SwiftShader; Firefox and
+    WebKit through a scratch copy launched with `launchEngine`). Relinking the program from a pair
+    that draws nothing was the brief's suggestion: it works (a fragment shader must write an
+    output or ANGLE refuses every draw, "Active draw buffers with missing fragment shader
+    outputs") but cost +130 (+80); the wrapper of `gl.useProgram` costs +32 (+26). A broken
+    shader injected into the packed file (`.tmp/R1B/errtest.mjs`): one `window.__E` entry, one
+    console error, no page error, the city drawn.
+  - **1 (gl.ts target) confirmed in principle, guarded.** `getInternalformatParameter(RENDERBUFFER,
+    RGBA16F, SAMPLES)` here: [8, 4, 2, 1] in Chromium 156 (GPU), Firefox 157, WebKit 27.2; [4] on
+    SwiftShader; also [8, 4, 2, 1] for R11F_G11F_B10F, RGBA8, DEPTH_COMPONENT24
+    (`.tmp/R1B/samples.mjs`). `target` now takes the smaller of the count asked for and the
+    largest offered (an empty list gives none). `tests/engine/target-gpu.mjs` (new, in the gate)
+    stubs the query to [] and [2, 1] and makes `renderbufferStorageMultisample` refuse a count not
+    offered: with HEAD's gl.ts the framebuffer was incomplete (36054) and the resolved pixel
+    0,0,0,0; now complete, with no multisampling, and with 2 (SwiftShader gives 4 for 2). The
+    other spelling, `checkFramebufferStatus` after the attachments with a fall back to no samples,
+    measured the same quick size; not taken (it errors once per resize on such a driver).
+  - **5 (gl.ts target) confirmed, fixed.** Down from High the else branch now deletes the
+    multisample framebuffer and both renderbuffers and clears the handles; up again creates new
+    ones. The same test: before, after `target(1920, 1080, 1, t, RGBA16F, 0)` the old framebuffer
+    and both renderbuffers still existed (1920 x 1080 x 4 samples each); now `isFramebuffer` and
+    `isRenderbuffer` are false on them, and the step back up gives new 1920-wide 4-sample ones and
+    a complete framebuffer. TARGET OK in Chromium GPU, SwiftShader, Firefox, WebKit.
+  - **15 (engine setTier) confirmed, fixed.** The scale is clamped into the new tier's range at
+    both ends. `tests/engine/view-gpu.mjs` (new, in the gate): `setTier(0); setScale(0.5);
+    setTier(2)` left 0.5 with HEAD's engine.ts, now 0.7 (High's minimum, as float32); 0.3 then
+    Medium gives 0.6.
+  - **2 (engine update order) confirmed, fixed.** Measured first (`.tmp/R1B/turn.mjs`: harness,
+    every layer, seed 1984, t 12, frame at yaw A twice, then B once (stale) and B again; entries of
+    the right list absent from the stale one): the camera's turn rates are 1.3 rad/s by key or pad
+    (0.022 rad a frame at 60 Hz, 0.043 at 30) and at most 1.85 rad/s for the free look's return
+    spring (pi x 1.6 / e; 0.031 and 0.062); a drag has no cap (0.0045 rad per touch pixel, 0.0022
+    per mouse pixel). Phone (448 x 998, Medium), street view: 12 of 402 entries missing at 0.022
+    rad, 20 of 407 at 0.062, 66 of 444 at 0.2 (a 44-pixel swipe in a frame), 322 of 443 at pi;
+    desktop 1600 x 900 High, street: 12 of 1,297, 26, 100, 1,142. Beams fill at their first draw
+    and missed none. Pictures of the stale frame against the right one: at 0.022 and 0.062 rad
+    identical (no pixel differs by more than 24 levels in six cases); at 0.2 rad over the city
+    (`high`) 92 pixels (phone) and 2,134 (desktop) differ by up to 212 levels (air traffic at the
+    edges, `shots/R1B/stale-desk-high-swipe-*.png`; not visible to me side by side at that size).
+    So a realistic turn costs nothing visible, a fast drag does, for one frame. Fix: the scene
+    size is set before the updates, then the camera's update (registered `addUpdate(fn, 1)`, the
+    one change in `src/camera/index.ts`), then the view (P wrapped, basis, planes), then the other
+    updates, the governor, the settings and the mood. A scale or tier the governor sets now takes
+    effect on the next frame (it is a stub today). After: 0 missing in all 24 cases. The test
+    (view-gpu) has an update registered before the camera's see the cells ahead after a half turn:
+    with HEAD's engine.ts it saw the old ones (VIEW FAILED (5) with finding 15's three), now OK;
+    also with P set between frames as the harness does. Pictures before and after with every
+    layer (`.tmp/R1B/pics.mjs`, HEAD's gl.ts, engine.ts and camera/index.ts against today's):
+    street, high, plaza at High, canyon and roof at Medium, mega at Miami: 0 pixels differ in five,
+    1 pixel by 1 level in mega. `npm run verify`: VERIFY OK. The pads: the street's 12 m and the
+    air's 130 m each include a frame of camera motion that no longer exists; in a scratch copy
+    with 6 m (the largest car half-length is 5.75 m) and 120 m the lists shrink by 1 to 3% (phone
+    street 402 to 390, desktop street 1,297 to 1,288); those lines are T07's and T08's, not
+    changed here (no picture was compared with the smaller pads).
+  - Checks: `npm run check` CHECK OK (33 files, 330 tests). `npm run gate -- --keep-going`:
+    every step ok except build (T13's live tree, 70,778 bytes, 5,242 over; known); the new steps
+    `target` and `view` ok. `node scripts/smoke.mjs --file .tmp/R1B/final-all.html --no-build`:
+    SMOKE OK in three engines; `--phone`: Medium at 672 x 1497, 60.0 frames/s capped, the
+    harness's 30 and 60 caps held.
+
+- [x] 2026-12-06 (orchestrator, at T13's landing) With switches off in `src/features.ts` eight
+  unit tests failed (they test features the release has switched off, and one asserted that every
+  switch is on). `vitest.config.mjs` now loads `src/features.ts` with every switch on for unit
+  tests, and `tests/engine/features.test.mjs` takes its example switches from the file as it
+  stands. Seen failing (8 of 330) before the change, 330 of 330 after.
 
 ## 9. Surprises and discoveries
 
@@ -732,6 +820,24 @@ set stays under 65,536 records; T07 and T08 encode their own 16-bit entries.
 - 2026-12-06 (start-up pass) `smoke` also prints "through the GPU": after the first drawn tick it
   reads one pixel back, which returns when the GPU has finished that frame. The canvas-resize time
   stays the headline, unchanged.
+
+- 2026-12-07 (review round 1) **A failed program binds no program.** `ready()` wraps
+  `gl.useProgram` on a link failure so that `useProgram(failed)` binds null: the failed layer's
+  draws are refused (INVALID_OPERATION, logged by the browser up to its limit) instead of running
+  with the previous layer's program. Rejected: relinking the failed program from a pair that draws
+  nothing (no GL error, but +130 packed against +32); `useProgram(null)` before each layer in the
+  engine (does not cover a layer whose second program failed).
+- 2026-12-07 (review round 1) **The container is made safe on the packing side.** The shipped
+  unpacker stays as it is (its text costs twice in UTF-16); `utf16lFile` chooses a padding whose
+  blocks the shipped loop reads back exactly, and the build's own decode is the shipped loop's
+  text run in `node:vm`. No change to the file for any stream seen so far.
+- 2026-12-07 (review round 1) **`target` asks the driver for its sample counts** and uses at most
+  the largest offered; leaving multisampling frees its framebuffer and renderbuffers.
+- 2026-12-07 (review round 1) **Frame order: size, camera, view, updates.** `addUpdate(fn, 1)`
+  registers the camera's update; the engine runs it first and computes the view before the other
+  updates, so lists filled in an update use this frame's frustum. The scene size moved before the
+  updates, so the governor's scale or tier applies on the next frame. The 12 m and 130 m pads in
+  the street and air layers include a frame of lag that is gone (their owners' call).
 
 ## 11. Contract change requests
 

@@ -3,8 +3,9 @@
 //
 // Each frame:
 //   frame cap (skip the tick unless a frame is due) -> clock and the default beat into F
-//   -> updates (camera writes P; audio may overwrite the beat) -> governor
-//   -> settings into F, mood eased -> canvas and target sizes -> P wrapped, matrices
+//   -> canvas and target sizes -> the camera's update (writes P) -> P wrapped, matrices, frustum
+//   -> the other updates (lists filled against this frame's view; audio may overwrite the beat)
+//   -> governor -> settings into F, mood eased
 //   -> visible lists (one walk of the cells, nearest first; one upload per set)
 //   -> mirror pass (tiers with a mirror; layers registered with mirror = 1) -> main pass
 //   -> post(scene texture).
@@ -18,7 +19,7 @@ import { buildPlan, cells } from './plan/index';
 import {
   BEATS_PER_LOOP, BPM0, CB_HEIGHT, CB_N, CELL, CELL_HEIGHT_UNIT, CELLS, F, FMT_MIRROR, FMT_SCENE, FORMATS, FOV, LOOP,
   MAX_DT, MOOD_BASE, MOOD_N, MOODS, NEAR, P, P_FOV, P_PITCH, P_ROLL, P_X, P_Y, P_YAW, P_Z, REC_ROW, S, S_CAP, S_CRT,
-  S_MOOD, S_MOTION, S_SEED, S_STATION, S_TIER, T_DENSITY, T_MIRROR, T_MSAA, T_R0, T_R1, T_RATIO, T_SCALE_MAX,
+  S_MOOD, S_MOTION, S_SEED, S_STATION, S_TIER, T_DENSITY, T_MIRROR, T_MSAA, T_R0, T_R1, T_RATIO, T_SCALE_MAX, T_SCALE_MIN,
   TEX_CELLS, TEX_MIRROR, TEX_RECORDS, TIER_N, TIERS, TILE, U_BEAT, U_CAM, U_FADE, U_FWD, U_LOOK, U_MVP, U_RES,
   U_RIGHT, U_SUN, U_TIME, U_UP, U_VP,
 } from './contracts';
@@ -65,6 +66,8 @@ const layers: [number, (pass: number) => void, number][] = [];
 const layerNames: string[] = [];
 let devName = '';
 const updates: ((dt: number, time: number) => void)[] = [];
+// The camera's update (addUpdate(fn, 1)), run before the view is computed.
+let cameraFn: ((dt: number, time: number) => void) | undefined;
 const resizers: ((w: number, h: number) => void)[] = [];
 const tierFns: ((q: number) => void)[] = [];
 // The main camera's basis: right, up, forward (xyz each) and the tangents.
@@ -142,10 +145,13 @@ export function addLayer(order: number, draw: (pass: number) => void, mirror = 0
 
 /** Registers a per-frame update, called with dt (seconds, at most MAX_DT; 0 when frame() sets the
  *  time by hand) and the engine time, after the clock has written the time and the default beat
- *  into F and before P is read. Updates run in registration order. Never allocate in one.
- *  `addUpdate((dt) => { P[P_X] += 10 * dt; });` */
-export function addUpdate(fn: (dt: number, time: number) => void): void {
-  updates.push(fn);
+ *  into F, the scene size is set and the camera has run: P is wrapped and the view of this frame
+ *  is in place, so cellSeen, discSeen and laneSpan test against this frame's frustum. Updates run
+ *  in registration order. Never allocate in one. `addUpdate((dt) => { ... });`
+ *  `first` 1 registers the one update that writes P (src/camera): it runs before every other
+ *  update, and the view is computed from P right after it. A second one replaces the first. */
+export function addUpdate(fn: (dt: number, time: number) => void, first = 0): void {
+  first ? (cameraFn = fn) : updates.push(fn);
 }
 
 /** Registers a callback for a new scene size (window resize, tier, render scale), called with
@@ -186,7 +192,7 @@ export function setTier(q: number): void {
   F[U_RES + 3] = TIERS[o + T_DENSITY]!;
   F[U_FADE] = TIERS[o + T_R0]!;
   F[U_FADE + 1] = TIERS[o + T_R1]!;
-  scale = Math.min(scale, TIERS[o + T_SCALE_MAX]!);
+  scale = Math.min(Math.max(scale, TIERS[o + T_SCALE_MIN]!), TIERS[o + T_SCALE_MAX]!);
   sizeDirty = 1;
   for (const f of tierFns) f(q);
 }
@@ -259,20 +265,11 @@ function render(seconds: number, dt: number, live: number): void {
   F[U_TIME] = t;
   F[U_TIME + 1] = t / LOOP;
   beat(t / LOOP * BEATS_PER_LOOP, 1);
-  for (const u of updates) u(dt, time);
-  if (live) govFrame();
-
-  // Settings into F; the mood eases (the original's k = 1 - exp(-1.2 dt)), the sun renormalised.
-  F[U_BEAT + 3] = S[S_STATION]!;
-  F[U_LOOK + 1] = S[S_CRT]!;
-  F[U_LOOK + 2] = S[S_MOTION] ? 0.25 : 1;
-  const k = 1 - Math.exp(-1.2 * dt);
-  for (let i = 0; i < MOOD_N; i++) F[MOOD_BASE + i] = F[MOOD_BASE + i]! + (MOODS[moodTarget * MOOD_N + i]! - F[MOOD_BASE + i]!) * k;
-  const sl = Math.hypot(F[U_SUN]!, F[U_SUN + 1]!, F[U_SUN + 2]!);
-  for (let i = 0; i < 3; i++) F[U_SUN + i] = F[U_SUN + i]! / sl;
 
   // Canvas and scene size: CSS size x min(devicePixelRatio, the tier's cap) x render scale. The
   // canvas's drawing buffer is the scene size; the browser's compositor scales it to the page.
+  // Before the updates, so the view can be computed between the camera and the rest: a scale or
+  // tier the governor sets takes effect on the next frame.
   const o = tier * TIER_N;
   const ratio = Math.min(devicePixelRatio, TIERS[o + T_RATIO]!) * scale;
   const w = Math.max(1, canvas.clientWidth * ratio | 0);
@@ -287,7 +284,22 @@ function render(seconds: number, dt: number, live: number): void {
     for (const f of resizers) f(w, h);
   }
 
+  // The camera writes P, the view is computed from it, then every other update runs against this
+  // frame's frustum (review round 1, finding 2: lists filled in an update were a frame behind).
+  cameraFn?.(dt, time);
   camera(w, h);
+  for (const u of updates) u(dt, time);
+  if (live) govFrame();
+
+  // Settings into F; the mood eases (the original's k = 1 - exp(-1.2 dt)), the sun renormalised.
+  F[U_BEAT + 3] = S[S_STATION]!;
+  F[U_LOOK + 1] = S[S_CRT]!;
+  F[U_LOOK + 2] = S[S_MOTION] ? 0.25 : 1;
+  const k = 1 - Math.exp(-1.2 * dt);
+  for (let i = 0; i < MOOD_N; i++) F[MOOD_BASE + i] = F[MOOD_BASE + i]! + (MOODS[moodTarget * MOOD_N + i]! - F[MOOD_BASE + i]!) * k;
+  const sl = Math.hypot(F[U_SUN]!, F[U_SUN + 1]!, F[U_SUN + 2]!);
+  for (let i = 0; i < 3; i++) F[U_SUN + i] = F[U_SUN + i]! / sl;
+
   walk();
 
   bindTex(TEX_CELLS, cellTex);
@@ -602,9 +614,8 @@ function boxSeen(cx: number, cz: number, hxz: number, hy: number): number {
 
 /** 1 when cell (cx, cz) (any integers; wrapped) may be seen this frame, with geometry reaching
  *  `reach` metres beyond the cell and `top` metres above its tallest roof, in either pass; within
- *  the far fade. For layers that fill their own lists. Uses the camera of the last frame drawn
- *  until this frame's walk (call it from an update: the camera is set after updates, so an update
- *  sees the previous frame's view, one frame behind; the margin in `reach` should cover it). */
+ *  the far fade. For layers that fill their own lists, from an update or a draw: both see this
+ *  frame's view (the camera's update and the frustum come before the other updates). */
 export function cellSeen(cx: number, cz: number, reach = 0, top = 0): number {
   const r = F[U_FADE + 1]!;
   let x = cx * CELL + CELL / 2 - P[P_X]!, z = cz * CELL + CELL / 2 - P[P_Z]!;

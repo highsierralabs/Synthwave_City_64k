@@ -16,6 +16,7 @@
 // bytes, even zeros [O].
 //
 // ascii. A base64 data: URL, plain ASCII, for hosts or tools that damage the first.
+import { runInNewContext } from 'node:vm';
 
 /** Digit base: 55168 units in 0x80..0xD7FF plus 8190 units in 0xE000..0xFFFD. */
 export const BASE = 63358;
@@ -69,24 +70,32 @@ const EMPTY_FIXED = 2;
  */
 export function padStream(z, inflate) {
   if (z.length % 8 === 0) return z;
+  for (const c of padCandidates(z, inflate)) return c;
+  throw new Error('padStream: no valid padding found');
+}
+
+/**
+ * Every padding of padStream that is a multiple of 8 bytes and inflates to the same bytes, shortest
+ * first (ties in the order k = 0..12, shifted before stored); z itself first when it is already a
+ * multiple of 8. Lazy: a candidate is inflated only when asked for. utf16lFile takes the first that
+ * the container carries.
+ * @param {Uint8Array} z
+ * @param {(b: Uint8Array) => Uint8Array} inflate
+ */
+export function* padCandidates(z, inflate) {
   const want = inflate(z);
-  let best;
-  for (let k = 0; k <= 12; k++) {
-    for (const stored of [false, true]) {
-      const c = prefixed(z, k, stored);
-      if (c.length % 8 || (best && c.length >= best.length)) continue;
-      let ok = false;
-      try {
-        const back = inflate(c);
-        ok = back.length === want.length && Buffer.compare(back, want) === 0;
-      } catch {
-        ok = false;
-      }
-      if (ok) best = c;
+  const all = z.length % 8 ? [] : [z];
+  for (let k = 0; k <= 12; k++) for (const stored of [false, true]) all.push(prefixed(z, k, stored));
+  for (const c of all.filter((c) => c.length % 8 === 0).sort((a, b) => a.length - b.length)) {
+    let ok = false;
+    try {
+      const back = inflate(c);
+      ok = back.length === want.length && Buffer.compare(back, want) === 0;
+    } catch {
+      ok = false;
     }
+    if (ok) yield c;
   }
-  if (!best) throw new Error('padStream: no valid padding found');
-  return best;
 }
 
 /** k empty fixed blocks, then optionally one empty stored block, then z (shifted when not byte-aligned). */
@@ -170,18 +179,15 @@ export function encodeUnitsBlocks(bytes) {
   return out;
 }
 
-/** Code units to bytes, as the linear unpacker does it (each block cut into words until it is zero). */
+/** Code units to bytes by the shipped linear unpacker itself: its decode loop, the text of
+ *  UTF16L_TAIL up to the stream calls, run unchanged (each block cut into words until it is zero,
+ *  so a block whose top word is zero comes back short: utf16lFile avoids that). */
 export function decodeUnitsBlocks(units) {
-  const words = [];
-  for (let i = 0; i < units.length; i += BLOCK) {
-    let n = 0n;
-    for (let j = i; j < Math.min(units.length, i + BLOCK); j++) n = n * BASE_N + BigInt(unitToDigit(units[j]));
-    for (; n; n >>= 64n) words.push(n & 0xffffffffffffffffn);
-  }
-  const out = Buffer.alloc(8 * words.length);
-  words.forEach((w, k) => out.writeBigUInt64LE(w, 8 * k));
-  return out;
+  const sandbox = { s: Buffer.from(Uint16Array.from(units).buffer).toString('utf16le') };
+  runInNewContext(SHIPPED_DECODE, sandbox);
+  return Buffer.from(new BigUint64Array(sandbox.b).buffer);
 }
+const SHIPPED_DECODE = UTF16L_TAIL.slice(2, UTF16L_TAIL.indexOf('new Response'));
 
 /**
  * Code units to bytes, as the unpacker does it: the number is cut into 64-bit words, low word first,
@@ -237,6 +243,26 @@ export function buildContainer(z, container) {
   if (container === 'utf16l') return utf16le({ head: UTF16_HEAD, tail: UTF16L_TAIL }, encodeUnitsBlocks(z));
   const units = encodeUnits(z);
   return utf16le({ head: UTF16_HEAD, tail: UTF16_TAIL }, units);
+}
+
+/**
+ * The utf16l file for a raw deflate stream, made safe for the shipped unpacker. That unpacker cuts
+ * each block into 64-bit words `for(;n;n>>=64n)` and stops when the number is zero, so an interior
+ * block whose top word is zero comes back short and every later byte lands 8 bytes early (review
+ * round 1, finding 7; tests/pack/blocks.test.mjs). This takes the padding candidates of padCandidates,
+ * shortest first, and returns the first file that the shipped loop's own text (decodeUnitsBlocks)
+ * decodes to exactly the padded stream: for an ordinary stream that is padStream's choice, so the
+ * file is unchanged. Throws when no candidate survives.
+ * @param {Uint8Array} z a complete raw deflate stream
+ * @param {(b: Uint8Array) => Uint8Array} inflate
+ * @returns {Buffer}
+ */
+export function utf16lFile(z, inflate) {
+  for (const c of padCandidates(z, inflate)) {
+    const file = buildContainer(c, 'utf16l');
+    if (Buffer.compare(extractStream(file).stream, c) === 0) return file;
+  }
+  throw new Error('utf16lFile: no padding gives blocks the shipped unpacker reads back exactly');
 }
 
 /**
