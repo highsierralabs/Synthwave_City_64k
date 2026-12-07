@@ -154,6 +154,7 @@ say in. One line each, with where the reasoning is.
 | 2026-12-06 | The city plan's budget raised 4,200 to 4,500 and the audio's 5,500 to 6,500 (provisional); the audio is still the first thing after menu extras to give bytes back | `architecture.md` D-15, D-16 |
 | 2026-12-06 | Scene and bloom targets stay half float on every tier (the cheaper format banded in the sky and darkened the bloom); bloom keeps seven levels | `architecture.md` D-17, D-18 |
 | 2026-12-06 | The audio's own target of half the original's render time was missed (about equal); not loosened, handed to the performance task. The agreed measure R6 (d) is met | `plans/T11-audio.md`, `plans/T14-performance.md` |
+| 2026-12-06 | The holograms' budget raised 5,400 to 7,000 and the camera's 4,300 to 7,600, both provisional, after each stopped at its plan's stop line. The advert art and the tour are kept whole; the paper budgets no longer sum under the cap, so the squeeze will turn switches off in the agreed order (menu extras, the radio, then subtle picture features) | `architecture.md` D-19, D-20; the two plans' Decision logs |
 | 2026-12-06 | Plans T01 to T13 were set `ready` against the contracts as built, with each executor amending its plan's Interfaces as its first step, instead of the orchestrator rewriting twelve plans by hand | this log, "Progress" |
 
 ## Incidents
@@ -166,6 +167,8 @@ fault of the change. Added when they happen.
 |---|---|---|---|---|
 | I-01 | 2026-12-06, design phase | The agent measuring the original was refused when it tried to write its report file ("Subagents should return findings as text, not write report files"); the three inventory agents had written theirs without trouble | Nothing lost: it returned the whole report as text, and the orchestrator wrote `docs/original/perf-baseline.md` from it | Closed. Later briefs ask for findings in the report and name files only for plans and code |
 | I-02 | 2026-12-06, design phase | A heredoc in the Bash tool stripped every backslash from a script the orchestrator was writing | A few minutes; the script was rewritten with the file tools | Closed. The rule is in `AGENTS.md` |
+| I-04 | 2026-12-06, waves 1 and 2 | Twice (T03, T10) an executor's Bash command contained `python -`, which waited on standard input and was moved to the background until the executor stopped it | Minutes; no file was harmed | Closed. Briefs from 19:20 on forbid commands that read standard input |
+| I-05 | 2026-12-06, wave 2 | A browser launched by a T10 scratch script used Playwright's default profile in the system temporary folder instead of one under `.tmp/` | Nothing; the browser was closed and the profile is Playwright's own throwaway | Closed. Later briefs say to pass a profile or use `scripts/lib/browser.mjs` |
 | I-03 | 2026-12-06, design phase | The measuring run took 88 minutes, so the design was put to the operator with the CPU and audio baselines still open; the approval summary said so | R6 rows (c) and (d) had no baseline figure at approval | Closed at 17:25: figures filed, `architecture.md` §5.3 and D-14 |
 
 ## Progress
@@ -184,6 +187,9 @@ Units of work as they were checked and committed by the orchestrator. Times are 
 | 2026-12-06 18:13 | T01 reference tools: done | `157906f` | `check:task -- T01` (18 tests); a compare pair opened (the original above, this build still black); no server left listening |
 | 2026-12-06 18:50 | T11 audio: built and checked; closed by the orchestrator with its budget raised to 6,500 and its audio-thread load handed to T14 | af2bdb9, 87baff5 | `check:task -- T11` (14 tests); `tests/audio/browser/live.mjs` ALL PASS, including the playback-audio line before the audio context |
 | 2026-12-06 18:55 | Gate green after wave 1 (16,010 bytes, 49,526 of room); pushed; wave 2 started: T04 to T10 and T12, one Opus executor each | a9ea3f6 | the orchestrator ran npm run gate: GATE OK |
+| 2026-12-06 19:10 | T04 sky: done | `5687516` | `check:task -- T04`; the sun view beside the original opened: sun, stripes and ridges on the same pixels, stars re-placed |
+| 2026-12-06 19:20 | T10 M1 (the advert atlas generator) committed; the task stopped at its byte gate, was ruled on (D-19) and restarted with a fresh executor | `2ddc9b3`, `63a6ad3` | `check:task -- T10`; its atlas beside the original's opened: the same 24 adverts and station billboards in the same cells, plainer type |
+| 2026-12-06 19:38 | T12 M1 (the tour) committed with the untested rig and input code; the task stopped at its stop line, was ruled on (D-20) and restarted with a fresh executor | `62a4751`, `bd7fd6a` | `check:task -- T12` |
 
 ## Resumptions
 
