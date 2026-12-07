@@ -1,11 +1,11 @@
 ---
 id: T12-camera
 title: The ride
-status: ready
+status: in-progress
 depends_on: [T00, T02]
 owns: [src/camera/**, tests/camera/**, plans/T12-camera.md]
 reads: [architecture.md, AGENTS.md, src/contracts.ts, src/engine.ts, src/plan/index.ts, docs/original/behaviour.md]
-budget: 4300
+budget: 7600
 updated: 2026-12-07
 ---
 
@@ -89,8 +89,22 @@ the engine time; `dt` is 0 when the harness or `?t=` sets the time by hand (the 
 "scrub": the tour time then equals the engine time).
 
 **Consumed from `src/plan/index.ts`** (T02): `cells` (height byte), `landmarks`, `megaCount`,
-`plazaCount`, `collide(v: Float64Array, r)`, `heightAt` (viewpoints only), `hashInts`, `rngSeed`,
-`rnd`, `rndRange`, `rndInt`, `rndChance`, `rngGet`, `rngSet`.
+`plazaCount`, `collide(v: Float64Array, r)` (mutates `v`, returns true when it moved; looks only at
+the boxes of the cell `v` is in; `r` capped at 11), `heightAt` (viewpoints only). Landmarks are
+`LM_N` float32 each: megatowers tallest first, then plazas, then the one downtown at index
+`megaCount + plazaCount`. All are module bindings that `buildPlan` reassigns: read them after
+`boot()`, never cache them at load.
+
+**Consumed from `src/rand.ts`** (T00; amended 2026-12-06, the plan said `plan/`): `hashInts`,
+`rngSeed`, `rnd`, `rndRange`, `rndInt`, `rndChance`, `rngGet`, `rngSet` on the one shared stream
+`RNG`. `buildPlan` leaves it on its last fork, so the tour `rngSet`s its own saved stream before
+every draw and `rngGet`s it back after.
+
+**Consumed from `src/contracts.ts`, as built** (amended 2026-12-06): `P` is a `Float32Array(8)` that
+the engine wraps into the tile in place each frame, so the camera keeps float64 state and writes
+`P` wrapped; `S[S_MOTION]` (reduced motion, written by the app) and `S[S_MODE]` (written by the
+camera); `S[S_SEED]` seeds the tour; `ACT_MENU` 1, `ACT_MUTE` 2, `ACT_STATS` 3, `ACT_MOOD` 4,
+`ACT_PHOTO` 5, `ACT_STATION` 6, `ACT_TOUR` 7, `ACT_FREE` 8, `ACT_VIEW + n` (10 + n).
 
 **Provided by `src/camera/index.ts`** (replacing T00's stub):
 
@@ -104,15 +118,25 @@ the engine time; `dt` is 0 when the harness or `?t=` sets the time by hand (the 
   detached it; the tour keeps flying). Esc is reported even when off.
 - `cameraSpeed` (live binding, metres per second) for the stats overlay.
 
-Of these, T00's stub list has `cameraInit(element)`, `cameraMode(mode)` and `cameraView(n)`; the
-`onAction` argument, `cameraInput` and `cameraSpeed` are asked of T00 (section 11 once filed).
+All five are already in T00's stub as built (`src/camera/index.ts`), with these signatures;
+nothing is asked of T00 (amended 2026-12-06).
+
+**The harness and the runner, as built** (amended 2026-12-06): `dev/harness/index.ts` mounts the
+camera with `tour=1` and passes `() => {}` as `onAction`, so scenarios read actions from a DEV hook
+the camera sets (`window.__C`). With `t=` the harness draws frozen frames through `frame(t)` (`dt`
+0: a scrub, tour time = `t`); without `t` it runs the live loop. `scripts/input.mjs` opens
+`?tour=1&t=0`; a scenario that needs real time reloads the page without `t`.
+`node scripts/shot.mjs --tour 1 --layers probe,post --t T --frames N --dt s` takes a tour sequence.
 
 **File layout.** Unit tests cannot import a module that imports `.glsl` (AGENTS.md), and
 `engine.ts` may. So the logic is pure and lives apart from the wiring: `tour.ts` (generator and
 evaluator), `rig.ts` (phases, free look, lens, join, blend, ease, free flight and its springs),
 `input.ts` (the input state as module-level numbers and the recognisers for double tap, pinch and
 wheel, fed plain numbers), `views.ts` (viewpoints), all importing only `contracts.ts` and
-`plan/`; `index.ts` alone imports `engine.ts` and touches the DOM.
+`plan/`; `index.ts` alone imports `engine.ts` and touches the DOM. **As built** (Decision log
+2026-12-06): two pure files, `tour.ts` and `rig.ts` (rig, flight, viewpoints and the input state
+in one, since the rig zeroes the input it consumes and an ES import binding cannot be assigned
+from another module), plus `index.ts`.
 
 ## 5. Plan of work
 
@@ -247,15 +271,122 @@ browser process is left before reporting. Nothing outside this folder is written
 
 ## 8. Progress
 
-- [ ] Not started.
+- [x] 2026-12-06 Plan sections 2 and 4 checked against the files as built and amended (Decision
+  log). `status: in-progress`.
+- [x] 2026-12-06 M1 code: `src/camera/tour.ts` (generator and evaluator, module state, the tour's
+  own random stream). `tests/camera/tour.test.ts`, 9 tests, all pass (`npx vitest run
+  tests/camera/tour.test.ts`, about 19 s):
+  - corridor, 30 simulated minutes at 60 Hz: seed 1984 building line at least 3.76 m, y 6.3 to
+    671.4 m, speed 13.5 to 58.5 m/s, yaw rate peak 41.0 deg/s, roll peak 10.3 deg; seed 7: 3.76 m,
+    6.6 to 793.4 m, 13.5 to 61.2 m/s, 45.6 deg/s, 10.3 deg; seed 873145: 3.77 m, 6.1 to 744.2 m,
+    13.4 to 60.6 m/s, 44.2 deg/s, 10.3 deg (the original measured at least 3.76 m, 6 to 793 m,
+    13.5 to 61.9 m/s, 37.7 to 45.6 deg/s, peak roll 10.3 deg). `collide(r 1.8)` never moved it.
+  - continuity (20 min), rewind (same pose after the buffer dropped the start), six hours,
+    rejoin start on the given road, the count (exactly 5 poses, 10 integrals, 45 route lookups a
+    frame; 7.5 microseconds a frame, not asserted, siblings running).
+  - Seen failing once: `LIMIT2` (avenue corners) raised to 45 m/s made the corridor test fail:
+    "seed 1984 t 199.77: 0.89 m from the building line at 4499.1, 1900.1". Restored.
+- [x] 2026-12-06 Code written for M2 to M5 as well, in `src/camera/rig.ts` (rig, free look, lens,
+  flight, join, blend, ease, viewpoints, the input state and recognisers) and
+  `src/camera/index.ts` (DOM, pointer lock, focus rule, gamepad poll). Typecheck clean. **Not yet
+  tested** beyond one tour sequence in the browser (below): no rig, flight, input or viewpoint
+  unit tests, no `npm run input` scenario, no reduced-motion run.
+- [x] 2026-12-06 Browser, the camera mounted: `node scripts/shot.mjs --tour 1 --layers probe,post
+  --t 30 --frames 3 --dt 4 --size 800x450 --out shots/T12/tour.png`, RTX 4070 SUPER (D3D11), no
+  console error. Poses: t 30 (4480, 118.8, 5260.3) yaw -0.007; t 34 (4491.1, 115.6, 5136.4) yaw
+  -1.07, roll -0.168; t 38 (4604.6, 116.4, 5120) yaw -1.477. Seen in `tour_1.png`: the probe city
+  from about 115 m, banked about 10 degrees into a right turn from the avenue x = 4480 onto the
+  street z = 5120.
+- [x] 2026-12-06 `npm run check:task -- T12`: PASS (0 type errors in T12's paths, tests/camera 9
+  of 9, 0 import violations, plan ok).
+- [x] 2026-12-06 **Bytes, and the M1 stop line.** `npm run size -- camera`: **8,104** against
+  4,300 (whole program 62,818 quick-packed; file 59,718, room 5,818, still stubs: app, gov).
+  Breakdown with `.tmp/T12/measure.mjs` and `measure2.mjs` (the same build as `size`, chosen files
+  stubbed): **the tour alone 3,486** (after one restructuring pass; 3,646 before), so over the
+  plan's 2,200 stop line; rig and index about 4,100; and 546 of the 8,104 are T02's `collide` and
+  `heightAt`, which only the camera reaches, so they leave with it (T02 measured its 4,458 "with
+  every export read", so they are counted twice). Switches, each alone: `FEAT_GAMEPAD` 186,
+  `FEAT_PHOTO` 0, `FEAT_LOOK` 410, `FEAT_VIEW5` 8, `FEAT_VIEWS` 538; all five off 6,948 (tour
+  3,100 then). One pass of structural compaction (poses as 9-float arrays, one mix helper for the
+  blend and the glide, component loops in the physics, merged short-leg cases) saved about 480.
+- [ ] **Stopped here, as M1 says** ("If the tour alone is over 2,200 packed bytes, stop and
+  report"). `status: blocked` until the orchestrator decides the camera's budget (section 10,
+  last entry, lists the options measured). To resume: M2 to M6 below, in order, on the code that
+  is already in `rig.ts` and `index.ts`: unit tests (free look hold and spring, lens, flight at
+  30/60/144 Hz, tunnelling at 945 m/s, slide, ceiling, tile edge, hand-overs, recognisers, count),
+  each seen failing once; the `npm run input` scenarios (section 6); reduced motion emulated; the
+  six viewpoints in pictures; then bytes again, cutting from the Scope list in order if the
+  budget decided needs it.
 
 ## 9. Surprises and discoveries
 
-None yet.
+- **The camera is about twice its budget as the original is built.** The original's camera is
+  18,626 bytes gzipped stripped; the 4,300 assumed a cut to 23%. Ported faithfully in the flat
+  style it packs to about 7,550 of its own (41%), and the tour alone to 3,486 against the 2,100 the
+  plan's working split gave it. Minified camera code packs at only about 2.1 to 1 here.
+- `npm run size -- camera` counts 546 bytes of T02's code (`collide`, `heightAt` and their
+  helpers): nothing else calls them, so stubbing the camera drops them too.
+- The tour as ported reproduces the original's measured envelope to the printed digit (3.76 m,
+  10.3 degrees, 45.6 deg/s for seed 7), which says the port is faithful, not just safe.
+- In TypeScript 6 with `noUncheckedIndexedAccess`, a compound assignment on a typed-array element
+  (`a[i] += x`) is an error (TS2532); write `a[i] = a[i]! + x`.
 
 ## 10. Decision log
 
-None yet.
+- 2026-12-06. **Plan amended to the files as built** (sections 2 and 4): `hashInts` and the `rng*`
+  functions are in `src/rand.ts`, not `plan/`; all five exports of `index.ts` already exist in
+  T00's stub with the signatures this plan asked for, so nothing is asked of T00; the action
+  codes, `S_MOTION`, `S_MODE`, `S_SEED` and how the harness and `npm run input` mount the camera
+  are recorded in section 4.
+- 2026-12-06. **Two pure files instead of four.** `tour.ts`, and `rig.ts` holding the rig, flight,
+  viewpoints and the input state: the rig zeroes the input it consumes, and an ES import binding
+  cannot be assigned from another module (a shared typed array would cost an index on every
+  access). `index.ts` alone touches the DOM and the engine.
+- 2026-12-06. **The tour sets its own stream and does not restore the shared one.** It
+  `rngSet`s its saved stream before generating and `rngGet`s it back after; AGENTS.md has every
+  user of `rand.ts` set its own stream before drawing, so restoring would be bytes for nothing.
+- 2026-12-06. **Corner limits hardcoded**, 19.02, 24.55 and 31.33 m/s: the original's bisection
+  times 0.97, rounded down (19.0269, 24.5588, 31.3385); the test recomputes them.
+- 2026-12-06. **A short leg flies at one speed** whenever it lacks room for both corner sections
+  and 12 m of cruise; the original split the middle case into two corner sections. The speed is
+  at most each corner's limit, so the corridor guarantee holds (the corridor tests pass).
+- 2026-12-06. **With `FEAT_LOOK` off, the generator also stops drawing the look choices,** so the
+  route differs from the switch-on route (the same build is still deterministic).
+- 2026-12-06. **One input accumulator for look and pan.** The phase when an event arrives decides
+  whether a drag is the tour's free look or free flight's view; per-finger last positions replace
+  the original's separate anchor (the next finger steers from where it is, as before).
+- 2026-12-06. **The speed readout is 0 during a viewpoint glide** (the original differenced the
+  glide); the glide's velocity is used by nothing else.
+- 2026-12-06. **In DEV only, `cameraInit` reads `prefers-reduced-motion` into `S[S_MOTION]`** (the
+  harness has no app to do it) and keeps a log of actions in `window.__C` for the scenarios.
+- 2026-12-06. **Stopped at the M1 stop line; the budget is the orchestrator's call.** Measured
+  options: (a) everything as the original, 8,104 (7,558 of the camera's own); (b) the plan's
+  whole "Optional, first to go" list off, 6,948; (c) the tour itself made smaller (the megatower
+  visit and orbit, the programme of scenes, the looks), which this task cannot decide alone:
+  architecture.md 3.9 names the programme of scenes and R4 (A3) puts the tour and the controls
+  last, after the menu extras, the radio and the picture. At the time of measuring the file was
+  59,718 with app and gov still stubs (2,900 and 500 budgeted), so option (a) leaves about 2,400
+  under the cap if nothing else grows.
+
+- 2026-12-06 19:35 (orchestrator) **Ruling on the M1 stop line: the tour stays whole; continue,
+  budget 7,600, provisional.** Reasons and conditions:
+  - The tour as built reproduces the original's measured figures (3.76 m from the building line,
+    the same scenes and limits) and is the first thing a viewer sees. It is "the same ride" of the
+    agreed list (A1) and is not cut by this task or by the orchestrator. 3,486 bytes is its price.
+  - 546 of the camera's 8,104 are the plan's `collide` and `heightAt`, which only the camera
+    calls; they were already counted in T02's 4,458. The camera's own code is about 7,560.
+  - The rest (rig, free look, lens, flight, hand-overs, viewpoints, recognisers, DOM, pointer
+    lock, gamepad) is about 4,070 bytes and is **untested**. Finish and test it first (M2 to M5 as
+    the plan says: the operator tuned these gestures on their own phone). Then spend one bounded
+    pass on its size: one recogniser table instead of separate handlers, one listener function,
+    shared easing. Keep a change only if `npm run size -- camera` drops and the tests and the
+    input run still pass.
+  - The whole build is running a few thousand bytes over the cap before cuts. The squeeze (T16)
+    pays in R4's order, and this task's own switches are among the first rungs: `FEAT_GAMEPAD`
+    (186) and `FEAT_PHOTO` are menu extras; `FEAT_VIEWS` (538) and `FEAT_VIEW5` follow them.
+    `FEAT_LOOK` (410, the look-at-landmark kernel) is part of the ride and goes with the picture.
+    Each must stay a real, measured cut point.
+  Design D-20.
 
 ## 11. Contract change requests
 
@@ -263,4 +394,4 @@ None.
 
 ## 12. Outcomes and retrospective
 
-Not finished.
+Not finished: stopped at the M1 stop line (section 8).

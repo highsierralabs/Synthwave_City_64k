@@ -1,30 +1,155 @@
-// STUB by T00, owned by T12, which replaces this file: the tour, free look, free flight, collision
-// and input (plans/T12-camera.md). The camera writes P (contracts.ts) from an update registered
-// with the engine's addUpdate, and S[S_MODE].
+// The camera: the tour, free look, free flight, collision and input (plans/T12-camera.md). Owner:
+// T12. This file is the only one of src/camera that touches the DOM or the engine: it registers
+// the update and forwards browser events, as plain numbers, to the pure rig (rig.ts), which writes
+// P and S[S_MODE]. Pointer lock and the focus rule live here.
+import { ACT_MENU, ACT_TOUR, S, S_MOTION } from '../contracts';
+import { addUpdate } from '../engine';
+import { FEAT_GAMEPAD } from '../features';
+import { camStep, goView, keyDown, keyUp, pad, phase, pointerDown, pointerMove, pointerUp, resetInput, rigInit, setMode, speed, wheel } from './rig';
+
+declare global {
+  interface Window {
+    /** DEV: the camera's actions so far and its phase, for tests/camera scenarios. */
+    __C?: { actions: number[]; phase: () => number };
+  }
+}
 
 /** Live: the camera's speed in metres per second, for the stats overlay. */
 export let cameraSpeed = 0;
 
-/** Starts the tour, registers the update that writes P, and listens for input on `element` and
- *  the window. Reports what happened to the app through onAction(action) with the ACT_* codes of
+let element: HTMLElement;
+let report: (action: number) => void;
+let inputOn = 1;
+let lastMenu = -1e9;
+let locked = 0;
+let releasing = 0;
+let pads = 0;
+
+/** The menu, once per Escape: the browser may report one press twice (the key, and the pointer
+ *  lock it ends), so two reports within 350 ms are one. */
+function menu(): void {
+  if (performance.now() - lastMenu > 350) report(ACT_MENU);
+  lastMenu = performance.now();
+}
+
+/** Gives back pointer lock without reporting it as a request for the menu. */
+function release(): void {
+  if (document.pointerLockElement == element) {
+    releasing = 1;
+    document.exitPointerLock();
+  }
+}
+
+/** Asks for pointer lock (free flight with a mouse). A refusal leaves the held-button look. */
+function lock(): void {
+  element.requestPointerLock()?.catch(release);
+}
+
+function up(e: PointerEvent, cancelled: number): void {
+  const mouse = e.pointerType == 'mouse' ? 1 : 0;
+  // A double click leaves the tour for free flight, which a mouse flies with pointer lock: the
+  // press that just ended is the gesture the browser asks for.
+  if (!(mouse && e.button) && pointerUp(e.pointerId, mouse, e.clientX, e.clientY, e.timeStamp, cancelled) && mouse) lock();
+}
+
+/** Starts the tour, registers the update that writes P, and listens for input on `el` and the
+ *  window. Reports what happened to the app through onAction(action) with the ACT_* codes of
  *  contracts.ts. */
-export function cameraInit(element: HTMLElement, onAction: (action: number) => void): void {
-  void element;
-  void onAction;
-  cameraSpeed = 0;
+export function cameraInit(el: HTMLElement, onAction: (action: number) => void): void {
+  element = el;
+  report = onAction;
+  if (DEV) {
+    // The harness has no app to keep S[S_MOTION] live; read the emulated preference here.
+    if (matchMedia('(prefers-reduced-motion:reduce)').matches) S[S_MOTION] = 1;
+    const actions: number[] = [];
+    window.__C = { actions, phase: () => phase };
+    report = (a) => {
+      actions.push(a);
+      onAction(a);
+    };
+  }
+  // A mouse still locked on the way back to the tour would take over again at its next twitch.
+  rigInit((a) => {
+    if (a == ACT_TOUR) release();
+    report(a);
+  });
+  addUpdate((dt, time) => {
+    if (FEAT_GAMEPAD && pads) {
+      // The first pad in the standard mapping (four axes, eight buttons or more).
+      const list = navigator.getGamepads();
+      for (let i = 0; i < list.length; i++) {
+        const g = list[i];
+        if (g && g.axes.length > 3 && g.buttons.length > 7) {
+          const b = g.buttons;
+          pad(g.axes[0]!, g.axes[1]!, g.axes[2]!, g.axes[3]!, b[6]!.value, b[7]!.value, b[0]!.pressed || b[5]!.pressed ? 1 : 0);
+          break;
+        }
+      }
+    }
+    camStep(dt, time);
+    cameraSpeed = speed;
+  });
+  el.style.touchAction = 'none';
+  addEventListener('keydown', (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    // Escape is reported wherever the focus is, and never cancelled: the browser may need it too.
+    if (e.code == 'Escape') {
+      if (!e.repeat) menu();
+    } else if (inputOn && !document.activeElement!.matches('input,textarea,select,button,a,[contenteditable]') && keyDown(e.code, e.repeat)) {
+      // A focused button or field keeps its own keys: Space presses the button, digits type.
+      e.preventDefault();
+    }
+  });
+  addEventListener('keyup', (e) => keyUp(e.code));
+  addEventListener('blur', resetInput);
+  document.addEventListener('visibilitychange', () => document.hidden && resetInput());
+  document.addEventListener('pointerlockchange', () => {
+    // Escape leaves pointer lock and the browser keeps that key press to itself, so losing the
+    // lock without having asked to is reported as the menu.
+    if (locked && !releasing) menu();
+    locked = document.pointerLockElement == el ? 1 : 0;
+    releasing = 0;
+  });
+  el.addEventListener('pointerdown', (e) => {
+    const mouse = e.pointerType == 'mouse' ? 1 : 0;
+    if (!inputOn || mouse && e.button) return;
+    // On the tour a click is a drag to look around, or half a double click: no lock yet.
+    if (mouse && phase > 2) lock();
+    if (!mouse) e.preventDefault();
+    pointerDown(e.pointerId, mouse, e.clientX, e.clientY, e.timeStamp);
+    el.setPointerCapture(e.pointerId);
+  });
+  el.addEventListener('pointermove', (e) => {
+    if (inputOn) pointerMove(e.pointerId, e.pointerType == 'mouse' ? 1 : 0, e.clientX, e.clientY, e.movementX, e.movementY, locked);
+  });
+  el.addEventListener('pointerup', (e) => up(e, 0));
+  el.addEventListener('pointercancel', (e) => up(e, 1));
+  // Only on the tour; otherwise the browser keeps the wheel (and ctrl + wheel page zoom).
+  el.addEventListener('wheel', (e) => {
+    if (inputOn && wheel(e.deltaY * (e.deltaMode == 1 ? 16 : e.deltaMode == 2 ? 400 : 1), e.ctrlKey)) e.preventDefault();
+  }, { passive: false });
+  if (FEAT_GAMEPAD) {
+    addEventListener('gamepadconnected', () => pads++);
+    addEventListener('gamepaddisconnected', () => --pads || pad(0, 0, 0, 0, 0, 0, 0));
+  }
 }
 
 /** 0 the tour (Back to tour), 1 free flight (contracts.ts MODE_*). */
 export function cameraMode(mode: number): void {
-  void mode;
+  setMode(mode);
 }
 
 /** Glides to viewpoint n, 0 to 5. */
 export function cameraView(n: number): void {
-  void n;
+  goView(n);
 }
 
-/** Turns input on or off (off while the app's menu is open; Escape is still reported). */
+/** Turns input on or off (off while the app's menu is open; Escape is still reported). Off drops
+ *  everything held and gives back pointer lock. */
 export function cameraInput(on: boolean): void {
-  void on;
+  inputOn = on ? 1 : 0;
+  if (!on) {
+    resetInput();
+    release();
+  }
 }
