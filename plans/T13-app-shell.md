@@ -410,6 +410,22 @@ turned back on in one pass. Nothing outside this folder is written.
   so these overlap and do not add up): G 8, the CSS of 6 8, 5 8, 4 8, R4-3's engine change 16,
   P 16, 2 0 (removing the save gained nothing measurable). Gamepad 0 (FEAT_GAMEPAD off: no
   `getGamepads` in the shipped script).
+- [x] 2026-12-07 Review round 5 (orchestrator's executor; findings 4 and 6 here, with T14's governor
+  and T00's server and engine). New scenario `tests/app/e-review5.input.mjs`, run first on the
+  release as it was (`.tmp/R5/base.html`, 65,404) with `.tmp/R5/run-one.mjs`: 4 after a context
+  loss in flight, R, T, M, R stored "0,2,0,1,0,..." -> "1,2,0,0,2,..." (mood, sound and station
+  changed and saved behind the notice), classes "Q R L", the HUD visible (on a phone its touch
+  buttons too); 6 Low stored, `?q=high`, a governor step to Medium stored the tier kept as 1
+  ("...,0,0,1,-1"). After: both pass on the release (`npm run input` INPUT OK, 88 ok) and all on
+  (`.tmp/R5/fin-allon.html`). The fixes:
+  - 4: `onLost` calls `openMenu()` (camera input off, so no key reaches `appAction`; R removed,
+    so the HUD hides; the governor held), then `entered = 0` as before, so Esc still enters
+    nothing. The overlay itself stays hidden under `.L o`, so the focus `openMenu` gives Resume
+    lands nowhere.
+  - 6: `onTier` keeps a tier only downwards (`x < keep && (keep = x)`). A menu choice sets `keep`
+    before its `setTier`, so a tier the user picks still stores as picked, up or down.
+  Bytes: the two together 0 on the whole file (65,388 before and after, `.tmp/R5/variants.mjs`);
+  `Math.min(keep, x)` measured 8 more than the comparison.
 - [ ] Left for others: `npm run gate` with default switches (needs `src/features.ts`, T16 / the
   orchestrator); first frame within 1 s here and 3 s at CPU 4x (T00's start-up work; not met by
   Firefox and WebKit, 1,146 ms in Chromium; the 4x run not made); the human checks of section 6.
@@ -559,6 +575,12 @@ turned back on in one pass. Nothing outside this folder is written.
   - 4: save on `visibilitychange` only when hidden.
   - 11: the stats timer also skips while P is on (`FEAT_PHOTO &&`), inside `FEAT_STATS`: 0 bytes at
     the release.
+- 2026-12-07 Review round 5.
+  - 4: **`openMenu()` on a loss**, not a `stopped` test in `appAction` and `press`: for the reason
+    round 4 gave (`appFail` sets `stopped` after the menu too), and because the menu's state is
+    exactly "nothing acts but the menu", whose own controls `.L o` already hides.
+  - 6: **the governor never raises `keep`**; the menu always sets it. Not done: telling a
+    governor step from a user's choice inside `onTier` by a flag (more bytes, same effect).
 - 2026-12-07 Review round 4.
   - 2: **the save on hiding is gone**, not narrowed. It only ever wrote what an earlier save had
     already written, except when another tab had written since, which is the finding; every path

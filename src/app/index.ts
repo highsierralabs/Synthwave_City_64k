@@ -365,14 +365,18 @@ export function appBoot(): void {
   // appReady), and a save on hiding wrote a stale tab's settings over a newer tab's (review round 2,
   // finding 6; round 3, finding 4; round 4, finding 2).
   addEventListener('visibilitychange', () => audioHidden(document.hidden));
+  // A governor step is kept only downwards: a step from a ?q= tier above the one stored never raises
+  // it (review round 5, finding 6). A menu choice sets keep before its setTier, so it stores as picked.
   onTier((x) => {
-    keep = x;
+    x < keep && (keep = x);
     sync();
     save();
   });
-  // Not entered any more: Esc (appAction) must not enter the city behind the notice (review round 4,
-  // finding 5).
+  // As the menu opening (camera input off, the HUD hidden, the governor held), and not entered any
+  // more: Esc (appAction) must not enter the city behind the notice (review round 4, finding 5), and
+  // no key or HUD button changes or stores anything after a loss (review round 5, finding 4).
   onLost(() => {
+    openMenu();
     entered = 0;
     flag('L', (stopped = true));
   });
