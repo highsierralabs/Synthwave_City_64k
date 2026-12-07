@@ -478,6 +478,12 @@ turned back on in one pass. Nothing outside this folder is written.
   - Both scenario files run alone on the final packed file (`.tmp/R7/one.mjs`): e-review7 1, 4, 4
     and the injected-error check ok; e-review6 3 and 7 ok. The full `npm run input` on the final
     tree: see the acceptance under T14's Progress for round 7.
+- [x] 2026-12-07 (orchestrator; made by the squeeze's executor in T16's serial window, under the
+  run log's decision that a page cut may pay for a picture switch) **The second full-screen icon is
+  cut**: the touch button shows the one "enter" icon in both states (the second path and its two
+  style selectors are gone). With it, zebra crossings, stop bars and colour fringing fit; without
+  it the same switch set builds to 65,508 against 65,404 (`docs/SIZE.md`, M3). The input scenarios
+  and the phone smoke pass on the final file. Not seen on a real phone.
 
 ## 9. Surprises and discoveries
 
