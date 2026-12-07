@@ -263,7 +263,7 @@ export function appPage(): HTMLCanvasElement {
     // full-screen icon not in use, Back to tour outside free flight, the chip in free flight on touch,
     // the lost notice until L, the title and menu once L (review round 3, finding 2: they covered the
     // notice, and their controls stayed live).
-    'g,.Q m{display:grid;gap:.8rem;width:min(34rem,100%)}m,.Q g,.O path:first-child,:not(.O)>w path+path,:not(.F)>w [value=b],.T.F c,:not(.L)>h,.L o{display:none}' +
+    'g,.Q m{display:grid;gap:.8rem;width:min(34rem,100%)}m,.Q g,:not(.F)>w [value=b],.T.F c,:not(.L)>h,.L o{display:none}' +
     'button{font:inherit;color:inherit;background:0;border:0;padding:.6em .2em;cursor:pointer}' +
     'm>button{justify-self:center;padding:.8em 2.4em;font:italic 800 1.35rem system-ui,sans-serif;color:#06021c;transform:skewX(-8deg);background:linear-gradient(#ffe14d,#ff7a1a 55%,#ff2bd6);box-shadow:.3rem .3rem #19f0ff}' +
     'r,' + (FEAT_KEYS ? 'x,' : '') + 'c,l,h,n button{background:#06021ca0;box-shadow:0 0 0 1px #9b4dff;border-radius:.3rem}' +
@@ -296,7 +296,7 @@ export function appPage(): HTMLCanvasElement {
     '<w><c>tour</c><t></t><l></l>' + (FEAT_STATS ? '<pre></pre>' : '') +
     (touchFirst
       ? '<n><button value=m aria-label=menu>≡</button>' +
-        (offer == 1 ? '<button value=f aria-label="full screen"><svg viewBox="0 0 20 20"><path d="M2 7V2h5m6 0h5v5m0 6v5h-5m-6 0H2v-5"/><path d="M7 2v5H2m16 0h-5V2m0 16v-5h5M2 13h5v5"/></svg></button>' : '') +
+        (offer == 1 ? '<button value=f aria-label="full screen"><svg viewBox="0 0 20 20"><path d="M2 7V2h5m6 0h5v5m0 6v5h-5m-6 0H2v-5"/></svg></button>' : '') +
         '<button value=b>back to tour</button></n>'
       : '') +
     '</w><h>graphics context lost. waiting to recover…</h>' +
