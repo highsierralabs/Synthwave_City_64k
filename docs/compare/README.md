@@ -5,6 +5,11 @@ Task T15's record (`plans/T15-fidelity-pass.md`), 2026-12-07. Every reference vi
 described. The similarity number is the compare tool's guide (`tools/ref/README.md`), never a
 verdict; the words are what was seen.
 
+**Re-rendered by T16 (2026-12-07)** from the final tree, with 16 picture switches back on: `pairs/` and
+`sheets/` now show T16's release; the pair table below has T16's similarity beside T15's, and the
+lines a switch turned on made false are corrected. `switches/`, `billboards/` and `findings/` are
+T15's pictures as they were.
+
 ## How the pictures were made
 
 - `npm run compare -- --view <every view> --out .tmp/T15/final`: the stored reference picture of
@@ -12,6 +17,9 @@ verdict; the words are what was seen.
   camera, time (10 s), mood and tier, in Chromium on the RTX 4070 SUPER. The tree was the committed
   one: T15 changed no source file in the end (M0 was taken out again, no retune was made; see the
   plan). The release's feature switches as they stand in `src/features.ts` (42 off).
+- T16 rendered every pair again the same way (`npm run compare -- --view <name> --out .tmp/T16/pairs`,
+  the three phone extras with `--phone`, against the original rendered live) from its final tree:
+  26 switches off, among them 12 picture switches (the ranking below says which).
 - Desktop views are 1280 x 720 at High, the original above and this build below; phone views
   (`-phone`) are 448 x 998 at Medium, the original left and this build right.
 - Re-encoded as JPEG, quality 85, in headless Chromium (`.tmp/T15/tojpg.mjs`), because the PNG
@@ -27,37 +35,42 @@ verdict; the words are what was seen.
 
 ## The pairs
 
-Similarity before the pass and after it are the same in every view, because nothing in the
-picture changed (baseline `.tmp/T15/before/`, final `.tmp/T15/final/`, rendered an hour apart).
+Rendered again by T16 (`plans/T16-squeeze.md`) on 2026-12-07 from the final tree, with the
+release's switches as T16 left them (16 picture switches turned back on: ranks 1 to 10, 12 and 13
+of the ranking below). The "T16" column is the similarity of those pictures; "Before" and "After"
+are T15's, with 42 switches off. The "What differs" column is T15's text with every difference
+removed that a switch turned on by T16 accounts for; what is left was checked against the contact
+sheets (`sheets/`) and T16's on and off pictures of each switch (`shots/T16/m3/`, not in the
+tree), not re-examined at full size view by view.
 
-| View | Before | After | What matches | What differs (feature id) |
-|---|---|---|---|---|
-| `high` | 97.8 | 97.8 | Sun with its stripes, mountains, every megatower, beam and searchlight, the tower field, roof billboards, the avenue's river of traffic | The original's sky has thin cloud streaks (SKY-08) and a dotted line of distant city lights under the mountains (SKY-11); this build's sky is clean above a soft haze line. Slight colour fringing at the frame's edges in the original only (post CA) |
-| `away` | 97.8 | 97.8 | The three megatowers, their pillars, laser fans, the searchlights sweeping, the far city | Cloud streaks (SKY-08) and horizon lights (SKY-11) only in the original; the band between the mountains and the far ground reads lighter and hazier here |
-| `sun` | 96.6 | 96.6 | Towers, the big striped billboard, the plaza beacon pillar, the canyon of traffic, sky lanes | The orange searchlight at the left points at another angle (BEAM-03: each light draws its own pattern until T09's CCR 1); the pillar's glow is a little wider here |
-| `canyon` | 96.8 | 96.8 | Both walls, their LED signs (chevron, concentric squares), the avenue of cars, the sun at the canyon's end | The right wall's facade is glassy and lighter in the original (BLD-07, BLD-05); a small green sign high on the left wall only in the original |
-| `street` | 95.8 | 95.8 | Every tower, sign, person and car in its place, the neon curbs and lines, the wet road | **Shop fronts are flat pastel slabs here where the original shows lit rooms with neon shapes (BLD-14, BLD-15)**; no lamp post on the right (GND-17); upper windows flat squares where the original's are glass with rooms (BLD-05, BLD-07); a puddle in another place (GND-03, see below); cars have no lit skirts (STR-04) |
-| `side` | 96.2 | 96.2 | The street from the sidewalk: people, cars, headlights and their reflections, the wire hologram up the street, the facade LED panel | Shop fronts flat (BLD-14, BLD-15); no lamp posts (GND-17); the wire hologram is lavender here, cyan-white in the original (HOLO-12 ink); the road mirror is a little softer |
-| `roof` | 95.9 | 95.9 | Every tower and its window pattern, crowns, trims, the canyon and the sun | **The round tower's two LED ring signs (purple and orange band at the top, green and orange stripes lower) are missing (BLD-20)**; the yellow facade is saturated flat colour where the original's is glass over rooms (BLD-05, BLD-07, BLD-08); sky without clouds (SKY-08) |
-| `plaza` | 96.5 | 96.5 | The wire solid with its inner solid, the light column, the plaza grid and rings, the buildings and their LED panels, the MIRA 9 billboards | The original's bright floor ring under the column is not built (HOLO-13, D-26); here a round white glow stands in its place. Shop fronts flat (BLD-14). The MIRA 9 billboard's motif is a waveform in the original and concentric rings here (HOLO-15 art). Glassy facade on the left building only in the original |
-| `mega` | 97.2 | 97.2 | The megatower, its ticker ring, its displays, the right-hand holograms (eye), traffic streams, beams | No helipad ring on the near roof (BLD-26); facades glassier in the original |
-| `top` | 98.2 | 98.2 | The street grid from 2,400 m, every roof, the avenue rivers, the beams | Nothing a viewer would find; a little more colour fringing in the original |
-| `low` | 97.2 | 97.2 | The plaza grid, the avenue of traffic, the towers, the shop row | The plaza's bright floor ring at the left only in the original (HOLO-13); no lamp posts (GND-17); right-hand facade glassy in the original |
-| `far` | 98.2 | 98.2 | The city's footprint, the ground grid to the horizon, sun, mountains, beams | No horizon lights (SKY-11) or cloud streak (SKY-08) |
-| `edge` | 97.0 | 97.0 | The wire solid, the pyramid hologram, COSTA NEON and station billboards, the facade display, the hero ship | No helipad ring (BLD-26); the inner solid of the wire hologram has another shape at this instant (HOLO-12) |
-| `foot` | 97.5 | 97.5 | The chevron display, the tower's windows and trims, sky traffic | The lamp post and its head are missing (GND-17: a glow floats in their place); windows flat where the original's have reveals and rooms (BLD-05, BLD-08); the cyan plant boxes on the right wall are one bar (BLD-25); air craft plain (AIR-04) |
-| `high-midnight` | 97.7 | 97.7 | The moon disc and its stripes, the blue night grade, everything of `high` | Horizon lights (SKY-11); the original's city is a little hazier with fringe |
-| `away-midnight` | 97.5 | 97.5 | As `away`, in the night grade | Horizon lights (SKY-11); the band under the mountains is lighter here. Sky and ground alone match (`--layers sky,ground,post`), so it comes from the city's far fade, not from the sky |
-| `roof-midnight` | 95.6 | 95.6 | As `roof` | As `roof`: ring signs (BLD-20), glass and rooms (BLD-05, -07) |
-| `sun-miami` | 96.9 | 96.9 | As `sun`, in Miami's pink grade | As `sun` |
-| `high-miami` | 98.2 | 98.2 | As `high` | The cloud streaks are plainest here, across the whole sky (SKY-08) |
-| `low-miami` | 97.2 | 97.2 | As `low` | As `low` |
-| `street-phone` | 97.4 | 97.4 | The street at Medium on the phone: the car ahead, tail lamps, towers, sky traffic, people | No lamp post (GND-17); a dark purple patch on the right lane (a puddle reflecting the shop fronts, see "Handed over"); the panel high in the canyon shows another advert (HOLO-01: ads are packed once, at High's assignment) |
-| `high-phone` | 98.1 | 98.1 | Sun, stripes, mountains, the tower field, beams | Cloud streaks through the sun (SKY-08), horizon lights (SKY-11), a helipad ring bottom left (BLD-26) |
-| `canyon-phone` | 96.8 | 96.8 | Both walls, the avenue, the sun at its end, sky traffic | The hauler at top left is an unlit dark box here and lit in the original (AIR-04); zebra crossings at the intersections only in the original (GND-09); another advert on the far panel (HOLO-01) |
-| `plaza` (phone) | | 96.5 | The column, the plaza, the LED panels | Flat shop fronts (BLD-14); the base glow is round here, cut by the floor ring in the original (HOLO-13) |
-| `roof` (phone) | | 96.8 | The tower, its crown sign, its window pattern | The original's windows are split floor by floor; here they read as long vertical strips (BLD-06, BLD-08); the ring sign at the edge (BLD-20) |
-| `low` (phone) | | 97.1 | The avenue, traffic, plaza grid | **The original's road carries vivid reflections of the lit facades in its puddles; here the puddles are dark purple patches** (GND-03 with the mirror's averaged windows, see "Handed over"); zebra crossings (GND-09) and lamp posts (GND-17) |
+| View | Before | After | T16 | What matches | What differs (feature id) |
+|---|---|---|---|---|---|
+| `high` | 97.8 | 97.8 | 98.4 | Sun with its stripes, mountains, every megatower, beam and searchlight, the tower field, roof billboards, the avenue's river of traffic; since T16 the cloud streaks (SKY-08), the dotted horizon lights (SKY-11) and the colour fringing at the frame's edges | Nothing named |
+| `away` | 97.8 | 97.8 | 98.3 | The three megatowers, their pillars, laser fans, the searchlights sweeping, the far city; cloud streaks and horizon lights since T16 | The band between the mountains and the far ground reads lighter and hazier here |
+| `sun` | 96.6 | 96.6 | 98.0 | Towers, the big striped billboard, the plaza beacon pillar, the canyon of traffic, sky lanes | The orange searchlight at the left points at another angle (BEAM-03: each light draws its own pattern until T09's CCR 1); the pillar's glow is a little wider here |
+| `canyon` | 96.8 | 96.8 | 98.9 | Both walls, their LED signs (chevron, concentric squares), the avenue of cars, the sun at the canyon's end; the right wall's glass and rooms since T16 (BLD-05, BLD-07) | A small green sign high on the left wall only in the original (T15); an extra ORBIT billboard over the avenue here (D-31) |
+| `street` | 95.8 | 95.8 | 98.2 | Every tower, sign, person and car in its place, the neon curbs and lines, the wet road; since T16 the lit shop rooms with their neon shapes (BLD-14, BLD-15), the lamp post on the right (GND-17), glass and rooms in the upper windows (BLD-05, BLD-07) and the cars' lit skirts (STR-04) | A puddle in another place (GND-03, see below); the lamp post is straight where the original's bends over the road |
+| `side` | 96.2 | 96.2 | 98.3 | The street from the sidewalk: people, cars, headlights and their reflections, the wire hologram up the street, the facade LED panel; shop fronts and lamp posts since T16 | The wire hologram is lavender here, cyan-white in the original (HOLO-12 ink); the road mirror is a little softer |
+| `roof` | 95.9 | 95.9 | 99.1 | Every tower and its window pattern, crowns, trims, the canyon and the sun; since T16 the round tower's two LED ring signs (BLD-20), glass over rooms on the yellow facade (BLD-05, BLD-07, BLD-08) and the clouds | Nothing named |
+| `plaza` | 96.5 | 96.5 | 97.9 | The wire solid with its inner solid, the light column, the plaza grid and rings, the buildings and their LED panels, the MIRA 9 billboards; shop fronts and the glassy facade since T16 | The original's bright floor ring under the column is not built (HOLO-13, D-26); here a round white glow stands in its place. The MIRA 9 billboard's motif is a waveform in the original and concentric rings here (HOLO-15 art) |
+| `mega` | 97.2 | 97.2 | 98.1 | The megatower, its ticker ring, its displays, the right-hand holograms (eye), traffic streams, beams; the helipad ring on the near roof (BLD-26) and the glassy facades since T16 | Nothing named |
+| `top` | 98.2 | 98.2 | 99.2 | The street grid from 2,400 m, every roof, the avenue rivers, the beams; the fringing since T16 | Nothing a viewer would find |
+| `low` | 97.2 | 97.2 | 98.4 | The plaza grid, the avenue of traffic, the towers, the shop row; lamp posts and the glassy facade since T16 | The plaza's bright floor ring at the left only in the original (HOLO-13); an extra ORBIT billboard far down the avenue here (D-31) |
+| `far` | 98.2 | 98.2 | 98.5 | The city's footprint, the ground grid to the horizon, sun, mountains, beams; horizon lights and the cloud streak since T16 | Nothing named |
+| `edge` | 97.0 | 97.0 | 97.9 | The wire solid, the pyramid hologram, COSTA NEON and station billboards, the facade display, the hero ship; the helipad ring since T16 | The inner solid of the wire hologram has another shape at this instant (HOLO-12) |
+| `foot` | 97.5 | 97.5 | 99.2 | The chevron display, the tower's windows and trims, sky traffic; since T16 the lamp post and its head (GND-17), reveals and rooms in the windows (BLD-05, BLD-08) and lit craft (AIR-04) | The cyan plant boxes on the right wall are one bar (BLD-25, `FEAT_BLD_PLANT` still off) |
+| `high-midnight` | 97.7 | 97.7 | 98.3 | The moon disc and its stripes, the blue night grade, everything of `high` | The original's city is a little hazier |
+| `away-midnight` | 97.5 | 97.5 | 98.1 | As `away`, in the night grade; horizon lights since T16 | The band under the mountains is lighter here. Sky and ground alone match (`--layers sky,ground,post`), so it comes from the city's far fade, not from the sky |
+| `roof-midnight` | 95.6 | 95.6 | 98.8 | As `roof` | Nothing named |
+| `sun-miami` | 96.9 | 96.9 | 98.3 | As `sun`, in Miami's pink grade | As `sun` |
+| `high-miami` | 98.2 | 98.2 | 98.7 | As `high`; the cloud streaks across the whole sky since T16 | Nothing named |
+| `low-miami` | 97.2 | 97.2 | 98.5 | As `low` | As `low` |
+| `street-phone` | 97.4 | 97.4 | 98.3 | The street at Medium on the phone: the car ahead, tail lamps, towers, sky traffic, people; the lamp post since T16 | A dark purple patch on the right lane (a puddle reflecting the shop fronts, see "Handed over"); the panel high in the canyon shows another advert (HOLO-01: ads are packed once, at High's assignment) |
+| `high-phone` | 98.1 | 98.1 | 98.9 | Sun, stripes, mountains, the tower field, beams; cloud streaks through the sun, horizon lights and the helipad ring since T16 | Nothing named |
+| `canyon-phone` | 96.8 | 96.8 | 98.8 | Both walls, the avenue, the sun at its end, sky traffic; since T16 the lit hauler at top left (AIR-04) and the zebra crossings (GND-09) | Another advert on the far panel (HOLO-01) |
+| `plaza` (phone) | | 96.5 | 97.0 | The column, the plaza, the LED panels; shop fronts since T16 | The base glow is round here, cut by the floor ring in the original (HOLO-13) |
+| `roof` (phone) | | 96.8 | 99.6 | The tower, its crown sign, its window pattern; the windows split floor by floor (BLD-06) and the ring sign since T16 | Nothing named |
+| `low` (phone) | | 97.1 | 96.7 | The avenue, traffic, plaza grid; zebra crossings and lamp posts since T16 | **The original's road carries vivid reflections of the lit facades in its puddles; here the puddles are dark purple patches** (GND-03 with the mirror's averaged windows, see "Handed over"); an extra ORBIT billboard here (D-31). The phone extras' originals are rendered live, so their numbers are not strictly comparable with T15's |
 
 No `signature` feature is missing from any pair: the gradient, sun, stripes and mountains
 (SKY-01, -02, -03, -09), the wet reflection and neon curbs (GND-03, -05), the massing, window
@@ -94,6 +107,10 @@ street, side, roof, plaza, low, high, foot and mega pairs come very close to the
 | - | `FEAT_BLD_PLANT`, `FEAT_SKY_BAND`, `FEAT_GND_SLABS`, `FEAT_GND_FLOOR`, `FEAT_GRAIN`, `FEAT_BEACON`, `FEAT_BEAM_MOTES`, `FEAT_COAT`, `FEAT_WHEEL_RING`, `FEAT_BUS_WINDOWS`, `FEAT_PLUMES` | Not found in the eight views tried (similarity moved 0.1 or less, and nothing seen) | - |
 | - | `FEAT_CRT` | A menu option, off by default in the original too: not a loss | - |
 
+**What T16 did with the ranking** (`docs/SIZE.md`, M3): ranks 1 to 10 are on, then 12 and 13, which fit
+where 11 (`FEAT_HERO_DETAIL`, about 300 bytes) did not; 11, 14 (`FEAT_SWAY`) and 15 (`FEAT_GND_POOLS`)
+are off, with every unranked switch.
+
 The squeeze's expectation that hero detail and the shop rooms rank near the top: the shop rooms
 agree (first); hero detail does not, on these views. Hull detail, its neighbour, is what the
 pictures put second.
@@ -108,8 +125,8 @@ pictures put second.
 | Purple car-shaped smear at viewpoint 1 (stranger) | **A puddle reflecting the shop fronts across the street.** With buildings alone (`--layers sky,ground,buildings,post`) the patch is there; with the street layer alone it is not. It keeps its place on screen because puddles are fixed to the ground and viewpoint 1 rides with traffic (inferred for that camera; shown at the `street-phone` camera). It reads as a smear because the mirror draws windows at their zone average (T06's MIRROR program) and Medium blurs it half a mip more (GND-03): see `findings/low-phone-puddles.jpg` |
 | Lamp post straight, the original's bent (T05) | Still true with `FEAT_GND_POSTS` on (`switches/street-one-switch-each.jpg`). Closing it: a bent arm in the post geometry (code, T05) |
 | Car bodies two-sided (review 2) | Code, not a number: bodies and people share `state(TWO_SIDED)`; culling the bodies needs a `state(OPAQUE)` before the body draw and a check that the mesh winds one way in both passes. Seen only from inside a bus in free flight |
-| Shop fronts a flat wall (stranger) | `FEAT_BLD_SHOP_ROOMS` and `FEAT_BLD_ROOMS` are off; first and third in the ranking above |
-| Freighter hull lighter purple (review 1) | The hull's base colour is the original's formula, line for line; the lighter look is the containers' tint, behind `FEAT_HERO_DETAIL` (eleventh in the ranking). Near haulers show the larger gap (`FEAT_HULL_DETAIL`, second) |
+| Shop fronts a flat wall (stranger) | `FEAT_BLD_SHOP_ROOMS` and `FEAT_BLD_ROOMS` were off (first and third in the ranking above); both on since T16 |
+| Freighter hull lighter purple (review 1) | The hull's base colour is the original's formula, line for line; the lighter look is the containers' tint, behind `FEAT_HERO_DETAIL` (eleventh in the ranking). Near haulers showed the larger gap (`FEAT_HULL_DETAIL`, second; on since T16, while hero detail stays off) |
 | No wire solid at viewpoint 6 (stranger) | **The original has none there either.** Viewpoint 6's plaza for seed 1984 (4240, 5676) holds one site, a pillar: the plan's 75% draw for a wire hologram failed there, and the plan equals the original's (R2, golden digests). The column is the plaza's pillar, the rings its floor. The cone and floor ring under a solid are not built (D-26) |
 | Station billboard art (Velvet, Starport, Obsidian), WebKit's flat gradient wordmarks | Art of the generator (D-10) and a WebKit canvas behaviour; code, not numbers. Seen here as well: MIRA 9's waveform is rings in this build |
 | Beams' fill 70% of the original's | A cost figure for T14, not a picture difference: the beams match in every pair |
@@ -170,11 +187,11 @@ small panels appear far down the canyons. Bytes, counts and why it stopped are i
 
 | Difference | Closing it |
 |---|---|
-| Switched-off features | Bytes: the ranking above, for T16 |
+| Switched-off features (after T16: hero detail, sway, lamp pools and the unranked ones) | Bytes: `docs/SIZE.md` has each one's cost |
 | Puddles on the phone read as dark patches (GND-03 with the mirror's zone-averaged windows) | Code and phone fill: lit windows in the MIRROR program (T06), or a sharper Medium reflection (T05); both add work in the phone's mirror pass |
 | Puddles lie elsewhere than the original's | The original's `sc_hash21` lattice in the ground (code, T05) |
 | The plaza's floor ring and cone (HOLO-13) | Not built (D-26); code in T10 |
-| Straight lamp post | A bent arm (code, T05), and `FEAT_GND_POSTS` on |
+| Straight lamp post | A bent arm (code, T05); `FEAT_GND_POSTS` is on since T16 |
 | Adverts differ from the original's on Medium and Low | The original repacks the round robin per tier's density; this build packs once at High's assignment (T10, by design for live tiers). Code |
 | A searchlight's angle in `sun` | T09's CCR 1 (the float64 seed) |
 | Advert motifs (MIRA 9, the three station billboards) | The art generator (D-10), T10 |
@@ -198,10 +215,10 @@ from the inventory, the plans and `src/features.ts`, then read against the pairs
 | SKY-05 | bright stars + sparkles | supporting | T04: simplified: same grid, density, sizes, twinkle and arms, values from 2 hashu per cell (10-bit fields) instead of 10, so individual stars land elsewher | high, far, high-miami |
 | SKY-06 | fine stars | supporting | T04: simplified: as SKY-05; clump noise from the packed-key value noise (8 hashu, not 24), same scale and offset; at Low the clump is a constant 0.5 (the o | high, far, high-miami |
 | SKY-07 | star band | subtle | T04: **FEAT_SKY_BAND off in the release** (kept, with the packed-key noise; Low `band * 0.6` as the original's Low) | high, far, high-miami |
-| SKY-08 | cloud streaks | subtle | T04: **FEAT_SKY_CLOUDS off in the release** (kept, with the packed-key noise: 2 octaves at Medium and High, 1 at Low as the original; not in the mirror) | high, far, high-miami |
+| SKY-08 | cloud streaks | subtle | T04: FEAT_SKY_CLOUDS on since T16 (kept, with the packed-key noise: 2 octaves at Medium and High, 1 at Low as the original; not in the mirror) | high, far, high-miami |
 | SKY-09 | wireframe mountains | signature | T04: kept: ridge heights the original's `sky_peak` (bit for bit in a float32 model, tests/sky); mesh rows 5/4/3 at Medium and High as the original; simplif | high, far, high-miami |
 | SKY-10 | horizon haze | supporting | T04: kept; also in the mirror | high, far, high-miami |
-| SKY-11 | horizon lights | subtle | T04: **FEAT_SKY_LIGHTS off in the release** (simplified: same grid, density, colours, twinkle and row averaging, 2 hashu per cell instead of 10 (10-bit fields); not in the mirror) | high, far, high-miami |
+| SKY-11 | horizon lights | subtle | T04: FEAT_SKY_LIGHTS on since T16 (simplified: same grid, density, colours, twinkle and row averaging, 2 hashu per cell instead of 10 (10-bit fields); not in the mirror) | high, far, high-miami |
 | GND-01 | asphalt | supporting | T05: simplified: the original's colour and formula; value noise of 4 hashes (patches land elsewhere, A5); the 2 m octave and the 0.2 m grain on High only ( | street, side, low |
 | GND-02 | puddles | supporting | T05: kept (formula and thresholds; shapes differ with the hash) | street, side, low |
 | GND-03 | wet reflection (medium, high) | signature | T05: kept on High (5 taps, both ripple fields); simplified on Medium: 3 taps of the same variance half a mip higher, one ripple field. Seen beside the orig | street, side, low |
@@ -210,31 +227,31 @@ from the inventory, the plans and `src/features.ts`, then read against the pairs
 | GND-06 | lane markings | supporting | T05: kept (carriageway only) | street, side, low |
 | GND-07 | street centre line | supporting | T05: kept | street, side, low |
 | GND-08 | avenue median tube | supporting | T05: kept (flow, +35% on the pulse) | street, side, low |
-| GND-09 | zebra crossings | subtle | T05: **FEAT_GND_ZEBRA off in the release** (kept, behind the switch) | street, side, low |
-| GND-10 | stop bars | subtle | T05: **FEAT_GND_STOP off in the release** (kept, behind the switch) | street, side, low |
+| GND-09 | zebra crossings | subtle | T05: FEAT_GND_ZEBRA on since T16 (kept, behind the switch) | street, side, low |
+| GND-10 | stop bars | subtle | T05: FEAT_GND_STOP on since T16 (kept, behind the switch) | street, side, low |
 | GND-11 | sidewalk | subtle | T05: **FEAT_GND_SLABS off in the release** (kept, behind the switch; tone from 1 hash; grain only on High) | street, side, low |
 | GND-12 | block floor | subtle | T05: **FEAT_GND_FLOOR off in the release** (kept, behind the switch) | street, side, low |
 | GND-13 | compose / block tint | ? | T05: kept (the no-op `uWet` terms dropped) | street, side, low |
 | GND-14 | plazas | supporting | T05: kept (sequence: a ring sweeps out each beat) | street, side, low |
 | GND-15 | lamp pools | subtle | T05: **FEAT_GND_POOLS off in the release** (kept, behind the switch) | street, side, low |
 | GND-16 | far-field sparkle | subtle | T05: kept, beyond R0 only, 1 hash per octave | street, side, low |
-| GND-17 | lamp posts | subtle | T05: **FEAT_GND_POSTS off in the release** (simplified: three boxes (straight tapered pole, arm, head), near list only, in both passes) | street, side, low |
+| GND-17 | lamp posts | subtle | T05: FEAT_GND_POSTS on since T16 (simplified: three boxes (straight tapered pole, arm, head), near list only, in both passes) | street, side, low |
 | GND-18 | lamp glows | supporting | T05: kept (the original's sprite), drawn from the visible list | street, side, low |
 | BLD-01 | massing | signature | T06: kept: the original's boxes and 28-sided round towers, drawn as the faces that can face the camera (18 vertices a box, 16 of 28 wall segments plus the  | roof, foot, street |
 | BLD-02 | window grid | signature | T06: kept (the original's code; cells rounded to whole cells on the CPU) | roof, foot, street |
 | BLD-03 | lit pattern | signature | T06: kept | roof, foot, street |
 | BLD-04 | window colours | signature | T06: kept (pair chosen on the CPU, colours from `pal` in the vertex stage so they ease with the mood) | roof, foot, street |
-| BLD-05 | rooms behind the glass | subtle | T06: **FEAT_BLD_ROOMS off in the release** (kept, behind its switch) | roof, foot, street |
-| BLD-06 | glazing bars | subtle | T06: **FEAT_BLD_BARS off in the release** (kept, behind its switch) | roof, foot, street |
-| BLD-07 | glass and sky reflection | subtle | T06: **FEAT_BLD_GLASS off in the release** (kept, behind its switch) | roof, foot, street |
-| BLD-08 | window reveal | subtle | T06: **FEAT_BLD_REVEAL off in the release** (kept, behind its switch) | roof, foot, street |
+| BLD-05 | rooms behind the glass | subtle | T06: FEAT_BLD_ROOMS on since T16 (kept, behind its switch) | roof, foot, street |
+| BLD-06 | glazing bars | subtle | T06: FEAT_BLD_BARS on since T16 (kept, behind its switch) | roof, foot, street |
+| BLD-07 | glass and sky reflection | subtle | T06: FEAT_BLD_GLASS on since T16 (kept, behind its switch) | roof, foot, street |
+| BLD-08 | window reveal | subtle | T06: FEAT_BLD_REVEAL on since T16 (kept, behind its switch) | roof, foot, street |
 | BLD-09 | street wash | subtle | T06: kept | roof, foot, street |
 | BLD-10 | edge trim | signature | T06: kept | roof, foot, street |
 | BLD-11 | light bands | supporting | T06: kept | roof, foot, street |
 | BLD-12 | fins | supporting | T06: kept | roof, foot, street |
 | BLD-13 | shop fronts | supporting | T06: kept | roof, foot, street |
-| BLD-14 | shop interiors | subtle | T06: **FEAT_BLD_SHOP_ROOMS off in the release** (kept, behind its switch) | roof, foot, street |
-| BLD-15 | shop window neon shapes | subtle | T06: **FEAT_BLD_SHAPES off in the release** (kept, behind its switch) | roof, foot, street |
+| BLD-14 | shop interiors | subtle | T06: FEAT_BLD_SHOP_ROOMS on since T16 (kept, behind its switch) | roof, foot, street |
+| BLD-15 | shop window neon shapes | subtle | T06: FEAT_BLD_SHAPES on since T16 (kept, behind its switch) | roof, foot, street |
 | BLD-16 | shop sign strips | supporting | T06: kept | roof, foot, street |
 | BLD-17 | shop cornice | supporting | T06: kept | roof, foot, street |
 | BLD-18 | framed sign panels | supporting | T06: kept, all eight kinds | roof, foot, street |
@@ -247,19 +264,19 @@ from the inventory, the plans and `src/features.ts`, then read against the pairs
 | BLD-18g | striped sun | ? | -: (no row in the layer plan) | roof, foot, street |
 | BLD-18h | glyph text | ? | -: (no row in the layer plan) | roof, foot, street |
 | BLD-19 | effect towers | supporting | T06: kept | roof, foot, street |
-| BLD-20 | ring signs | subtle | T06: **FEAT_BLD_RING_SIGNS off in the release** (kept, behind its switch (the original's joint where the unrolled wall meets, as there)) | roof, foot, street |
+| BLD-20 | ring signs | subtle | T06: FEAT_BLD_RING_SIGNS on since T16 (kept, behind its switch (the original's joint where the unrolled wall meets, as there)) | roof, foot, street |
 | BLD-21 | megatower spine | signature | T06: kept | roof, foot, street |
 | BLD-22 | crowns | supporting | T06: kept (half pulse on the beat, `uTime.w`) | roof, foot, street |
 | BLD-23 | spires | supporting | T06: kept | roof, foot, street |
 | BLD-24 | roof parapet | subtle | T06: kept | roof, foot, street |
 | BLD-25 | roof plant | subtle | T06: **FEAT_BLD_PLANT off in the release** (kept, behind its switch) | roof, foot, street |
-| BLD-26 | helipads | subtle | T06: **FEAT_BLD_HELIPADS off in the release** (kept, behind its switch) | roof, foot, street |
+| BLD-26 | helipads | subtle | T06: FEAT_BLD_HELIPADS on since T16 (kept, behind its switch) | roof, foot, street |
 | BLD-27 | aviation lights | supporting | T06: kept (additive, both passes, at least 2.2 px) | roof, foot, street |
 | BLD-28 | level of detail | ? | T06: kept: every filter of the original, plus FAR and MIRROR programs that put in the limit values (FAR proven pixel-identical) | roof, foot, street |
 | STR-01 | Car bodies | supporting | T07: kept: the original's 34-vertex, 42-triangle three-shape mesh (from a 153-character string), indexed; shrinks away over 240 to 320 m (the original drew | street, side, low |
 | STR-02 | Body paint and trim | subtle | T07: kept | street, side, low |
 | STR-03 | Lamps painted on the body | ? | T07: kept | street, side, low |
-| STR-04 | Lit skirts, route stripes, roof lines | ? | T07: **FEAT_CAR_TRIM off in the release** (kept, simplified: the emergency light bar shows one colour at a time across the whole bar (red, then blue) instead of red on one half and blue on the ) | street, side, low |
+| STR-04 | Lit skirts, route stripes, roof lines | ? | T07: FEAT_CAR_TRIM on since T16 (kept, simplified: the emergency light bar shows one colour at a time across the whole bar (red, then blue) instead of red on one half and blue on the ) | street, side, low |
 | STR-05 | Bus saloon windows and destination sign | ? | T07: **FEAT_BUS_WINDOWS off in the release** (kept (`FEAT_BUS_WINDOWS`, 152 bytes; off also drops the van's door window)) | street, side, low |
 | STR-06 | Round wheels (two per car, axle pairs on buses), | ? | T07: **FEAT_WHEEL_RING off in the release** (kept: wheels cut to discs (stadiums on buses); accent ring behind `FEAT_WHEEL_RING` (32 bytes)) | street, side, low |
 | STR-07 | Motorcycles (operator request, plan T06 M7) | supporting | T07: kept (`FEAT_BIKES`, 90 bytes) | street, side, low |
@@ -272,7 +289,7 @@ from the inventory, the plans and `src/features.ts`, then read against the pairs
 | AIR-01 | Wedge flying car (66% of craft) | supporting | T08: **simplified**: the original's mesh, drawn within 600 m (original 2,000 m), shrinking from 450 m | edge, plaza, canyon-phone |
 | AIR-02 | Hauler (8-20%) | ? | T08: **simplified**: as AIR-01; lit haulers 0.6–2 km away are lights and trail only | edge, plaza, canyon-phone |
 | AIR-03 | Drone (20%) | ? | T08: **simplified**: as AIR-01 | edge, plaza, canyon-phone |
-| AIR-04 | Hull shading and lit details | subtle | T08: **FEAT_HULL_DETAIL off in the release** (**kept** within 600 m (`FEAT_HULL_DETAIL`); engine blocks always) | edge, plaza, canyon-phone |
+| AIR-04 | Hull shading and lit details | subtle | T08: FEAT_HULL_DETAIL on since T16 (**kept** within 600 m (`FEAT_HULL_DETAIL`); engine blocks always) | edge, plaza, canyon-phone |
 | AIR-05 | Engine glow | signature | T08: **kept**: two cores in one sprite, the original's core, halo, streak, flicker (one phase for both engines), held at 2.2 px | edge, plaza, canyon-phone |
 | AIR-06 | Headlamp | supporting | T08: **kept** | edge, plaza, canyon-phone |
 | AIR-07 | Strobe | supporting | T08: **kept** (double flash, calmed by reduced motion) | edge, plaza, canyon-phone |
