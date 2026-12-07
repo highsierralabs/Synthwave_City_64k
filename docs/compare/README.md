@@ -19,7 +19,7 @@ T15's pictures as they were.
   plan). The release's feature switches as they stand in `src/features.ts` (42 off).
 - T16 rendered every pair again the same way (`npm run compare -- --view <name> --out .tmp/T16/pairs`,
   the three phone extras with `--phone`, against the original rendered live) from its final tree:
-  26 switches off, among them 12 picture switches (the ranking below says which).
+  25 switches off, among them 15 picture switches (the ranking below says which).
 - Desktop views are 1280 x 720 at High, the original above and this build below; phone views
   (`-phone`) are 448 x 998 at Medium, the original left and this build right.
 - Re-encoded as JPEG, quality 85, in headless Chromium (`.tmp/T15/tojpg.mjs`), because the PNG
@@ -193,7 +193,7 @@ small panels appear far down the canyons. Bytes, counts and why it stopped are i
 | The plaza's floor ring and cone (HOLO-13) | Not built (D-26); code in T10 |
 | Straight lamp post | A bent arm (code, T05); `FEAT_GND_POSTS` is on since T16 |
 | Adverts differ from the original's on Medium and Low | The original repacks the round robin per tier's density; this build packs once at High's assignment (T10, by design for live tiers). Code |
-| A searchlight's angle in `sun` | T09's CCR 1 (the float64 seed) |
+| A searchlight's angle in `sun` | Not known. T09's CCR 1 (the float64 seed) landed in the maintenance pass and all 140 lit beams then matched the original's origin and look values; this one light still stands at another angle in this view |
 | Advert motifs (MIRA 9, the three station billboards) | The art generator (D-10), T10 |
 | Car bodies two-sided | A state change per draw (code, T07) |
 
