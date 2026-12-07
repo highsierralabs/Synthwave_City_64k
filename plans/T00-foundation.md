@@ -596,6 +596,24 @@ this folder is written.
   (`mirror = m ? target(...) : void (mirror && (gl.delete...))`). Bytes in the whole file (release
   switches, back to back): +16 max / +24 quick taken out of the final tree.
 
+- [x] 2026-12-07 (T14's serial window; each change is in `plans/T14-performance.md`, Decision log)
+  - `scripts/build.mjs --lab` (`npm run lab`): `buildLab()` writes `dist/lab.html` (dev/lab with
+    every picture switch on, sections T03 to T10 of `src/features.ts`, and `FEAT_PROBE`) and
+    `dist/lab-release.html` (the release's switches). DEV on, shaders minified, not packed, not
+    capped. The product build is unchanged (65,356 bytes either way).
+  - `scripts/lib/features.mjs`: `featuresSource(root, off, on)` and `onSet(root, off, on)` take
+    switches to turn on; `pictureSwitches(root)`. `scripts/lib/bundle.mjs`: `bundleOptions` and
+    `minifyAllGlsl` take that `on` list (as `on` and `up`). Defaults are empty: every other caller
+    builds exactly as before.
+  - `scripts/serve.mjs` (`npm run serve`): `dist/` on 127.0.0.1 only, port 5210, `--for minutes`
+    ends it by itself; for the phone checkpoint. `package.json`: the `lab` and `serve` entries.
+  - `scripts/smoke.mjs --phone`: the governor check on the packed file (an injected GPU load, a
+    full-screen shader of N iterations a pixel grown until the scale moves: the
+    scale falls and recovers; a heavy load steps the tier down, remembered across a reload) in place
+    of the "not checked" line; then the product in WebKit with touch (first frame, frames, no error).
+  - `src/engine.ts`: `devOff` (DEV only, a layer name to 1 skips its draws in every pass), for the
+    lab's layer switches. Not in the shipped program (checked: absent after terser, `.tmp/T14/devoff.mjs`).
+
 ## 9. Surprises and discoveries
 
 - 2026-12-06 (orchestrator, design phase): a heredoc in the Bash tool stripped every backslash

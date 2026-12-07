@@ -9,9 +9,11 @@
   },
   "scripts": {
     "build": "node scripts/build.mjs",
+    "lab": "node scripts/build.mjs --lab",
     "size": "node scripts/size.mjs",
     "verify": "node scripts/verify.mjs",
     "smoke": "node scripts/smoke.mjs",
+    "serve": "node scripts/serve.mjs",
     "input": "node scripts/input.mjs",
     "dev": "node scripts/dev.mjs",
     "shot": "node scripts/shot.mjs",

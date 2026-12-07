@@ -1,7 +1,10 @@
 // The feature switches at build time (architecture.md 5.1). Owner: T00.
 //
 //   readFeatures(root)            { name: boolean } from src/features.ts as it is on disk
-//   featuresSource(root, off)     the text of src/features.ts with the switches in `off` set false
+//   featuresSource(root, off, on) the text of src/features.ts with the switches in `off` set false
+//                                 and those in `on` set true (the lab page's build, T14)
+//   pictureSwitches(root)         the switches of the picture's plans (T03 to T10), by the section
+//                                 comments of src/features.ts
 //   resolveGlsl(text, on)         GLSL with every `#ifdef FEAT_X` / `#ifndef FEAT_X` block decided
 //
 // GLSL switches are decided here, at bundle time, in every build (the harness too), so no FEAT_
@@ -29,23 +32,36 @@ export function checkOff(root, off) {
   for (const name of off) if (!(name in all)) throw new Error(`--off ${name}: no such switch in src/features.ts`);
 }
 
-/** src/features.ts with the switches in `off` turned to false. */
-export function featuresSource(root, off) {
-  const set = new Set(off);
+/** src/features.ts with the switches in `off` turned to false and those in `on` to true. */
+export function featuresSource(root, off, on = []) {
+  const set = new Set(off), up = new Set(on);
   return readFileSync(join(root, 'src', 'features.ts'), 'utf8')
     .split('\n')
     .map((line) => {
       const m = LINE.exec(line.trim());
-      return m && set.has(m[1]) ? line.replace('= true', '= false') : line;
+      return m && set.has(m[1]) ? line.replace('= true', '= false') : m && up.has(m[1]) ? line.replace('= false', '= true') : line;
     })
     .join('\n');
 }
 
-/** The set of switch names that are on for a build with `off` turned off. */
-export function onSet(root, off = []) {
+/** The set of switch names that are on for a build with `off` turned off and `on` turned on. */
+export function onSet(root, off = [], on = []) {
   const all = readFeatures(root);
   const set = new Set(off);
-  return new Set(Object.keys(all).filter((k) => all[k] && !set.has(k)));
+  return new Set(Object.keys(all).filter((k) => (all[k] || on.includes(k)) && !set.has(k)));
+}
+
+/** The switches of the picture (sections "// <layer> (T03)" to "(T10)" of src/features.ts). */
+export function pictureSwitches(root) {
+  const out = [];
+  let task = 0;
+  for (const line of readFileSync(join(root, 'src', 'features.ts'), 'utf8').split('\n')) {
+    const sec = /^\/\/ .*\(T(\d\d)\)\s*$/.exec(line.trim());
+    if (sec) task = Number(sec[1]);
+    const m = LINE.exec(line.trim());
+    if (m && task >= 3 && task <= 10) out.push(m[1]);
+  }
+  return out;
 }
 
 /** Decides every #ifdef FEAT_X / #ifndef FEAT_X block of a GLSL text. */

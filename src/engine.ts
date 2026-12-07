@@ -122,6 +122,10 @@ export function devLayer(name: string): void {
   if (DEV) devName = name;
 }
 
+/** DEV: layer names (devLayer) whose draws are skipped in every pass while set to 1: the lab page's
+ *  layer switches (dev/lab, plans/T14-performance.md). Read only in DEV code. */
+export const devOff: Record<string, number> = {};
+
 /** DEV: 1 makes every set's list whole (no culling, same order); layers filling their own lists
  *  read `whole`. -1 culls against half the view on purpose (verify --sabotage). */
 export function devWhole(on: number): void {
@@ -413,6 +417,8 @@ function pass(p: number, t: Target): void {
   for (let i = 0; i < layers.length; i++) {
     const l = layers[i]!;
     if (p && !l[2]) continue;
+    // DEV: the lab page's layer switches (dev/lab; plans/T14-performance.md M1).
+    if (DEV && devOff[layerNames[i]!]) continue;
     l[1](p);
     if (DEV) devCount(i, p);
   }

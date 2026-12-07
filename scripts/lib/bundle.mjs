@@ -65,8 +65,8 @@ function listGlsl(dir, out = []) {
 
 /** Every .glsl under src/ (and dev/ when `withDev`), switches decided, minified in one call with
  *  one name map. `stubbed`: relative paths whose GLSL is left out (size's stubbed module). */
-export async function minifyAllGlsl({ rename = true, withDev = false, off = [], stubbed = [] } = {}) {
-  const on = onSet(ROOT, off);
+export async function minifyAllGlsl({ rename = true, withDev = false, off = [], up = [], stubbed = [] } = {}) {
+  const on = onSet(ROOT, off, up);
   const files = [...listGlsl(join(ROOT, 'src')), ...(withDev ? listGlsl(join(ROOT, 'dev')) : [])].sort();
   const sources = {};
   for (const f of files) {
@@ -81,16 +81,16 @@ export async function minifyAllGlsl({ rename = true, withDev = false, off = [], 
 
 // glsl.sabotage (verify's self-test) breaks one rename on purpose: in the first bundled shader other
 // than common.glsl that calls fog(), one call is renamed to an undeclared name.
-function glslPlugin(glsl, off) {
+function glslPlugin(glsl, off, up = []) {
   return {
     name: 'glsl',
     setup(build) {
       let minified = null, sabotaged = false;
       build.onStart(() => { minified = null; sabotaged = false; });
       build.onLoad({ filter: /\.glsl$/ }, async (args) => {
-        const text = resolveGlsl(readFileSync(args.path, 'utf8'), onSet(ROOT, off));
+        const text = resolveGlsl(readFileSync(args.path, 'utf8'), onSet(ROOT, off, up));
         if (!glsl) return { contents: text, loader: 'text', watchFiles: [args.path] };
-        minified ??= await minifyAllGlsl({ ...glsl, off });
+        minified ??= await minifyAllGlsl({ ...glsl, off, up });
         const key = rel(args.path);
         if (!(key in minified.out)) throw new Error(`glsl: ${key} was not in the minified set`);
         let contents = minified.out[key];
@@ -135,17 +135,18 @@ export const ESBUILD_BASE = {
  *  object minifies them all together ({ rename, withDev, sabotage, stubbed }). `stubs` replaces
  *  modules (Map path -> text). `off`: feature switches turned off. `flat`: no IIFE and no
  *  "use strict" around the program, for the packed file, whose unpacker evaluates the text with an
- *  indirect eval (global scope, sloppy mode). */
-export function bundleOptions({ entry, dev = true, glsl = null, outfile, stubs, off = [], flat = false } = {}) {
-  checkOff(ROOT, off);
+ *  indirect eval (global scope, sloppy mode). `on`: switches turned on that src/features.ts has
+ *  off (the lab page's build, T14). */
+export function bundleOptions({ entry, dev = true, glsl = null, outfile, stubs, off = [], on = [], flat = false } = {}) {
+  checkOff(ROOT, [...off, ...on]);
   const all = new Map(stubs ?? []);
-  if (off.length) all.set(join(ROOT, 'src', 'features.ts'), featuresSource(ROOT, off));
+  if (off.length || on.length) all.set(join(ROOT, 'src', 'features.ts'), featuresSource(ROOT, off, on));
   return {
     ...ESBUILD_BASE,
     entryPoints: [entry],
     format: flat ? 'esm' : 'iife',
     define: { DEV: dev ? 'true' : 'false' },
-    plugins: [...(all.size ? [stubPlugin(all)] : []), glslPlugin(glsl, off)],
+    plugins: [...(all.size ? [stubPlugin(all)] : []), glslPlugin(glsl, off, on)],
     ...(outfile ? { outfile, write: true } : { write: false }),
   };
 }
