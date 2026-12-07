@@ -27,6 +27,9 @@ export let buildingCount = 0;
 export let boxCell = new Uint16Array(0);
 /** Every site in creation order, SI_N floats each. */
 export let sites = new Float32Array(0);
+/** The same values in float64, as the original keeps them (a float32 seed loses the low 8 bits of
+ *  floor(seed * 2^32), which the beams hash). */
+export let siteData: number[] = [];
 export let siteCount = 0;
 /** Lanes, LA_N floats each (520 for any seed). */
 export let lanes = new Float32Array(0);
@@ -676,7 +679,7 @@ function buildSites(seed: number): void {
       if (panelClear(x, y, z, w, h, yaw)) add(K_HOLO_PANEL, x, y, z, w, h, 0, yaw, k === 0 ? buildings[o + BI_COLA]! : buildings[o + BI_COLB]!);
     }
   }
-  sites = new Float32Array(data);
+  sites = new Float32Array(siteData = data);
   siteCount = data.length / 12;
 }
 

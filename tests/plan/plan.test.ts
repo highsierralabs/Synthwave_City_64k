@@ -62,6 +62,15 @@ describe('plan', () => {
     expect(Buffer.from(plan.cells.buffer).equals(Buffer.from(c.buffer))).toBe(true);
   });
 
+  it('siteData holds the sites in float64 and rounds to sites (T09 section 11)', () => {
+    plan.buildPlan(1984);
+    expect(plan.siteCount).toBeGreaterThan(0);
+    expect(plan.siteData.length).toBe(plan.siteCount * 12);
+    expect(Buffer.from(new Float32Array(plan.siteData).buffer).equals(Buffer.from(plan.sites.buffer))).toBe(true);
+    // The seeds keep the bits a float32 loses: at least one value is not a float32.
+    expect(plan.siteData.some((v) => Math.fround(v) !== v)).toBe(true);
+  });
+
   it('boxCell is the cell of every box centre', () => {
     plan.buildPlan(1984);
     expect(plan.boxCell.length).toBe(plan.boxCount);

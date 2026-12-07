@@ -333,6 +333,14 @@ failure. Nothing outside this folder is written.
   128 values, max 5 ulp, `collide` 2 to 6 values, 1 ulp. No `moved` flag differs anywhere.
 - [x] 2026-12-07 Bytes and shaping (section 12). `npm run check:task -- T02`: `PASS T02-city-plan`
   (typecheck 0 errors, tests ok 77, import rules 0, plan 0 problems).
+- [x] 2026-12-06 (maintenance pass, T00's executor; T09's granted request, `plans/T09-beams.md`
+  section 11) `export let siteData: number[]`: the sites' values in float64, the same array the
+  Float32Array `sites` is made from (`sites = new Float32Array(siteData = data)` in `buildSites`;
+  `buildLanes` then assigns a new `data`). New test in `tests/plan/plan.test.ts`: `siteData` has
+  `siteCount * 12` values, rounds to `sites` exactly, and holds at least one value that is not a
+  float32. Seen failing first (`expected +0 to be 27444` with the assignment taken out), then
+  `tests/plan` 78 of 78 with every golden digest unchanged. Bytes: see T09's note (the plan and the
+  beams were measured together).
 
 ## 9. Surprises and discoveries
 
