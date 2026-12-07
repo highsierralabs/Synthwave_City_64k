@@ -397,6 +397,13 @@ handover at 240–320 m shows a pop or a double that tuning does not remove, mov
   phone could reach). No picture differed at 6 m at desktop or phone size, so this is a margin,
   not an observed fault; the performance task may set the pad from the halo's size at the lowest
   resolution it allows. The cost is 1 to 9 percent more list entries.
+- [x] 2026-12-07 (orchestrator's executor, review round 4) The lane pad is 14 m (`span(axis, across,
+  radius, 14, 4)` in `src/street/lanes.ts`, with the reason in its comment): T14 found the lowest
+  render height a phone reaches is about 195 pixels (Low at scale 0.5, landscape, address bar
+  showing), and 12 m covers a lamp halo's least size only down to about 215. The reviewer's
+  finding 8 itself (a 48-pixel render height) was dismissed by the orchestrator. No test beyond
+  the gate: `npm run gate` GATE OK (verify OK). About 16 bytes measured on the whole file, which
+  is zopfli noise for one changed digit.
 
 ## 9. Surprises and discoveries
 

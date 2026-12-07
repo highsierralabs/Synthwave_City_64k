@@ -135,8 +135,10 @@ export function fillCars(lamps: Uint16Array, bodies: Uint16Array, span: Span, SP
         const across = lineF * CELL + LANE[t]! - camAcross;
         // The pad covers a car's half-length (5.75 m at most) and its lamps' halos, which have a
         // least size in pixels and so grow in metres with distance and at low resolution (6 was
-        // tried and can cut a halo at the view's edge; review round 3).
-        if (!count || !span(axis, across, radius, 12, 4)) continue;
+        // tried and can cut a halo at the view's edge; review round 3). 14, not 12: the lowest render
+        // height a phone reaches is about 195 pixels (Low at scale 0.5, landscape, address bar
+        // showing; T14), and 12 m covers a halo's least size only down to about 215 (review round 4).
+        if (!count || !span(axis, across, radius, 14, 4)) continue;
         // Car indices that may stand in the stretch (the jitter moves a car by up to 0.25 of a slot).
         const base = LANE[t + 1]! * loop + LANE[t + 3]!, base1 = base - Math.floor(base);
         const i1 = ((camAlong + SPAN[1]!) / TILE - base1) * count + 0.25;
