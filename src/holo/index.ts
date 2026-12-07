@@ -3,19 +3,25 @@
 //
 // DEV review aid: ?holoAtlas=1 lays the advert atlas over the page with the inks re-coloured
 // (A magenta, B cyan, white-hot white), as the original's previewAtlas did.
-import { ADD, bindTex, canvasTex, gl, prog, state } from '../gl';
+import { ADD, bindTex, canvasTex, floatTex, gl, prog, state } from '../gl';
 import { addLayer, addSet, cellTop, drawSet, setCount, setNear, touch } from '../engine';
 import { O_HOLO, S, S_SEED, TEX_ATLAS } from '../contracts';
+import { FEAT_HOLO_STAGE } from '../features';
 import { siteCount, sites } from '../plan/index';
 import { layerSeed, rngSeed } from '../rand';
 import { drawAtlas } from './atlas';
-import { cells, FEAT_HOLO_TICKERS, pack, reach, recs, top } from './pack';
+import { cells, FEAT_HOLO_TICKERS, FEAT_HOLO_WIRES, pack, reach, recs, top } from './pack';
+import { WIRE_STRIDE, wireMesh } from './wire';
 import panelSrc from './panel.glsl';
 import tickerSrc from './ticker.glsl';
+import wireSrc from './wire.glsl';
 
 let panels = 0;
 let tickers = 0;
+let wires = 0;
 let tickerProg: WebGLProgram;
+let wireProg: WebGLProgram;
+let wireTex: WebGLTexture;
 let atlas: WebGLTexture;
 let near: WebGLProgram;
 let far: WebGLProgram;
@@ -57,6 +63,12 @@ export function init(): void {
     tickers = set(1, 0);
     tickerProg = prog(tickerSrc);
   }
+  if (FEAT_HOLO_WIRES) {
+    wires = set(2, 0);
+    wireProg = prog(wireSrc);
+    // 1024 texels a row (wire.glsl mesh()).
+    wireTex = floatTex(1024, 14, wireMesh());
+  }
   addLayer(O_HOLO, draw, 1);
 }
 
@@ -75,5 +87,11 @@ function draw(pass: number): void {
   if (FEAT_HOLO_TICKERS) {
     gl.useProgram(tickerProg);
     drawSet(tickers, 24, 0, setCount(tickers));
+  }
+  if (FEAT_HOLO_WIRES) {
+    // The wire mesh takes the atlas's unit for this draw; the next draw binds the atlas again.
+    gl.useProgram(wireProg);
+    bindTex(TEX_ATLAS, wireTex);
+    drawSet(wires, WIRE_STRIDE + (FEAT_HOLO_STAGE ? 6 : 0), 0, setCount(wires));
   }
 }

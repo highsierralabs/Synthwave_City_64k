@@ -1,11 +1,11 @@
 ---
 id: T10-holograms
 title: Holographic billboards
-status: in-progress
+status: done
 depends_on: [T00, T02, T03]
 owns: [src/holo/**, tests/holo/**, plans/T10-holograms.md]
 reads: [architecture.md, AGENTS.md, src/contracts.ts, src/common.glsl, src/gl.ts, src/engine.ts, src/plan/index.ts, docs/original/moving.md]
-budget: 8200
+budget: 8450
 updated: 2026-12-06
 ---
 
@@ -114,13 +114,15 @@ projection scale), and from `common.glsl`: `place`, the far fade factor, `fogAmo
   (`moving.md` §4.1); the code is what the reference pictures show.
 - `wires`: one per `holoObject` site, 2 texels (centre and radius; shape = site order mod 6, ink A,
   ink B, phase), kept under `max(density, 0.5)`.
-- The **wire mesh**: one static vertex buffer built at start-up from a compact description (M4),
-  because the six solids are not cheaply derivable from `gl_VertexID`. This is the one buffer the
-  layer makes itself.
+- The **wire mesh**: built at start-up from a compact description (M4), because the six solids are
+  not cheaply derivable from `gl_VertexID`. **As built (D16):** not a vertex buffer but an RGBA32F
+  texture (`floatTex`, 1024 x 14 texels, 3 texels a vertex) bound on unit 3 for the wire draw only;
+  shape s fills vertices `s * 744` onwards, so a solid draws 744 vertices of its own shape (plus 6
+  for its glow) instead of the whole 4,000-vertex mesh with the other shapes collapsed.
 
 **Draws.** Main pass: panels near (18 vertices each: image, lamp, projector fan), panels far (12:
-image and lamp, `FAR` program), tickers (24: four sides), wires (the whole mesh per visible
-object; the vertex shader collapses vertices of other shapes first). Four draw calls against the
+image and lamp, `FAR` program), tickers (24: four sides), wires (as built: 744 + 6 vertices per
+visible solid, its own shape's part of the mesh texture and its glow, D16). Four draw calls against the
 original's three. Mirror pass: panels only, `FAR` program, the engine's near prefix; tickers and
 wire solids are not mirrored (the original mirrored all three; recorded as simplified).
 
@@ -331,21 +333,22 @@ touch-first device, drawn in the time measured at M1.
 | HOLO-01 | Floating ad panels, two-sided | signature | kept: the original's placement, fit, inks x3.1, mirrored behind at 82%, near and far programs, keep keys live by tier; ads fixed at High's assignment on every tier (D12) |
 | HOLO-02 | Scanlines | supporting | kept: the original's formula, box-filtered, faded by 2 pixels a line |
 | HOLO-03 | Flicker | supporting | kept: computed per panel per frame in the vertex shader |
-| HOLO-04 | Glitch bands | subtle | cut (not built: the 7,000 line, D15) |
-| HOLO-05 | Colour fringing | subtle | cut (not built, D15); one texture read a pixel instead of two |
-| HOLO-06 | Wipe between two ads | supporting | kept, behind FEAT_HOLO_WIPE (152 bytes); texture() instead of textureGrad (D10) |
-| HOLO-07 | Rolling bar | subtle | cut (not built, D15) |
+| HOLO-04 | Glitch bands | subtle | cut, not built (second ruling, D-23): subtle, and the build is over its byte cap before cuts. Cost not measured; the plan's only estimate is about 1,300 bytes for the whole cut ladder of section 3 (rolling bar, fringe, glitch, bob, stage, wipe) [planner's estimate] |
+| HOLO-05 | Colour fringing | subtle | cut, not built (same reason, D-23); one texture read a pixel instead of two. Cost: within the same ~1,300 estimate [planner's estimate] |
+| HOLO-06 | Wipe between two ads | supporting | kept, behind FEAT_HOLO_WIPE (138 bytes, final run); texture() instead of textureGrad (D10) |
+| HOLO-07 | Rolling bar | subtle | cut, not built (same reason, D-23). Cost: within the same ~1,300 estimate [planner's estimate] |
 | HOLO-08 | Frame and corner brackets | supporting | kept, beat-brightened |
 | HOLO-09 | Projector lamp and fan | supporting | simplified: lamp as the original; fan near only, its streak two sines (D13) |
-| HOLO-10 | Bob, sway, lean | subtle | cut (not built, D15) |
+| HOLO-10 | Bob, sway, lean (panels) | subtle | cut, not built (same reason, D-23). Cost: within the same ~1,300 estimate [planner's estimate] |
 | HOLO-11 | Distance treatment | supporting | kept: lift and ink-A veil 150 to 1,500 m, graze fade, 0.14 within 3 m |
-| HOLO-12 | Wire solids over plazas | supporting | cut (not built, D15): the plaza view lacks the original's large wire solids |
-| HOLO-13 | Wire stage (glow, cone, floor rings) | supporting | cut (not built, D15) |
-| HOLO-14 | Ticker rings | supporting | kept, behind local FEAT_HOLO_TICKERS (632 bytes); main pass only |
+| HOLO-12 | Wire solids over plazas | supporting | simplified, behind local FEAT_HOLO_WIRES (1,070 bytes, over the ruling's 900, D20): the six shapes cycled by place, the original's sizes, heights, inks, spins, tilts and precessions in whole laps, edges x2.8 plus white, faces with raster lines, the 9 s sweep, bob, beat, flicker. Simplified: lathes at lower segment counts (D18), the icosphere a twisted lathe (10-valent poles), no per-part phase offsets, gain tied to face fill, no globe moon; not mirrored (D21) |
+| HOLO-13 | Wire stage (glow, cone, floor rings) | supporting | simplified: the inner glow kept behind FEAT_HOLO_STAGE (64 bytes); the cone and the floor rings cut (over the ruling's 100 bytes [I], D19): the plaza pictures miss them |
+| HOLO-14 | Ticker rings | supporting | kept, behind local FEAT_HOLO_TICKERS (586 bytes, final run); main pass only |
 | HOLO-15 | The ad atlas (generated, D-10) | with HOLO-01 | simplified (M1, D4): every cell the original's advert, generated; 10 single-use rule motifs and the taglines behind switches (D8) |
 | HOLO-16 | Station billboards | supporting, operator request | simplified (M1, D5): the five stations from the contract table, one heavy wordmark style |
-| HOLO-15 | Bespoke motifs: palm, car, planet, can, cassette, bowl, eye, bolt | with HOLO-01 | kept, each behind its FEAT_MOTIF_* (620 together) |
-| HOLO-12, 14 | Reflections in the wet street | (original: reflected) | simplified: panels mirrored (FAR, near prefix); tickers not mirrored; wires not built |
+| HOLO-15 | Bespoke motifs: palm, car, planet, can, cassette, bowl, eye, bolt | with HOLO-01 | kept, each behind its FEAT_MOTIF_* (618 together; 32 to 104 each, section 8) |
+| HOLO-12, 14 | Reflections in the wet street | (original: reflected) | simplified: panels mirrored (FAR, near prefix); tickers and wire solids not mirrored (D21) |
+| HOLO-16 | Station billboards in WebKit | known difference | WebKit fills gradient wordmarks in one flat colour (section 9, `shots/T10/webkit_wordmark_atlas.png`); the canvas engine's, not changed |
 
 Human checks (operator, at the phone checkpoint and the end): the ads are fun to read (the
 original's H-T09-1); text holds up with the phone's own fonts (H-T09-2); the five stations'
@@ -392,14 +395,25 @@ its switch from the commit that adds it, so turning one off never needs an edit.
 - [x] 2026-12-06 Tests: `tests/holo/pack.test.ts` (8 tests: partner inks, packing, round robin,
   keep keys, wipe laps, ticker laps, both shaders' atlas formulas against `adRect`), each seen
   failing once against a sabotaged packer or shader. `npm run check:task -- T10` PASS (14 tests).
-- [ ] **Not built (the 7,000 line):** M4 wire solids (`HOLO-12`) and their stage (`HOLO-13`);
-  M5 glitch (`HOLO-04`), fringe (`HOLO-05`), rolling bar (`HOLO-07`), bob, sway and lean
-  (`HOLO-10`). Not done: the fill measurement of section 6 (blended fragments per target pixel,
-  with minus without the layer) and the Midnight and Miami pictures. To resume, if the orchestrator
-  frees bytes: wires as planned in section 5 M4 (a static mesh through `setMesh`, a third program,
-  the draw in `draw()` after the tickers, behind a `FEAT_HOLO_WIRES` switch); the subtle features
-  go in `panel.glsl` behind their existing switches (the original's code for each is in its
-  `shaders.ts` PANEL_VERT and PANEL_FRAG).
+- [x] 2026-12-06 (second executor) Not built at the 7,000 line: wires, stage, subtle features.
+- [x] 2026-12-06 (third executor, the second ruling) M4 wire solids: `src/holo/wire.ts` (the lathe
+  table, baked into a float texture, D16 to D18), `src/holo/wire.glsl`, the wire set in
+  `src/holo/pack.ts` (set 2, 3 texels a record, reach 2 r, top y + 2 r), the draw in `index.ts`
+  after the tickers, behind the local `FEAT_HOLO_WIRES`; HOLO-13's inner glow behind
+  `FEAT_HOLO_STAGE` (D19). Holo 7,310 before, 8,570 after the first build; 8,442 after compaction.
+- [x] 2026-12-06 **Stop line passed: the wire solids alone measure 1,070 bytes against 900** (8,378 with `--off FEAT_HOLO_STAGE` against 7,308 with the local `FEAT_HOLO_WIRES` off)
+  (D20). Stopped adding; reported to the orchestrator with the numbers (section 12).
+- [x] 2026-12-06 Not built, by the ruling: glitch (`HOLO-04`), fringe (`HOLO-05`), rolling bar
+  (`HOLO-07`), bob, sway and lean (`HOLO-10`); the stage's cone and floor rings (D19).
+- [x] 2026-12-06 Tests: `tests/holo/wire.test.ts` (6 tests: shape vertex counts and strides, no
+  drawn quad diagonal outside the twisted lathes, the icosphere's 150 edges, whole laps, the
+  shader's stride text, the 57 wire records), each seen failing once against a sabotaged copy
+  (diagonals drawn everywhere; a half lap and a 5-sided cap; shapes cycled mod 5; stride 740 in the
+  shader; an inner icosahedron of 4 rows). The edge-count test also failed once on its own key
+  (-0 at the seam) before the key was fixed.
+- [x] 2026-12-06 Section 6's open checks: fill (section 8 evidence), Midnight and Miami pictures,
+  the Velvet, Starport and Obsidian station cameras, the turning-wire sequence, Firefox, WebKit and
+  the software rasteriser, the WebKit wordmark difference with pictures.
 
 M1 evidence (2026-12-06, seed 1984, Chromium on the RTX 4070 SUPER unless named):
 
@@ -498,6 +512,83 @@ What the pictures show (`npm run compare`, original above, this build below):
 - Firefox, WebKit (`shots/T10/xb_sheet.png`): same panel in all three; WebKit fills the wordmark's
   gradient without the white-hot end (cyan), the canvas engine's own difference.
 
+Third executor's evidence (2026-12-06, seed 1984, Chromium on the RTX 4070 SUPER unless named;
+machine shared with the camera executor):
+
+```
+npm run size -- holo (whole app, marginal)   before the wires 7,310 | first wire build 8,570
+  (wires off then 7,326: 1,244 with the glow) | after D16-D18: see the switch table below
+final switch table (.tmp/T10/sizes4.sh, one run, 2026-12-06 ~20:40-21:40; a local const was flipped
+  for its one size run and restored at once; saving = 8,442 minus the row):
+  all on                    8,442 (budget 8,200: OVER by 242)
+  FEAT_HOLO_STAGE off       8,378  (glow 64)
+  FEAT_HOLO_WIPE off        8,304  (138)
+  FEAT_HOLO_ROLL, _FRINGE, _GLITCH, _BOB off   8,442 each (0: not built)
+  FEAT_MOTIF_ BOLT 8,410 (32) | EYE 8,378 (64) | BOWL 8,338 (104) | CASSETTE 8,354 (88)
+              CAN 8,386 (56) | PLANET 8,370 (72) | CAR 8,346 (96) | PALM 8,344 (98)
+  all eight FEAT_MOTIF_* off 7,824 (618)
+  local FEAT_HOLO_WIRES off 7,308 (1,134 with the glow; the solids alone 8,378 - 7,308 = 1,070)
+  local FEAT_HOLO_TICKERS off 7,856 (586)
+  local FEAT_HOLO_SUBLINES off 8,184 (258)
+  all ten local atlas switches off 7,678 (764)
+  every switch off          5,182 (the panels with their art, no wires, tickers, wipe or motifs)
+npm run check:task -- T10                     PASS (typecheck 0, tests 20/20, imports 0, plan 0)
+isolated (relative only): wire.ts 717 -> 666 (D18) -> 629 (D17) -> 637 (pyramid offset);
+  wire.glsl 613 -> 607 -> 612 (D17) -> 587 (merged varyings, sweep and raster per vertex,
+  glow behind its switch); glow 123; string table 624 (dropped); cores 59; raster 29, sweep 29,
+  bob 13, precession 13, flicker 10, halo 1
+npx vitest run tests/holo                     20 passed (atlas 6, pack 8, wire 6)
+counts (shot.mjs, holo, High)                 plaza: main 4 draws 11,202 vertices (11 of 57 solids
+  listed, 750 vertices each), mirror 1 draw 96 vertices; torus/pyramid/rings cameras about
+  14,300 main vertices; Plaza station camera 18,234; phone-shaped plaza at Medium 5,460 (6 solids)
+  wire draw: one instanced draw of 750 vertices a listed solid (744 of its shape, of which 192 to
+  738 are used, + 6 glow); the plan's whole-mesh draw would have been about 4,200 a solid
+fill (.tmp/T10/fill.mjs: T01's overdraw runner, 672 x 1497 at scale 1 = the phone's Medium target,
+  tier 1, time running; holo blended fragments per scene-target pixel, with minus without):
+            this build   original   ratio
+  street      0.0033      0.0036     92%
+  canyon      0.0018      0.0020     90%
+  roof        0.0000      0.0000      -
+  high        0.0025      0.0036     69%
+  plaza       0.0014      0.0015     93%
+  low         0.0013      0.0013    100%
+  mean        0.0017      0.0020     86%   (scene pass only)
+  the original's mirror pass adds holo fill too (mirror target, with minus without: canyon 0.0060,
+  roof 0.0045, high 0.0077, low 0.0033, street and plaza 0), a quarter of the pixels: per scene
+  pixel, the original's mean becomes 0.0029 and this build's scene pass is 60% of it. This build's
+  mirror cannot be read by the tool (R11G11B10F, section 9), so its own mirror share is not known.
+```
+
+What the pictures show (original above, this build below unless named):
+
+- `plaza` (`shots/T10/cmp_plaza.png`): the icosphere at the original's place, size, height and
+  pose, the same violet, the inner orange icosahedron; the original's is a regular geodesic, here
+  10 meridians meet at the poles (D18). Missing: the original's projector cone and the ticked
+  floor ring with its small inner ring (`floor_orig.png` against `floor_mine.png`); no reflection
+  of the solid is visible in the original's floor, so the wires stay out of the mirror (D21).
+- Per shape, at the plaza camera's offset from each first-of-its-shape site (`.tmp/T10/pair.mjs`):
+  `w_torus.png` same tube pose after the tilt fix, coarser (16 x 7); `w_globe.png` same sphere and
+  orbiting ring, the ring face-on in both, fewer meridians and parallels; `w_pyramid.png` same
+  banded pyramid, white capstone and inverted orange pyramid, at the same angle after the
+  half-side offset (the white perspective grid in front is the ZEPHYRA advert's grid motif, M1);
+  `w_rings.png` nearly identical; `w_gyro.png` same three hoops and core, the middle and inner
+  hoops at other angles (no per-hoop phase offset, D18). Every pair lacks the original's cone and
+  floor rings. Brightness against the lit facades: the same in every pair, by eye.
+- Turning (`shots/T10/turn_sheet.png`, 12 frames 0.5 s apart, holo and post only): the solid turns
+  and bobs, the sweep crosses its lower half in frames 7 and 8, lines stay smooth (no crawl).
+- Station cameras: `st_velvet.png`, `st_starport.png`, `st_obsidian.png` (Sunset): each billboard
+  in the original's place and size, same advert; differences are M1's: Velvet's light lowercase
+  name and orange frequency are heavy italic and white-hot here, Starport's burst is larger and
+  filled, Obsidian's shard pink where the original's is cyan-white. `st_velvet_midnight.png` and
+  `st_starport_miami.png`: the moods re-tint the billboards the same way in both builds.
+- `high` at Midnight and Miami (`cmp_high_midnight.png`, `cmp_high_miami.png`, layers sky,
+  buildings, holo, post): panels small and in the same places, tinted alike; similarity 99.1, 99.3.
+- Firefox and WebKit (`shots/T10/xb2_sheet.png`, plaza and the Plaza station; GTX-980-labelled
+  ANGLE in Firefox, "Apple GPU" in WebKit; no errors): the wire solid and the panel the same in all
+  three. WebKit's flat wordmarks: `webkit_wordmark_atlas.png`, `webkit_wordmark.png` (section 9).
+- Software rasteriser (`shots/T10/sw_vs_gpu.png`, SwiftShader against the RTX at the plaza): the
+  same picture, no shader errors.
+
 ## 9. Surprises and discoveries
 
 - 2026-12-06 **The grammar itself, not the copy or the pictures, is most of the generator's
@@ -527,6 +618,35 @@ What the pictures show (`npm run compare`, original above, this build below):
   the panels-only loop when tickers are off; with tickers on it is the cheaper form.
 - 2026-12-06 Pictures: the original's `shots/T09/mega.png` predates its own reference views; the
   live `npm run compare` was the one to trust (it matched).
+
+- 2026-12-06 (third executor) **The wire solids' bytes are mostly fixed cost, not table.** First
+  build 1,244 whole-app with the glow (8,570 against 7,326 with `FEAT_HOLO_WIRES` off). Isolated
+  (`.tmp/T10/measure.mjs` for the JavaScript, `.tmp/T10/glsz.mjs` for the shader with common,
+  panel and ticker as context): the lathe builder about 240, the table of calls about 390, the
+  shader about 610. Four compactions kept (D16 to D18) brought the solids to 1,070 and the glow
+  to 64 (final run, section 8); the table encoded as one printable string (one character a parameter, `.tmp/T10/table.mjs`)
+  saved 5 bytes (624 against 629 isolated) and was dropped: decimal numbers deflate about as well
+  as high-entropy characters. A loop for the gyroscope's hoops saved nothing either.
+- 2026-12-06 My first tilt turned the opposite way to the original's `holo_rotX` (`q.yz *= m`
+  with this build's `turn()` matrix rotates by minus the angle): the torus showed face-on where the
+  original's is edge-on, the globe's ring edge-on (`shots/T10/w_torus.png`, `w_globe.png` before
+  the fix). With `turn(-tilt)` every shape stands in the original's pose at `t = 12`.
+- 2026-12-06 The phone-shaped frame (672 x 1497 at the `plaza` camera) does not contain the
+  plaza's solid at all (`shots/T10/fill_plaza_phone.png`): the views of section 6 measure the
+  panels' fill much more than the wires'.
+- 2026-12-06 **T01's overdraw runner, two defects** (tools/ref/measure/glwrap.js, read-only here;
+  section 11 item 3): (1) it reads a target as float only when its format name matches
+  `/16F|32F|f16|f32/`, so this build's `R11G11B10F` mirror target reads back with GL error 1282
+  and counts 0 (`.tmp/T10/fill.json`, segment `fb2 R11G11B10F 1282`); this build's mirror fill
+  cannot be measured with it. (2) Its fragment rewrite renames the first `void main()` text it
+  finds, so a program whose source holds several (`src/ground/lamp.glsl` has three) fails to
+  compile in overdraw mode ("'main' : function already has a body", composed line 366); it fails
+  the same way with and without the hologram layer, so the hologram difference stands.
+- 2026-12-06 WebKit fills each gradient wordmark in one flat colour where Chromium and Firefox
+  blend from one ink to the other or to white-hot: OBSIDIAN all cyan, 101.5 all magenta, HYPERLINE
+  all white (`shots/T10/webkit_wordmark_atlas.png`, the M1 atlas dumps, Chromium left, WebKit
+  right; in the city, faintly, `shots/T10/webkit_wordmark.png`). Recorded as a known difference
+  of the canvas engine; nothing here changes it.
 
 ## 10. Decision log
 
@@ -638,6 +758,64 @@ What the pictures show (`npm run compare`, original above, this build below):
     `src/features.ts` after this wave, with `FEAT_HOLO_WIRES`. Keep the local consts until then.
   Design D-23.
 
+- D16 2026-12-06 (third executor) **The wire mesh is a float texture, not a vertex buffer.**
+  `setMesh` would hand every visible solid the whole mesh (about 4,000 vertices, the other five
+  shapes collapsed in the vertex shader). Here shape s fills vertices `s * 744` onwards of an
+  RGBA32F texture (`floatTex`, 1024 x 14, 3 texels a vertex; the rest of each stride is zeros,
+  which are degenerate triangles), the record carries the shape, and a solid draws 744 vertices
+  (+ 6 for its glow) that fetch from `s * 744 + gl_VertexID`. A sixth of the vertex work; the
+  texture goes on unit 3 for the wire draw and the next draw binds the atlas again (it already
+  does, D14). Unit 3 is only this layer's (no other shader samples `T3`). Bytes: about the same as
+  `setMesh` plus attributes [I: not built both ways].
+- D17 2026-12-06 **Lines from lathe grid coordinates, not barycentric codes.** Each vertex carries
+  (upright / every, row, upright - row on the twisted lathes, else 0.5); the fragment shader draws a
+  line where one of them is whole. Rows, every k-th upright and the icosahedra's diagonals come out
+  of that; a quad's other diagonal never does (tested). Saved 37 bytes of JavaScript for 5 of GLSL.
+  Pole meridians are drawn on one side of the edge only (they were with the barycentric codes too:
+  the apex triangle's second edge is its diagonal).
+- D18 2026-12-06 **One lathe primitive with 12 parameters**: sides, rows, a profile (a line from
+  (cx, cy) by (ax, ay), or an arc of 1 or 2 half-turns of an ellipse), every k-th upright (-1: each
+  row turned half a side and the diagonals drawn, the icosahedra), ink plus face fill, spin laps,
+  tilt, precession laps. Changes against the original, for bytes: the face fill is also the part's
+  extra gain (1 + fill: the original's inner parts were both fuller and brighter, 1.15 to 1.3; here
+  1.16 to 1.4, and the ring stack's rings 1.22 where the original's were 1); no per-part phase
+  offset (the original's rings and hoops started 0.13 and 0.21 of a turn apart; here together);
+  laps written as numbers (the original's seconds rounded the same way); the pyramids' base
+  outlines are their bottom rows (the separate base quads cost two lathes); a line profile starts
+  half a side round so the pyramids' corners lie on the diagonals as the original's do. The
+  subdivided icosphere is a 10-sided twisted lathe of 5 rows: 80 faces and 120 edges like the
+  original's, but 10-valent at the poles where the original's vertices are all 5- or 6-valent.
+  Segment counts cut as the plan said, a little further to fit the 744 stride: torus 16 x 7, globe
+  16 x 6, globe ring 24 (ticks every 2), rings 16 (every 2), hoops 36 (every 3). The globe's moon
+  (an offset octahedron 0.07 r across) is not drawn: a lathe has no offset.
+- D19 2026-12-06 **The inner glow is HOLO-13's only part, behind `FEAT_HOLO_STAGE`** (the existing
+  switch in `src/features.ts`). It reuses the wire program (6 more vertices a solid) but cost 123
+  bytes isolated, 64 whole-app: not free, so it is switchable. The cone and the floor rings are not
+  built: the rings would be two more lathes plus a vertex rule to set them on the plaza floor,
+  unturned and unbobbed, and the cone a third lathe with its own fragment branch (a streak and a
+  `pow`); together well over the 100 bytes the ruling allows [I: not built or measured].
+- D20 2026-12-06 **Stopped at the stop line.** The wire solids alone measure 1,070 bytes against
+  the ruling's 900, after the compactions of D16 to D18 (section 9). What is left to cut costs
+  fidelity: isolated, the face raster lines 29, the sweep 29, bob 13, precession 13, flicker 10,
+  the four inner cores 59 together. Nothing more was added; the wires stay on behind the local
+  `FEAT_HOLO_WIRES` for the orchestrator to decide (section 12).
+- D21 2026-12-06 Wire solids are not mirrored: in the `plaza` pair the original's floor shows its
+  cone and floor ring, not a visible reflection of the solid (`shots/T10/floor_orig.png`,
+  `floor_mine.png`).
+
+- 2026-12-06 (orchestrator, closing the task; the commit time is the true time) **Third ruling:
+  the wire solids stay, at 1,070 bytes; budget 8,450, provisional; plan set `done`.** The
+  executor stopped at the 900 line as told, after four compactions. The orchestrator opened the
+  plaza pair: the solid stands where the original's does, the same size, pose and colours, and it
+  is the centre of that view. It is a `supporting` feature named in the design's first section,
+  so it outranks every `subtle` rung; room for it is found at the squeeze (T16), where this
+  layer's own rungs are the glow (64), the wipe (138), the taglines (258), the tickers (586) and
+  the eight motifs (618 together). The cone and the bright floor ring under the solid are not
+  built (entered as cut in the fidelity table). The orchestrator re-ran `check:task -- T10`
+  (PASS, 20 tests). Open, not blocking: the fill of this build's own mirror pass and a phone
+  frame with a wire solid in view (T14 measures both); the two defects reported in T01's
+  overdraw runner go to T01 in the maintenance pass. Design D-26.
+
 ## 11. Contract change requests
 
 1. **Switch names for `src/features.ts`** (T16 owns it; additive). Until granted, these are local
@@ -659,15 +837,67 @@ What the pictures show (`npm run compare`, original above, this build below):
    ```
 
    When granted, T10 replaces the local consts in `src/holo/atlas.ts` and `src/holo/pack.ts` with
-   imports from `../features` (a two-line change each). `FEAT_HOLO_WIRES` is not asked for: wires
-   are not built.
+   imports from `../features` (a two-line change each).
+
+   **Granted** by the orchestrator's second ruling, to be added after this wave together with (third
+   executor, 2026-12-06; the solids are now built, local const in `src/holo/pack.ts`):
+
+   ```
+   export const FEAT_HOLO_WIRES = true;     // HOLO-12 wire solids over the plazas (1,070 bytes; 1,134 with the glow)
+   ```
+
+   `FEAT_HOLO_STAGE` (already in `src/features.ts`) now switches HOLO-13's inner glow.
 2. **Defect report for T00, `src/gl.ts`** (not a request to change a contract): `texParams` binds
    to the active unit, so creating or resizing any texture replaces whatever a layer bound on the
    last unit `bindTex` touched (section 9). Either bind on a scratch unit inside `texParams`
    (`gl.activeTexture(33984 + 7)` first; unit 7 is post's, so another spare) or document that
-   layers bind at every draw. T10 binds at every draw and needs nothing.
+   layers bind at every draw. T10 binds at every draw and needs nothing. (Third executor: the
+   workaround is kept; the wire draw binds its mesh texture on unit 3 the same way.)
+3. **Defect report for T01, `tools/ref/measure/glwrap.js`** (overdraw mode; evidence in section 9):
+   (a) the float test `/16F|32F|f16|f32/` misses `R11G11B10F`, so this build's mirror target reads
+   back with GL error 1282 and counts 0 blended fragments; adding `11F` (or testing the internal
+   format) would fix it. (b) `odRewrite` renames the first `void main()` text in the source, so a
+   program whose one source holds several mains under `#ifdef`s (`src/ground/lamp.glsl`) fails to
+   compile while measuring. T10 measured round both and needs nothing.
 
 ## 12. Outcomes and retrospective
+
+**Third executor, 2026-12-06: wire holograms built, stopped at the ruling's 900-byte line; plan
+left `in-progress`, waiting on the orchestrator's decision about the wires' bytes.**
+
+Result against Purpose: the large wire holograms now turn over the plazas: the six shapes, at the
+original's places, sizes, heights, inks and poses at the same time, with their glow; side by side
+(`shots/T10/cmp_plaza.png`, `w_*.png`) the solids read as the original's, coarser in segments.
+Still missing against Purpose: the stage's projector cone and floor rings (HOLO-13, cut, D19), and
+the panels' subtle treatments (glitch, fringe, rolling bar, bob and sway: cut by the second ruling).
+
+Bytes (whole app, marginal, final run): **8,442 with every switch on, against the provisional
+8,200 (over by 242)**. The wire solids alone 1,070 against the ruling's stop line of 900; their
+glow 64. Ways back under 8,200 without touching the panels' art: the glow (64) and the taglines
+(258) together; or the tickers (586); or the wires (1,134 with the glow). Every switch off: 5,182.
+What the remaining 170 bytes over the line would cost to find inside the wires (isolated, section
+9): the face raster lines 29, the sweep 29, bob 13, precession 13, flicker 10, the four inner
+cores 59: each a visible part of HOLO-12.
+
+Frame cost: main pass 4 draws (far panels, near panels, tickers, wires; a draw with an empty list
+is skipped), mirror 1. The wires add 750 vertices per listed solid (11 of 57 listed at `plaza`:
+8,250 of that view's 11,202 hologram vertices); fragment work is a line distance, a sweep, a raster
+pulse and the fog per pixel, no texture read (the mesh is fetched per vertex). Fill at the phone's
+Medium target: hologram blended fragments 0.0000 to 0.0033 per scene pixel, mean 0.0017 (budget
+0.25, none over 0.6: met); 86% of the original's scene pass, about 60% of the original's scene plus
+mirror (target 60%: met only if this build's own mirror share is near zero, which the tool cannot
+read, section 9).
+
+Checks run (section 8): check:task PASS; 20 unit tests, each new one seen failing; plaza and the
+five other shapes beside the original; station cameras Velvet, Starport, Obsidian (Sunset), Velvet
+at Midnight and Starport at Miami beside the original; `high` at Midnight and Miami; the turning
+sequence; the loop seam (`shots/T10/wseam.png`: the same pose either side; the sweep jumps, as the
+panels' scanlines do: it runs on seconds); Firefox, WebKit, SwiftShader.
+
+Not verified: any phone (fonts, mediump, the 1024 atlas in a panel); this build's mirror-pass fill
+(the tool cannot read the R11G11B10F target); the fill of views that frame a wire solid on the
+phone (none of the six plan views does); bytes of the setMesh alternative to D16 (not built); the
+cone and floor rings' cost (estimate only); timings of any kind (the machine was shared).
 
 **Second executor, 2026-12-06: stopped at the ruling's 7,000 line, plan left `in-progress`.**
 
