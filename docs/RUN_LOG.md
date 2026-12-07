@@ -163,6 +163,7 @@ say in. One line each, with where the reasoning is.
 
 | Date | Decision | Where it is recorded |
 |---|---|---|
+| 2026-12-07 | The squeeze ends with at least 128 bytes of room, not the design's 256: the three review rounds since the governor landed cost 32 bytes net between them, and every byte of room is picture not shipped | `plans/T16-squeeze.md`, Decision log |
 | 2026-12-07 | The extra billboards: about 1.6 times the original's street and avenue billboards in view (238 to 391 listed in the street view, 53 to 102 on the phone's), for 42 bytes. A few of them per city may cut through a roof billboard at a corner, as some of the original's own do; the test that would keep them apart cost 46 bytes more and put the file over the cap | `architecture.md` D-31, D-32; `docs/compare/billboards/` |
 | 2026-12-07 | Switched-off picture features come back in the order the side-by-side pictures rank them (shop fronts first, then ship hull detail, then room interiors), not in the design's class order, which would have put the hero ships' detail first | `architecture.md` D-32, `docs/compare/README.md` |
 | 2026-12-07 | Known limit, not fixed: a display or power-saving mode that ticks at 30 while the cap is 60 reads as load, and the governor ends at Low and stores it. Frame intervals alone cannot tell that from a slow device; the 30 fps saver in the menu avoids it | Reviews table, round 7, finding 2; `plans/T14-performance.md` |
