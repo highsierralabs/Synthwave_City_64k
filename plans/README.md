@@ -22,7 +22,7 @@ orchestrator edits and commits them, with `RUN: ` subjects.
 | [T05-ground](T05-ground.md) | Streets, markings, plazas, the wet reflection, street lamps | T00, T02, T03 | 5,000 |
 | [T06-buildings](T06-buildings.md) | The towers and everything on their faces | T00, T02, T03 | 8,500 |
 | [T07-street-life](T07-street-life.md) | Cars, motorcycles, their lights, far traffic, people | T00, T02, T03 | 6,800 |
-| [T08-air-traffic](T08-air-traffic.md) | Flying traffic, trails, the big ships | T00, T02, T03 | 5,800 |
+| [T08-air-traffic](T08-air-traffic.md) | Flying traffic, trails, the big ships | T00, T02, T03 | 9,000 |
 | [T09-beams](T09-beams.md) | Searchlights, pillars, laser fans, flares | T00, T02, T03 | 3,000 |
 | [T10-holograms](T10-holograms.md) | Billboards and their art, wire holograms, ticker rings | T00, T02, T03 | 7,000 |
 | [T11-audio](T11-audio.md) | The five stations, the voices, the mix, the beat | T00 | 6,500 |
