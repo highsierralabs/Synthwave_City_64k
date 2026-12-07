@@ -96,6 +96,31 @@ or one logged change that can be reverted alone.
 
 - [ ] Not started.
 
+- 2026-12-06 (orchestrator, at T13's landing; design §5.1) **Forty switches turned off so the
+  committed tree passes the gate.** With the real page in, the file was 70,778 bytes with every
+  switch on, 5,242 over the cap: the page costs 5,348 against a budget of 2,900. T13's executor
+  measured the ladder in the agreed order (its plan, Outcomes, has each rung's bytes); the
+  orchestrator set them in `src/features.ts`: 65,332 bytes, 204 under the cap, with the governor
+  still a stub. Off, in ladder order:
+  - menu extras: `FEAT_STATS`, `FEAT_PHOTO`, `FEAT_GAMEPAD`, `FEAT_KEYS`, `FEAT_LOGO`,
+    `FEAT_SEED` (1,060 together);
+  - radio: `FEAT_AMBIENCE`, `FEAT_SWING`, `FEAT_VARIANTS`, `FEAT_STATIONS5` (570);
+  - picture, every `subtle` or unclassed switch (about 3,900): `FEAT_CRT`, `FEAT_GND_POSTS`,
+    `FEAT_HULL_DETAIL`, `FEAT_BLD_SHOP_ROOMS`, `FEAT_BLD_PLANT`, `FEAT_BEAM_MOTES`,
+    `FEAT_BLD_HELIPADS`, `FEAT_SKY_CLOUDS`, `FEAT_BUS_WINDOWS`, `FEAT_CAR_TRIM`,
+    `FEAT_BLD_GLASS`, `FEAT_BLD_ROOMS`, `FEAT_SWAY`, `FEAT_BLD_SHAPES`, `FEAT_GND_SLABS`,
+    `FEAT_GRAIN`, `FEAT_CA`, `FEAT_BLD_BARS`, `FEAT_BLD_REVEAL`, `FEAT_BLD_RING_SIGNS`,
+    `FEAT_SKY_BAND`, `FEAT_PLUMES`, `FEAT_GND_STOP`, `FEAT_GND_ZEBRA`, `FEAT_GND_FLOOR`,
+    `FEAT_COAT`, `FEAT_WHEEL_RING`, `FEAT_BEACON`, `FEAT_SKY_LIGHTS`, `FEAT_GND_POOLS`.
+  No `signature` or `supporting` switch is off. **This is a holding position, not the release's
+  choice:** every `subtle` picture feature being off is far more than the design expected, and it
+  is the page's overrun that pays for it. This task's first job is to win those bytes back
+  (the page first: 5,348 against 2,900; then structure everywhere) and turn picture switches back
+  on in the reverse of the ladder. The governor (T14, about 500) still has to fit.
+- 2026-12-06 (orchestrator) Unit tests now load `src/features.ts` with every switch on
+  (`vitest.config.mjs`), so a switch set here cannot fail a feature's own tests; the packed
+  file's behaviour with the switches as set is checked by `npm run input` and `npm run smoke`.
+
 ## 9. Surprises and discoveries
 
 - 2026-12-06 (maintenance pass, T00's executor; T10's granted request) `src/features.ts` gained
