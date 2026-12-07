@@ -60,7 +60,7 @@ let post: (scene: WebGLTexture) => void = () => {};
 let moodTarget = 0;
 let lastTick = -1;
 let due = 0;
-let lost = 0;
+let lost = false;
 let sizeDirty = 1;
 let lostFn: () => void = () => {};
 // [order, draw, mirror], kept sorted by order (stable).
@@ -89,7 +89,7 @@ export function boot(c: HTMLCanvasElement): boolean {
   if (!glInit(c)) return false;
   canvas.addEventListener('webglcontextlost', (e) => {
     e.preventDefault();
-    lost = 1;
+    lost = true;
     lostFn();
   });
   gl.bindBufferBase(35345, 0, gl.createBuffer()); // UNIFORM_BUFFER, binding point 0 holds F
@@ -253,7 +253,13 @@ function loop(ts: number): void {
   lastTick = ts;
   frameMs = ms;
   const t0 = performance.now();
+  // A frame that throws before four are drawn stops the loop (`lost` stays true): the app shows the
+  // start-up failure, and nothing more is drawn and thrown under it (review round 4, finding 3). No
+  // context loss is reported inside a frame: webglcontextlost comes as a task of its own (Chromium,
+  // Firefox and WebKit here, .tmp/R4/syncloss.mjs).
+  lost = frames < 4;
   render(time + Math.min(ms / 1000, MAX_DT), Math.min(ms / 1000, MAX_DT), 1);
+  lost = false;
   cpuMs = performance.now() - t0;
 }
 

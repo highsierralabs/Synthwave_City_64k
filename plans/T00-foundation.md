@@ -613,6 +613,18 @@ this folder is written.
     of the "not checked" line; then the product in WebKit with touch (first frame, frames, no error).
   - `src/engine.ts`: `devOff` (DEV only, a layer name to 1 skips its draws in every pass), for the
     lab's layer switches. Not in the shipped program (checked: absent after terser, `.tmp/T14/devoff.mjs`).
+- [x] 2026-12-07 (review round 4, finding 3, executor for the orchestrator) **After a start-up failure
+  the loop went on drawing and throwing every frame** under the failure message: the loop asks for
+  its next frame before it draws. Shown first in `tests/app/e-review4.input.mjs` (the final pass
+  throwing in every frame): 7,146 draw calls in the second after the message (7,598 all on). Now
+  `loop` sets `lost = frames < 4` before `render` and `lost = false` after it: a frame that throws
+  before four are drawn leaves `lost` true and the next callback returns; after four nothing
+  changes (an error then does not stop the city). `lost` is a boolean now. A context loss cannot
+  be overwritten by the `false`: `webglcontextlost` comes as a task of its own, not inside a GL
+  call, in Chromium, Firefox and WebKit here (`.tmp/R4/syncloss.mjs`: the listener had not run
+  when `loseContext()` returned, and had 200 ms later). After: 0 draw calls in that second. Cost
+  16 bytes on the whole file (65,388 to 65,404; a variant keeping `lost` a number, set to 2 and
+  masked with `&= 1` after, measured the same).
 
 ## 9. Surprises and discoveries
 
@@ -965,6 +977,11 @@ set stays under 65,536 records; T07 and T08 encode their own 16-bit entries.
   `if` statement 65,430 / 68,480, one target kept and shrunk to 1 x 1 behind `mirror = m ? spare :
   undefined` 65,428 / 68,472, the same with a flag in `pass` 65,444 / 68,456; no fix 65,428 /
   68,448. Freeing is as small as shrinking within zopfli's noise and leaves nothing behind.
+- 2026-12-07 Review round 4, finding 3: **only a frame that throws before the fourth stops the loop.**
+  Moving the loop's next-frame request after the draw would have stopped it on any thrown frame
+  (not built or measured), but a single stray error after the menu would then freeze the city with nothing
+  on screen to say so; before the fourth frame the app has already turned any error into the
+  start-up failure, so stopping there loses nothing.
 
 ## 11. Contract change requests
 
