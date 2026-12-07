@@ -15,7 +15,7 @@
 // Reproducible: the same sources give the same bytes (no timestamps, no random names).
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { bundle, freshImport, isStub, minifyJs, MODULES, ROOT } from './lib/bundle.mjs';
+import { aliasGlobals, bundle, freshImport, hoistShaders, isStub, minifyAllGlsl, minifyJs, MODULES, ROOT } from './lib/bundle.mjs';
 import { isMain, parseArgs } from './lib/browser.mjs';
 import { pictureSwitches } from './lib/features.mjs';
 
@@ -27,11 +27,23 @@ const fmt = (n) => n.toLocaleString('en-US');
  *  `sets`: terser option set names to try (all by default). `level`: pack level. `off`: switches
  *  turned off. `stubs`: modules replaced (Map path -> text; size). `stubbed`: GLSL path prefixes
  *  left out of the shader set (size). */
-export async function buildFile({ entry = join(ROOT, 'src', 'main.ts'), rename = true, withDev = false, sabotage = false, sets, level = 'max', off = [], stubs, stubbed = [] } = {}) {
-  const js = await bundle({ entry, dev: false, glsl: { rename, withDev, sabotage, stubbed }, flat: true, off, stubs });
+export async function buildFile({ entry = join(ROOT, 'src', 'main.ts'), rename = true, withDev = false, sabotage = false, sets, level = 'max', off = [], on = [], stubs, stubbed = [] } = {}) {
+  const js = await bundle({ entry, dev: false, glsl: { rename, withDev, sabotage, stubbed }, flat: true, off, on, stubs });
   const { pack, quickSize } = await freshImport('tools/pack/index.mjs');
-  const candidates = (await minifyJs(js, sets)).map((c) => ({ ...c, quick: quickSize(c.code) }));
+  // T16: the shaders side by side at the top of the program (lib/bundle.mjs hoistShaders).
+  const { out: shaders } = await minifyAllGlsl({ rename, withDev, off, up: on, stubbed });
+  const minified = await minifyJs(js, sets);
+  // and Math read through a short alias (aliasGlobals; the other globals tried each cost bytes).
+  for (const c of minified) c.code = await aliasGlobals(await hoistShaders(c.code, shaders), ['Math']);
+  const candidates = minified.map((c) => ({ ...c, quick: quickSize(c.code) }));
   candidates.sort((a, b) => a.quick - b.quick || (a.name < b.name ? -1 : 1));
+  // T16: at the max level every candidate is packed and the smallest file kept (ties by set name):
+  // the quick size's ranking missed by up to 144 bytes once the shaders were side by side.
+  if (level === 'max') {
+    for (const c of candidates) c.packed = await pack(c.code, { container: 'utf16l', level });
+    candidates.sort((a, b) => a.packed.html.length - b.packed.html.length || (a.name < b.name ? -1 : 1));
+    return { bundled: js, best: candidates[0], candidates, main: candidates[0].packed };
+  }
   const best = candidates[0];
   const main = await pack(best.code, { container: 'utf16l', level });
   return { bundled: js, best, candidates, main };
@@ -78,7 +90,7 @@ export async function build({ rename = true, quiet = false, off = [], level = 'm
 }
 
 /** The lab pages (plans/T14-performance.md M1): dev/lab bundled with DEV on into dist/lab.html,
- *  with every picture switch on (and the governor's probe), and dist/lab-release.html, with the
+ *  with every picture switch on, and dist/lab-release.html, with the
  *  switches as src/features.ts sets them. Shaders minified as in the product; the script is not
  *  minified or packed, and neither file is size-capped or shipped. Each opens from file:// and over
  *  http. Returns [[file, bytes], ...]. */
@@ -86,7 +98,7 @@ export async function buildLab({ quiet = false } = {}) {
   const dist = join(ROOT, 'dist');
   mkdirSync(dist, { recursive: true });
   const out = [];
-  for (const [file, on, set] of [['lab.html', [...pictureSwitches(ROOT), 'FEAT_PROBE'], 'all'], ['lab-release.html', [], 'release']]) {
+  for (const [file, on, set] of [['lab.html', pictureSwitches(ROOT), 'all'], ['lab-release.html', [], 'release']]) {
     const js = await bundle({ entry: join(ROOT, 'dev', 'lab', 'index.ts'), dev: true, glsl: { rename: true }, on });
     const html = '<!doctype html><meta charset="utf-8"><title>Synthwave City 64k lab</title>' +
       `<script>var LABSET=${JSON.stringify(set)}</script><script>${js.replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\!--')}</script>\n`;

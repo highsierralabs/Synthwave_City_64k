@@ -4,7 +4,7 @@ import { minifyShaders as minifyAll } from '../../tools/glslmin/index.mjs';
 
 // These snippets are not whole programs, so their functions look unused: renaming is tested with
 // pruning off. tests/glslmin/prune.test.mjs covers pruning.
-const minifyShaders = (s, o = {}) => minifyAll(s, { prune: false, ...o });
+const minifyShaders = (s, o = {}) => minifyAll(s, { prune: false, squeeze: false, ...o });
 import { lex } from '../../tools/glslmin/lex.mjs';
 import { isLanguageName } from '../../tools/glslmin/names.mjs';
 

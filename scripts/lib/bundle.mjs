@@ -75,7 +75,8 @@ export async function minifyAllGlsl({ rename = true, withDev = false, off = [], 
     sources[key] = resolveGlsl(readFileSync(f, 'utf8'), on);
   }
   const { minifyShaders } = await freshImport('tools/glslmin/index.mjs');
-  const { out, names } = minifyShaders(sources, { rename });
+  // T16: language words through macros defined at the top of common.glsl (tools/glslmin/squeeze.mjs).
+  const { out, names } = minifyShaders(sources, { rename, macros: { into: 'src/common.glsl', min: 40 } });
   return { out, names, count: Object.keys(sources).length };
 }
 
@@ -145,6 +146,8 @@ export function bundleOptions({ entry, dev = true, glsl = null, outfile, stubs, 
     ...ESBUILD_BASE,
     entryPoints: [entry],
     format: flat ? 'esm' : 'iife',
+    // T16: esbuild's syntax minifier ahead of terser for the packed program (24 bytes smaller).
+    ...(flat ? { minifySyntax: true } : {}),
     define: { DEV: dev ? 'true' : 'false' },
     plugins: [...(all.size ? [stubPlugin(all)] : []), glslPlugin(glsl, off, on)],
     ...(outfile ? { outfile, write: true } : { write: false }),
@@ -163,6 +166,9 @@ export const TERSER_SETS = {
   A: { compress: { passes: 3, ecma: 2022, pure_getters: true, unsafe_arrows: true, unsafe_methods: true, toplevel: true }, mangle: { toplevel: true } },
   B: { compress: { passes: 2, ecma: 2022, toplevel: true }, mangle: { toplevel: true } },
   C: { compress: { passes: 3, ecma: 2022, pure_getters: true, unsafe_arrows: true, booleans_as_integers: true, keep_fargs: false, hoist_funs: true, toplevel: true }, mangle: { toplevel: true } },
+  // T16: C without reduce_funcs (single-use functions stay functions instead of being inlined as
+  // closures at their call): about 490 bytes smaller packed, 700 characters longer minified.
+  D: { compress: { passes: 3, ecma: 2022, pure_getters: true, unsafe_arrows: true, booleans_as_integers: true, keep_fargs: false, hoist_funs: true, reduce_funcs: false, toplevel: true }, mangle: { toplevel: true } },
 };
 
 /** Minifies with one or all option sets; returns [{ name, code }]. */
@@ -171,9 +177,138 @@ export async function minifyJs(js, names = Object.keys(TERSER_SETS)) {
   for (const name of names) {
     const set = TERSER_SETS[name];
     const r = await minify(js, { ecma: 2022, module: false, toplevel: true, ...set, format: { ecma: 2022, comments: false } });
-    out.push({ name, code: r.code });
+    out.push({ name, code: await constToLet(r.code) });
   }
   return out;
+}
+
+/** The index after the string literal that starts (with its quote) at `start`. */
+function literalEnd(code, start) {
+  const q = code[start];
+  if (q !== '"' && q !== "'") throw new Error('hoistShaders: not a plain string literal at ' + start);
+  for (let i = start + 1; i < code.length; i++) {
+    if (code[i] === '\\') i++;
+    else if (code[i] === q) return i + 1;
+  }
+  throw new Error('hoistShaders: unterminated string at ' + start);
+}
+
+/** T16: the shaders side by side. Every string literal of the minified program that is a minified
+ *  shader, or several of them joined (terser folds `dirSrc + beamSrc` into one), is replaced by a
+ *  fresh name, and the literals are declared once at the top of the program in `let`, ordered by
+ *  their source path. Deflate then finds one shader's words in the one before it (about 500 bytes
+ *  in the packed file). The same program: a string literal has no side effect, so evaluating it
+ *  before everything else changes nothing; the names are new (none occurs anywhere in the text)
+ *  and start with `$`, which no window property's name does.
+ *  `shaders`: path -> minified text, as minifyAllGlsl gave them to this bundle. */
+export async function hoistShaders(code, shaders) {
+  const byText = new Map(Object.entries(shaders).map(([path, text]) => [text, path]));
+  const pathsOf = (value) => {
+    const paths = [];
+    let rest = value;
+    while (rest) {
+      let hit = null;
+      for (const [text, path] of byText) if (text && rest.startsWith(text) && (!hit || text.length > hit[0].length)) hit = [text, path];
+      if (!hit) return null;
+      paths.push(hit[1]);
+      rest = rest.slice(hit[0].length);
+    }
+    return paths.length ? paths : null;
+  };
+  const { ast } = await minify(code, { compress: false, mangle: false, format: { ecma: 2022, comments: false, ast: true, code: false } });
+  const found = [];
+  const seen = new Set();
+  const walk = (node) => {
+    if (!node || typeof node !== 'object' || seen.has(node)) return;
+    seen.add(node);
+    if (node.TYPE === 'String' && node.value.length > 64) {
+      const paths = pathsOf(node.value);
+      if (paths) {
+        const end = literalEnd(code, node.start.pos);
+        // The text cut out must be this literal: it reads back as the same value.
+        if (new Function('return ' + code.slice(node.start.pos, end))() !== node.value) throw new Error('hoistShaders: literal at ' + node.start.pos + ' does not read back');
+        found.push({ start: node.start.pos, end, paths: paths.join('+') });
+      }
+    }
+    for (const k of Object.keys(node)) walk(node[k]);
+  };
+  walk(ast);
+  if (!found.length) return code;
+  const words = new Set(code.match(/[A-Za-z_$][\w$]*/g));
+  const names = [];
+  for (let i = 0; names.length < found.length; i++) {
+    const name = '$' + i.toString(36);
+    if (!words.has(name)) names.push(name);
+  }
+  found.sort((a, b) => a.start - b.start);
+  found.forEach((f, i) => { f.name = names[i]; });
+  let body = '', last = 0;
+  for (const f of found) {
+    body += code.slice(last, f.start) + f.name;
+    last = f.end;
+  }
+  body += code.slice(last);
+  // common.glsl (which carries the macro lines) first, then by path: 16 bytes smaller than by path alone.
+  const key = (f) => (f.paths === 'src/common.glsl' ? '' : f.paths);
+  const order = [...found].sort((a, b) => (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0));
+  return 'let ' + order.map((f) => f.name + '=' + code.slice(f.start, f.end)).join(',') + ';' + body;
+}
+
+/** T16: global objects the program names often (`Math`, ...) read through short aliases declared at
+ *  the top: `let $A=Math;` then `$A.floor(...)`. The same objects, so the same program; only
+ *  references are replaced (never a property name or a key), and the alias names occur nowhere
+ *  else in the text. */
+export async function aliasGlobals(code, globals) {
+  const { ast } = await minify(code, { compress: false, mangle: false, format: { ecma: 2022, comments: false, ast: true, code: false } });
+  const at = [];
+  const seen = new Set();
+  const walk = (node) => {
+    if (!node || typeof node !== 'object' || seen.has(node)) return;
+    seen.add(node);
+    if (node.TYPE === 'SymbolRef' && globals.includes(node.name)) {
+      if (code.slice(node.start.pos, node.start.pos + node.name.length) !== node.name) throw new Error('aliasGlobals: ' + node.name + ' not at ' + node.start.pos);
+      at.push([node.start.pos, node.name]);
+    }
+    for (const k of Object.keys(node)) walk(node[k]);
+  };
+  walk(ast);
+  if (!at.length) return code;
+  const words = new Set(code.match(/[A-Za-z_$][\w$]*/g));
+  const alias = new Map();
+  let n = 0;
+  for (const g of globals) {
+    let a;
+    do { a = '$' + String.fromCharCode(65 + n++); } while (words.has(a));
+    alias.set(g, a);
+  }
+  at.sort((a, b) => a[0] - b[0]);
+  let out = '', last = 0;
+  for (const [pos, name] of at) {
+    out += code.slice(last, pos) + alias.get(name);
+    last = pos + name.length;
+  }
+  return 'let ' + [...alias].map(([g, a]) => a + '=' + g).join(',') + ';' + out + code.slice(last);
+}
+
+/** T16: every `const` declaration printed as `let` (2 characters each, and one keyword fewer for
+ *  deflate). The same program: TypeScript has already refused any assignment to a const, the
+ *  bindings, scopes and dead zones of the two are the same, and a `for (let x of ...)` makes a fresh
+ *  binding per pass as `const` does. Done on terser's own tree, so strings (the shaders) and every
+ *  other byte of the printed text are untouched. */
+export async function constToLet(code) {
+  const format = { ecma: 2022, comments: false };
+  const { ast } = await minify(code, { compress: false, mangle: false, format: { ...format, ast: true, code: false } });
+  const { ast: probe } = await minify('let a', { compress: false, mangle: false, format: { ast: true, code: false } });
+  const letNode = Object.getPrototypeOf(probe.body[0]);
+  const seen = new Set();
+  const walk = (node) => {
+    if (!node || typeof node !== 'object' || seen.has(node)) return;
+    seen.add(node);
+    if (node.TYPE === 'Const') Object.setPrototypeOf(node, letNode);
+    for (const k of Object.keys(node)) walk(node[k]);
+  };
+  walk(ast);
+  return (await minify(ast, { compress: false, mangle: false, format })).code;
 }
 
 /** Writes a harness entry under `dir` that imports only the named layers (and the camera when

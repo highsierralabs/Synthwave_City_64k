@@ -248,7 +248,7 @@ async function main() {
   const dump = process.argv.includes('--dump');
   const png = process.argv.includes('--png');
   const { sources, programs } = loadCorpus();
-  const renamed = minifyShaders(sources);
+  const renamed = minifyShaders(sources, { macros: { into: COMMON, min: 40 } }); // T16: as the build calls it
   const stripped = minifyShaders(sources, { rename: false });
   const jobs = programs.map((p) => {
     const variants = {
@@ -267,7 +267,7 @@ async function main() {
   // Real shaders on disk (src/ and dev/, read-only here): every file minified in one call as
   // scripts/lib/bundle.mjs does, each built as prog(file, file). Compile and link only.
   const real = realSources();
-  const realMin = minifyShaders(real);
+  const realMin = minifyShaders(real, { macros: { into: COMMON, min: 40 } });
   for (const path of Object.keys(real)) {
     if (path === COMMON) continue;
     const p = { vs: path, fs: path };

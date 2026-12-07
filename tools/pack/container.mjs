@@ -44,7 +44,7 @@ export const UTF16_TAIL =
 export const BLOCK = 253;
 export const WORDS = 63;
 export const UTF16L_TAIL =
-  '";b=[];for(i=0;i<s.length;i+=253){n=0n;for(c of s.slice(i,i+253))n=n*63358n+BigInt((c=c.charCodeAt())>55295?c-2176:c-128);for(;n;n>>=64n)b.push(n)}' +
+  '";b=[];for(i=0;t=s.slice(i,i+=253);){n=0n;for(c of t)n=n*63358n+BigInt((c=c.charCodeAt())>55295?c-2176:c-128);for(;n;n>>=64n)b.push(n)}' +
   'new Response(new Response(new BigUint64Array(b)).body.pipeThrough(new DecompressionStream("deflate-raw"))).text().then(eval)</script>';
 
 export const ASCII_HEAD = '<body><script>fetch("data:;base64,';

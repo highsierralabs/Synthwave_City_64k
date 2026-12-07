@@ -9,6 +9,7 @@
 import { lex, needSpace, isPlainFloat, shortFloat } from './lex.mjs';
 import { TYPES, ALWAYS_RESERVED, isLanguageName, shortNames } from './names.mjs';
 import { prune } from './prune.mjs';
+import { constructorInts, macroCandidates, mergeDeclarations } from './squeeze.mjs';
 
 const BLOCK_STORAGE = new Set(['in', 'out', 'uniform', 'buffer']);
 // Directives whose identifiers may be renamed: macros only, except in #define where the body is code.
@@ -58,6 +59,10 @@ export function minifyShaders(sources, options = {}) {
     files = p.files;
     removed = p.removed;
   }
+  // T16: neighbouring declarations of one type merged, whole-number constructor arguments as ints.
+  if (options.squeeze !== false) {
+    files = files.map((toks) => constructorInts(mergeDeclarations(toks, structs)));
+  }
 
   // Pass 2: declarations, and token positions that must keep their text.
   const keep = files.map((toks) => findDeclarations(toks, types, declared, macros));
@@ -66,6 +71,9 @@ export function minifyShaders(sources, options = {}) {
   const canRename = (name) => declared.has(name) && !reserved.has(name) && !isLanguageName(name);
   const count = new Map();
   const forbidden = new Set([...reserved]);
+  // T16: names renamed on a #define line (macros, their parameters, what their bodies name): a
+  // macro expands after a "." too, so these never take a swizzle's or field's name (below).
+  const onDefine = new Set();
   const sites = files.map((toks, f) => {
     const site = new Map();
     let directive = null;
@@ -84,6 +92,7 @@ export function minifyShaders(sources, options = {}) {
         ok = MACRO_DIRECTIVES.has(directive) && macros.has(tok.v);
       }
       if (ok) {
+        if (directive === 'define') onDefine.add(tok.v);
         site.set(k, tok.v);
         count.set(tok.v, (count.get(tok.v) ?? 0) + 1);
       } else if (!afterDot) {
@@ -104,14 +113,31 @@ export function minifyShaders(sources, options = {}) {
 
   // Global names: most used first; ties by name, so the result does not depend on file order.
   const globalCount = new Map([...count].filter(([name]) => isGlobal.has(name)));
+  // T16: frequent language words (smoothstep, vec3, ...) written through one-word macros, defined at
+  // the top of the file every program starts with (options.macros.into: common.glsl). A macro is
+  // named in the same order as the globals, by count, and never takes a word used after a "."
+  // (a swizzle or field would be expanded too); locals never take a macro's name.
+  const macroCount = options.macros && paths.includes(options.macros.into) ? macroCandidates(files, sites, options.macros) : new Map();
+  const afterDot = new Set();
+  files.forEach((toks) => toks.forEach((t, k) => { if (t.t === 'id' && k > 0 && toks[k - 1].v === '.') afterDot.add(t.v); }));
+  const MACRO = '\u0001';
+  for (const [w, c] of macroCount) globalCount.set(MACRO + w, c);
   const order = [...globalCount.keys()].sort((a, b) => globalCount.get(b) - globalCount.get(a) || (a < b ? -1 : a > b ? 1 : 0));
   const names = {};
+  const macroOf = new Map();
+  let defines = '';
   const gen = shortNames();
   for (const name of order) {
+    const macro = name[0] === MACRO;
     let s;
-    do { s = gen.next().value; } while (forbidden.has(s) || isLanguageName(s));
-    names[name] = s;
+    do { s = gen.next().value; } while (forbidden.has(s) || isLanguageName(s) || ((macro || onDefine.has(name)) && afterDot.has(s)));
+    if (!macro) names[name] = s;
+    else if (s.length < name.length - 1) {
+      macroOf.set(name.slice(1), s);
+      defines += `#define ${s} ${name.slice(1)}\n`;
+    }
   }
+  const macroNames = [...macroOf.values()];
   // A short name may equal an original name that is itself renamed (a -> b while x -> a). That is
   // safe: every occurrence of a name either is renamed or has put that name in `forbidden`.
 
@@ -133,14 +159,24 @@ export function minifyShaders(sources, options = {}) {
   sites.forEach((site, f) => {
     for (const s of scopes[f]) {
       const used = new Map();
-      const taken = new Set(macroRefs);
+      const taken = new Set([...macroRefs, ...macroNames]);
       for (const [k, name] of site) {
         if (k <= s[0] || k >= s[1]) continue;
         if (isGlobal.has(name)) taken.add(names[name]);
         else used.set(name, (used.get(name) ?? 0) + 1);
       }
       if (s[2] !== null && site.has(s[2])) taken.add(names[site.get(s[2])]); // the function's own name
-      const local = [...used.keys()].sort((a, b) => used.get(b) - used.get(a) || (a < b ? -1 : a > b ? 1 : 0));
+      // T16: parameters first, in their order (a, b, c ...), then the other locals by count: 80 bytes
+      // smaller than all locals by count, since signatures and their uses repeat more.
+      const params = [];
+      for (let k = s[0], d = 0; k < files[f].length; k++) {
+        const v = files[f][k].v;
+        if (v === '(') d++;
+        else if (v === ')' && --d === 0) break;
+        else if (d === 1 && site.has(k) && used.has(site.get(k)) && !params.includes(site.get(k))) params.push(site.get(k));
+      }
+      const rank = (n) => (params.includes(n) ? params.indexOf(n) : params.length);
+      const local = [...used.keys()].sort((a, b) => rank(a) - rank(b) || used.get(b) - used.get(a) || (a < b ? -1 : a > b ? 1 : 0));
       const short = new Map();
       const g = shortNames();
       for (const name of local) {
@@ -157,7 +193,10 @@ export function minifyShaders(sources, options = {}) {
 
   paths.forEach((p, f) => {
     const site = sites[f];
-    out[p] = emit(files[f], (k) => (localName[f].has(k) ? localName[f].get(k) : site.has(k) ? names[site.get(k)] : null));
+    const toks = files[f];
+    const word = (k) => (toks[k].t === 'id' && !toks[k].dir && !(k > 0 && toks[k - 1].v === '.') ? macroOf.get(toks[k].v) ?? null : null);
+    out[p] = emit(toks, (k) => (localName[f].has(k) ? localName[f].get(k) : site.has(k) ? names[site.get(k)] : word(k)));
+    if (defines && p === options.macros.into) out[p] = defines + out[p];
   });
   return { out, names, removed };
 }
