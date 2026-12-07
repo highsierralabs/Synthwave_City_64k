@@ -1,0 +1,21 @@
+{
+  "commit": "9e8f90cd8bc58d1bcfa1c1d5ce364770d0609a48",
+  "seed": 1984,
+  "densities": [
+    1,
+    0.6,
+    0.35
+  ],
+  "lanes": [
+    "38ad66b4fefdd42b2d25f420f708948f898be0b48bc6a64e9c86a2a5064fa726",
+    "940b9cbfcb4ed475eaca4934d125a06393a28b260fdb630ed915e19e6cee5eb0",
+    "8ed2022b7345b42df668bd50a7de924204f5afbf3e63e50a8acb80b37c79646a"
+  ],
+  "alleys": "7db5150995ab2c54292f2280977290a61bc30dc56b4c0d0aa6dbac3fabaddb19",
+  "cars": [
+    61681,
+    47782,
+    36494
+  ],
+  "alleyCount": 5163
+}
