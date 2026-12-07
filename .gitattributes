@@ -1,2 +1,5 @@
 # Keep LF in the working tree on every checkout, whatever core.autocrlf says.
 * text=auto eol=lf
+
+# The packed product is UTF-16 with binary content: never touch its bytes.
+*.html binary
