@@ -68,7 +68,9 @@ up to five pictures of each page (`--tries`); if the GPU never gives one, both p
 the software rasteriser and must be identical there (printed `same*`). There is no pixel or level
 tolerance. The reason: on this GPU one page redrawing the same frame switches between two states
 over time (same `F`, `P` and `S`; a last-bit difference that post's grain hash turns into up to
-12 levels in thousands of pixels; the software rasteriser always gives one picture). The driver's
+12 levels in thousands of pixels; the software rasteriser nearly always gives one picture: three
+of the 16 `verify` views were seen to take one of two, 1 level apart in 13 to 58 pixels, from one
+tree [O: review 8's fixes], so shoot a software pair twice before blaming a change). The driver's
 cause was not found [O: T00 maintenance]. A whole-app `verify` takes about 80 s. **`npm run build`
 takes about 110 s since the squeeze** (it packs every terser set at the packer's full strength and
 keeps the smallest file), and the gate with it [O: T16].
@@ -472,6 +474,8 @@ per-frame CPU budget for the whole program is in §5; a layer's share of it is c
 
 ## The squeeze (learned in T16)
 
+- `npm run verify` minifies its packed harness with the terser set the last product build chose
+  (`dist/size.json`), so run alone it needs a build first; the gate builds first [O: review 8].
 - **Only a full-strength pack decides between two variants.** The quick size (zlib 9) ranked the
   terser sets wrongly by 144 bytes; the build now packs each set and keeps the smallest [O: T16].
 - **A whole-file figure moves by up to about 100 bytes between near-identical inputs.** Choose a
