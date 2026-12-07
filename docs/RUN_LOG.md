@@ -158,8 +158,9 @@ fault of the change. Added when they happen.
 
 | Id | When | What happened | What it cost | How it stands |
 |---|---|---|---|---|
-
-None so far.
+| I-01 | 2026-12-06, design phase | The agent measuring the original was refused when it tried to write its report file ("Subagents should return findings as text, not write report files"); the three inventory agents had written theirs without trouble | Nothing lost: it returned the whole report as text, and the orchestrator wrote `docs/original/perf-baseline.md` from it | Closed. Later briefs ask for findings in the report and name files only for plans and code |
+| I-02 | 2026-12-06, design phase | A heredoc in the Bash tool stripped every backslash from a script the orchestrator was writing | A few minutes; the script was rewritten with the file tools | Closed. The rule is in `AGENTS.md` |
+| I-03 | 2026-12-06, design phase | The measuring run took 88 minutes, so the design was put to the operator with the CPU and audio baselines still open; the approval summary said so | R6 rows (c) and (d) had no baseline figure at approval | Closed at 17:25: figures filed, `architecture.md` §5.3 and D-14 |
 
 ## Resumptions
 

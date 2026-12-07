@@ -493,11 +493,23 @@ Three things follow, and they shape this design:
 - **Post is cheap on this desktop** (0.08 ms) but is fifteen passes over half-float targets, which
   costs a phone's memory bandwidth more than it costs this GPU [I].
 
-The main-thread CPU time per frame and the audio thread's work are being measured with the same
-tool as this is written; `docs/original/perf-baseline.md` gets them, and R6's (c) and (d) are
-ratios against whatever they turn out to be. From reading the code: three.js makes 193 uniform
-calls and 60 draws a frame [O], and the audio creates about 170 nodes a second in a chorus with
-two convolution reverbs running [N: city, read not measured].
+The rest of the baseline arrived after the design was approved (2026-12-06, the same run) and
+gives R6's rows (c) and (d) their figures [O]:
+
+- **Main thread: 0.555 ms a frame** at the phone viewport at Medium (2.35 ms with the CPU slowed
+  four times, 3.97 ms at six times). About half is three.js's renderer and uniform upload (193
+  uniform calls, 41 program switches and 60 draws a frame); app code is under 6%. It allocates
+  about 11.5 KB a frame.
+- **Audio: 42 to 180 nodes created a second**, by station (Plaza 42, Velvet 66, Sunset 92 to
+  115, Obsidian 172, Starport 180), with two stereo convolution reverbs per mixer and a whole new
+  mixer built on every station change. The audio thread uses 8 to 13% of its time on this
+  desktop.
+- **Overdraw: 2.4 to 3.9 opaque fragments shaded per pixel**; the original's draw order lets the
+  depth test reject only 26 to 39% of hidden fragments. Drawing nearest first (§3.5) is aimed at
+  exactly this.
+- With vsync on, this GPU idles between frames and lowers its clock, so pass times read 20 to
+  45% higher than with vsync off (2.22 against 1.52 ms for the phone view at Medium). R6 compares
+  the two builds with vsync on and quotes the vsync-off figures beside them.
 
 **Budgets for this build** (starting values; Medium at the phone's viewport unless said):
 
@@ -507,10 +519,10 @@ two convolution reverbs running [N: city, read not measured].
 | Draw calls per frame | 50 | 60 |
 | GPU time per frame on this desktop | 1.0 ms (45%) | 2.2 ms |
 | Full-screen post passes | at most 13, starting at half size | 15, starting at full size |
-| JavaScript per frame, whole program | under 0.3 ms with the CPU slowed six times; no allocation | to be measured |
+| Main-thread time per frame | under 0.25 ms (45%); under 1.5 ms with the CPU slowed six times; no allocation | 0.555 ms; 3.97 ms at six times; 11.5 KB allocated |
 | Building the visible lists | under 0.1 ms of that | n/a |
 | Uniform calls per frame | one block upload per pass, a handful of samplers | 193 |
-| Audio nodes created per second after start-up | under 10 | about 170 |
+| Audio nodes created per second after start-up | under 10 | 42 to 180 by station |
 | Convolution reverbs | one, short | two, always on |
 | Frames per second on a touch-first device | 60 at most (30 with the saver) | the display's rate |
 
@@ -662,6 +674,7 @@ nothing else runs while one of them is editing.
 | D-10 | Billboard art is generated from a compact grammar (motif, wordmark, sublines, badge) with a few bespoke motifs, instead of the original's 51 kB of hand-drawn routines | About 20 of the 24 adverts already follow one grammar [N: city, `docs/original/moving.md` §5.3]; the station billboards the operator asked for are kept |
 | D-11 | Fidelity is judged by side-by-side views and a feature ledger, with a similarity number as a guide only | The shaders are re-expressed, and procedural output differs in detail; a pixel threshold would be noise |
 | D-13 | 2026-12-06: the iPhone silent-switch line is part of R9, not an optional feature | The operator's condition when approving design 1: "Web audio is off when the iPhone is set to Silent. So for Safari it needs be treated as playback audio." It is one statement and is never on a cut ladder |
+| D-14 | 2026-12-06, after approval: the baseline's CPU, audio, overdraw and start-up figures are in §5.3 and `docs/original/perf-baseline.md`; R6 (c) is measured against 0.555 ms a frame and (d) station by station against 42 to 180 nodes a second; GPU time is compared with vsync on | The measuring run finished after the design was approved. No agreed row changed: R6 was written as ratios against this baseline |
 | D-12 | Review rounds are done by Codex (`gpt-6.2-astra`); browser testing by a Claude agent that wrote none of the code | The operator's standing direction for these builds; Codex cannot drive a browser on this machine |
 
 ## 10. Open risks
