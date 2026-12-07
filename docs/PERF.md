@@ -40,11 +40,11 @@ statement about a phone is [I]. The phone's own readings come from the lab page 
 | Row | Requirement | This build | The original | Ratio | |
 |---|---|---|---|---|---|
 | (a) | triangles per frame at most 40% | 37,500 [37,472..37,518] | 2,106,429 | 1.8% | **met** |
-| (b) | GPU time per frame at most 60% (vsync on, as R6 is measured) | 2.650 [2.634..2.675] ms | 2.035 [2.018..2.056] ms | 130% | **missed** |
-| | the same, vsync off (quoted beside) | 2.519 [2.298..2.567] ms (runs disagree by 11%) | 1.507 [1.503..1.508] ms | 167% | missed |
-| | uncapped copy, vsync on | 1.258 [1.196..1.275] ms | 2.035 ms | 62% | missed by 2 points |
-| | uncapped copy, vsync off (the GPU at full clock in both) | 0.227 [0.227..0.227] ms | 1.507 ms | 15% | met |
-| | GPU busy time per second, as shipped, vsync on (time x frames a second) | 2.650 x 60.1 = 159 ms | 2.035 x 165 = 336 ms | 47% | met |
+| (b) | GPU time per frame at most 60%, **judged with the GPU at full clock** (both builds drawing every tick, vsync off; DC-01, design D-28) | 0.227 [0.227..0.227] ms | 1.507 [1.503..1.508] ms | 15% | **met** |
+| | quoted beside: as shipped, vsync on | 2.650 [2.634..2.675] ms | 2.035 [2.018..2.056] ms | 130% | (not the measure) |
+| | quoted beside: as shipped, vsync off | 2.519 [2.298..2.567] ms (runs disagree by 11%) | 1.507 ms | 167% | (not the measure) |
+| | quoted beside: uncapped copy, vsync on | 1.258 [1.196..1.275] ms | 2.035 ms | 62% | (not the measure) |
+| | quoted beside: GPU busy time per second, as shipped, vsync on (time x frames a second) | 2.650 x 60.1 = 159 ms | 2.035 x 165 = 336 ms | 47% | (not the measure) |
 | (c) | main-thread time per frame no higher | 0.409 [0.378..0.461] ms (and 0.456 [0.433..0.460] in the first pass) | 0.460 [0.439..0.480] ms (0.555 in the baseline) | 89 to 99% | **met** |
 | | the same with the CPU slowed six times | 2.198 [1.952..2.274] ms | 3.149 [3.137..3.713] ms | 70% | met |
 | (d) | audio nodes created per second of music at most 25% | 3.1, 4.0, 1.4 (stations 1 to 3) | 92.3, 172.4, 68.8, 178.4, 42.3 (stations 1 to 5) | 2 to 9% | **met** |
@@ -54,7 +54,19 @@ passes are given. This build's "per frame" divides the page's main-thread time b
 and at a 60 cap on a 165 Hz display every drawn frame carries 1.75 ticks that drew nothing, so
 the comparison does not flatter it.
 
-### Why (b) misses, and what it does and does not say
+**Re-run in M5** (after review round 6's governor and the probe's removal, 65,420 bytes; the only
+M2 figure the governor could move, `.tmp/T14/m5-cpu.txt`, `npm run measure -- --file
+dist/synthwave-city-64k.html --view P --q medium --cpu 6 --vsync-off --only frame,cpu`): main
+thread 0.443 [0.372..0.457] ms a frame at 1x (96% of the original's 0.460) and 2.252
+[2.209..2.630] at 6x (72% of 3.149), runs disagreeing by 19% (the tool's warning) as before; 41
+draws, 37,512 triangles. Not re-run: GPU time (the governor holds the scale at 1.00 on this
+unloaded tour, so the frame drawn is the same), audio, start-up, the original.
+
+### Why (b) as shipped reads 130%, and how it is judged
+
+**Decided** (2026-12-07, the operator's answer to DC-01, "Full clock (Recommended)"; design D-28):
+(b) is judged with the GPU at full clock, 15%, met; the as-shipped figures are quoted beside it.
+The text below is the case as it was put to the operator.
 
 - **The frame is light; the GPU is slow because it is idle.** With the GPU kept busy (the
   uncapped copy, vsync off) the whole frame is 0.227 ms against the original's 1.507: 15%. As
@@ -121,8 +133,10 @@ about four times vsync off for this build, against 1.07 for the original.
 ## R7: desktop, High, 2560 x 1440
 
 `npm run smoke -- --size 2560x1440 --q 2` (vsync on, idle machine): frame interval p95 **6.2 ms**
-in both runs (495 and 498 frames in 3 s), against a budget of 18. **Met.** The governor holds High
-there (the rule's long-frame line is 23.3 ms; the probe is off).
+in both runs (495 and 498 frames in 3 s), against a budget of 18. **Met.** Re-run in M5 on the
+65,420-byte file: p95 6.2 ms, 497 frames in 3 s, SMOKE OK. (This check draws the dev harness, which
+has no governor; on the product page uncapped the governor aims at 30 a second since review round
+6, far from a 6 ms frame.)
 
 ## R5 (the governor and the cap)
 
@@ -134,13 +148,24 @@ back to 1.00 1.8 s after the load went; 4N, Medium to Low in 7.8 s, never back u
 load, and Low again after a reload (canvas 380 x 848). Then the product in WebKit with touch:
 first frame 6.1 s, 35 frames in 3 s, no error.
 
+Re-run in M5 after review round 6's rule and the probe's removal (65,420 bytes): 60.3 frames a
+second, ticks 165.7; the saver 30.0, uncapped 165.0; load 50,625: Medium 672 to 604 px (0.90) and
+back to 672 0.5 s after the load went; load 202,500: Low (380 px) in 3.3 s, stored tier 0, never
+above 380 px in 12 s without load, 380 x 848 after a reload; WebKit with touch: first frame 6.0 s,
+35 frames in 3 s. SMOKE OK, with the check's expectations unchanged. The walk to Low is faster
+than before (3.3 s against 7.8 and 9.5) because the waits are counted in intervals of the cap
+and at a 60 cap a loaded frame counts for its length (finding 5).
+
 **WebKit and a resized canvas** [O, Playwright's WebKit 2370 on Windows only]: a WebGL2 canvas
 whose drawing buffer changes size mid-run is captured blank from then on (the city in this build
 after a governor step or a window resize; a 40-line page that only clears to red does the same;
 Chromium and Firefox are fine). Here the governor steps the scale in WebKit, because this WebKit
 draws the page at 40 to 45 frames a second, so `npm run smoke`'s WebKit picture shows the menu
 over an empty canvas (it still passes: the menu has colours). Whether Safari does the same is not
-known; this build is not tuned for Safari (non-goal), and no iPhone is at hand.
+known; this build is not tuned for Safari (non-goal), and no iPhone is at hand. Since M5 an
+uncapped page aims at 30 a second, so WebKit's 40 frames a second no longer step the scale: `npm
+run smoke`'s WebKit run on 65,420 bytes kept its canvas at 1280 x 720 with the city in the picture
+(mean 54.6, 90,083 colours; 126 frames in 3 s, p95 31.0 ms).
 
 ## Start-up (first canvas draw, fresh profile)
 
@@ -227,5 +252,83 @@ reads more than `measure`'s per-pass sum.
 
 ## What the operator's phone showed
 
-Not yet: the phone checkpoint has not been asked. M5 writes the operator's report here word for
-word, and what was changed because of it.
+The phone checkpoint (architecture.md 6.3), 2026-12-07, on the operator's Pixel 9 Pro XL (Chrome
+158, Mali-G715), with the candidate and the lab pages of that morning (65,388 bytes; served from
+`dist/` by `npm run serve`). The operator's report, word for word:
+
+> The phone went from ~81° to ~87° over the 10 minutes, much better than before where it reached
+> 105°+. No audio or visual issues. The visual Fidelity looks good, I can only tell the differences
+> because I know what to look for. The motion was smooth and clean. I've uploaded a markdown file
+> with the Benchmark results.
+
+Two battery-monitor screenshots came with it (battery temperature, Fahrenheit): **81.5 F, 2.0 W
+(477 mA) at 08:20** and **87.8 F, 1.9 W (449 mA) at 08:30**, the ten minutes of step 6 (the
+candidate at `?q=medium`). "Before" is the operator's own earlier reading on the same phone, taken
+with the original build as far as this task knows [I: the report does not name the build].
+
+The three bench texts, verbatim (`.tmp/phone/bench.md`): (1) `lab.html` as built, (2) the mirror
+off, (3) the governor's fence probe on.
+
+```
+SC64K LAB BENCH (all picture switches) 2026-12-07T16:15Z
+60.0 s: 3602 frames = 60.0/s, 120.0 ticks/s
+interval ms: median 16.7 p95 16.8 p99 16.9 max 58.4; long (over 1.4x the target) 0.5%
+cpu ms/frame: median 0.70 p95 0.90
+draws 46 triangles 51k (median a frame)
+timer query: not offered
+fence: median 14.6 p95 18.7 ms, past 60% of the interval 100.0% (n 3078)
+governor probe off: 0 probes, 0% busy
+scale 1.00 (0 changes)  tier M
+buffer 672x1495  css 448x997 @2.25
+first frame 2.5 s
+tier M scale 1.00 cap 60 mirror on msaa tier ratio tier bloom on fmt default layers all sound on
+ANGLE (ARM, Mali-G715, OpenGL ES 3.2)
+Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Mobile Safari/537.36
+
+SC64K LAB BENCH (all picture switches) 2026-12-07T16:17Z
+60.0 s: 3601 frames = 60.0/s, 120.1 ticks/s
+interval ms: median 16.7 p95 16.8 p99 16.9 max 25.0; long (over 1.4x the target) 0.4%
+cpu ms/frame: median 0.70 p95 1.00
+draws 32 triangles 25k (median a frame)
+timer query: not offered
+fence: median 14.6 p95 18.5 ms, past 60% of the interval 100.0% (n 3211)
+governor probe off: 0 probes, 0% busy
+scale 1.00 (0 changes)  tier M
+buffer 672x1495  css 448x997 @2.25
+first frame 2.5 s
+tier M scale 1.00 cap 60 mirror off msaa tier ratio tier bloom on fmt default layers all sound on
+ANGLE (ARM, Mali-G715, OpenGL ES 3.2)
+Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Mobile Safari/537.36
+
+SC64K LAB BENCH (all picture switches) 2026-12-07T16:19Z
+60.0 s: 3601 frames = 60.0/s, 119.9 ticks/s
+interval ms: median 16.7 p95 16.8 p99 16.8 max 25.0; long (over 1.4x the target) 0.4%
+cpu ms/frame: median 0.60 p95 0.90
+draws 32 triangles 18k (median a frame)
+timer query: not offered
+fence: median 10.4 p95 11.7 ms, past 60% of the interval 94.4% (n 3561)
+governor probe on: 3575 probes, 4.6% busy
+scale 0.85 > 0.75 > 0.65 > 0.75 > 0.85 > 0.75 > 0.85 > 0.75 > 0.85 > 0.75 > 0.85 > 0.75 (11 changes)  tier L
+buffer 336x747  css 448x997 @2.25
+first frame 2.5 s
+tier L scale 0.75 probe on cap 60 mirror none at L msaa tier ratio tier bloom on fmt default layers all sound on
+ANGLE (ARM, Mali-G715, OpenGL ES 3.2)
+Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Mobile Safari/537.36
+```
+
+What they say: Medium at full scale holds 60 a second on the phone with p99 16.9 ms and 0.5% long
+frames, and the mirror off changes nothing in the frame rate (it halves the triangles); the fence
+reads about one display interval (median 14.6 ms) whatever is drawn, so it cannot see headroom,
+and with the probe on the governor walked Medium to Low (11 scale changes) while the frames were
+on time. Chrome on the phone offers no timer query. These are rows 1 and 5 of the answer table in
+`plans/T14-performance.md` ("Ready for the checkpoint", (d)).
+
+**What was changed because of it** (the orchestrator's decisions, T14's Decision log, M5):
+
+- **The touch tier: nothing.** No reading asks for a change.
+- **The governor's fence probe is retired**: its code is gone from `src/gov.ts` and
+  `src/gov/rule.ts`, and its row from the lab page. The governor holds the frame interval only,
+  as the design allows where no probe works (5.4). (`FEAT_PROBE` was already off in the release.)
+
+Not measured on the phone: the release file's own frame times (only the lab's all-switches build
+was benched), the first frame of the release file, Firefox or another phone.

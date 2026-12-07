@@ -1,7 +1,7 @@
 ---
 id: T14-performance
 title: A cool phone
-status: in-progress
+status: done
 depends_on: [T13]
 owns: [src/gov.ts, src/gov/**, tests/gov/**, dev/lab/**, docs/PERF.md, plans/T14-performance.md]
 reads: [architecture.md, AGENTS.md, src/**, tools/ref/**, docs/original/perf-baseline.md]
@@ -374,7 +374,7 @@ another task's path is one logged step that can be reverted alone.
   chooses between accepting the miss, measuring (b) with the GPU at full clock (15%, met), or by
   GPU busy time per second (47%, met). Nothing in M5 waits on it except the wording of the R6
   table; the checkpoint can be asked as M4 says.
-- [ ] M5 (whoever resumes): with the operator's answers, the table at the end of "Ready for the
+- [x] M5 (2026-12-07, done: the two M5 entries at the end of this list): with the operator's answers, the table at the end of "Ready for the
   checkpoint".
 - [x] 2026-12-07 (review round 4, the orchestrator's finding G, executor for the orchestrator) **The
   governor acted while the title or menu was showing.** WebKit here, at the first menu with no load
@@ -427,7 +427,138 @@ another task's path is one logged step that can be reverted alone.
   resize 65,388; + the governor first in the frame 65,404; + govSized on visibility 65,388; + the
   page's two fixes 65,388. Final file 65,388, room 148.
 
+- [x] 2026-12-07 08:25 (M5 part one, executor; review round 6, findings 1, 4, 2, 5, 6, 8 of "Handed
+  to M5 by review round 6"). **No build ran** (the operator's phone test was being served from
+  `dist/`): only `npx vitest run tests/gov`, `npm run typecheck` and scratch scripts in `.tmp/T14/`
+  that load `src/gov/rule.ts` through Node's type stripping. So no byte count, no packed-file run,
+  no smoke. Each finding was reproduced by a test in `tests/gov/rule.test.ts` (block "governor
+  rule, review round 6") and seen failing before its fix; `.tmp/T14/r6-on-r5.txt` is the whole file
+  run against round 5's rule (`.tmp/T14/rule-r5.ts`): 8 failed, 16 passed. The failures seen:
+  - **1 confirmed.** `1: with no frame cap there is no target, so nothing moves` failed:
+    `"30 Hz no cap: 0 at frame 122"` (also 24 Hz, and 30 Hz with 1 ms jitter): the first cut 2 frames
+    after the warm-up, then down to a tier step. Fix: the target is the cap's interval only
+    (`ms * cap / 1e3`, the `|| 60` removed), so uncapped the ratio is 0, and with the counter now
+    advanced by that ratio (finding 5) nothing moves at all uncapped. Source: minus 6 characters.
+  - **4 confirmed.** `4: a scale that failed is retried ever more rarely` failed:
+    `expected 119 to be less than 8` (119 returns to 1.0 in 40,000 frames, every 334, as the reviewer
+    said). Fix: the calm spell before a step up is a variable, 300, doubled when a step down comes
+    within 300 intervals of a step up, back to 300 at any other step down. Now 7 retries in 40,000
+    frames, at 368, 992, 2216, 4640, 9464, 19087, 38308; when the load goes, the next retry stays.
+    Source: two module `let`s and about 40 characters in the expression.
+  - **2 confirmed.** `2: four 16.67 ms frames and one 100 ms frame ... step the scale down` failed:
+    `expected 1 to be less than 1` (no step in 6,400 frames). Fix: the average moves a thirtieth of
+    the way a frame (was a tenth) and a frame counts at most 5 (was 2): two constants, no new state.
+    Now the reviewer's pattern steps at frame 79, one 200 ms frame in ten (28.6 a second) at 109, one
+    400 ms frame in twenty at 159; one 50 ms frame in ten (50 a second) still holds; a single 5 s
+    stall at any of 40 phases of a jittered 75, 90, 144 or 165 Hz cadence at cap 60 holds
+    (`.tmp/T14/shape.mjs`, shape D). Source: 0 characters.
+  - **5 confirmed.** `5: a very slow device (250 ms frames ...)` failed: `expected 30.5 to be less than 8`
+    (30.75 s on round 5's rule, the reviewer's figure). Fix: the counter advances by each frame's
+    ratio (at most 5) instead of 1, so the waits and the calm spell are intervals of the cap, not
+    frames. 250 ms: first cut 6.25 s after ENTER, tier step 15.0 s (round 5: 30.75 and 72.0); 45 ms:
+    2.21 and 5.80 s (5.54 and 12.96); 25 ms: 2.50 and 7.50 s (3.17 and 7.80)
+    (`.tmp/T14/numbers.mjs`). Source: about 8 characters (`const x=` and `(n+=x)` for `n++`).
+  - **6 confirmed; the fix is in `src/engine.ts` (T00's): contract change request 1 (section 11).**
+    `.tmp/T14/f6.mjs` (Medium at its floor, 200 on-time frames after ENTER, k frames of 33.3 ms, then
+    a rotation on a 33.3 ms frame): round 5's rule in the engine's order (rule, then `govSized`)
+    `k 2: engine order: TIER STEP on the rotation frame; govSized first: kept` (the reviewer's case);
+    today's rule `k 8: engine order: TIER STEP on the rotation frame; govSized first: kept`. A test
+    of the order the request asks for passes (`6: a resize told to the rule before it judges the
+    frame keeps the tier`). Nothing changed in this task's files for it.
+  - **8 confirmed.** `8: at the top of the range the calm spell changes nothing` failed:
+    `expected [ '391: slow frame 33', ... ] to deeply equal []` on round 5's rule (the reviewer's 33),
+    and `'388: slow frame 24'` after fixes 1, 4, 2 and 5. Fix: no step up when the scale is at the top
+    (`s < hi` added to the condition). Now slow frame 9 whenever the load comes. Source: 6 characters.
+  Existing tests changed, each because it pinned what a finding calls a defect (Decision log):
+  uncapped 40 ms frames now move nothing (finding 1); the window-drag test runs at the 60 cap
+  (uncapped it would pass vacuously); the warm-up and post-step waits are checked in intervals
+  (`warm()` in the test file) instead of 120 and 30 frames, the first test now feeds 200 frames of
+  200 ms (finding 5); the first step at 40 ms within 8 frames, not 6 (finding 2's slower average);
+  the hidden-tab test needs 8 slow frames, not 5, to step without `govSized` (same reason); the slow
+  device's tier step is bounded from ENTER (under 7.8 s at 25 ms, 12.9 s at 45 ms: round 5's own
+  times) instead of 5 and 8 s after the warm-up, since the warm-up itself shrank. Kept as they were:
+  no step at 60, 75, 90, 120, 144 or 165 Hz at caps 60 and 30 with and without jitter; 25 ms frames
+  cut within a second of the warm-up; the scale recovers; never a tier step up; held until govWait.
+  Result: `npx vitest run tests/gov` 24 passed; `npm run typecheck` exit 0.
+  **Bytes, not measured** (no build allowed): estimated from the minified form only, rule changes
+  about +45 characters in all, so perhaps +30 to +45 packed; each fix is a separate edit (1: the
+  `|| 60`; 2: the two constants; 4: `calm`, `wentUp` and their uses; 5: `x` and `n += x`; 8: `s < hi`)
+  and can be measured and dropped alone, with two ties: 2 without 5 fails the slow device's bound
+  (25 ms: about 9.9 s from ENTER to the tier step, against round 5's 7.8), and 1 relies on 5 to
+  freeze the counter uncapped (without 5, uncapped steps up toward the top every 300 frames and
+  never down; harmless, but not "nothing moves").
+
+- [x] 2026-12-07 08:38 to 09:10 (M5 part two, executor, alone in the tree; the phone test over,
+  builds allowed). The operator's answer (`docs/PERF.md`, "What the operator's phone showed") and
+  the orchestrator's decisions A to E (Decision log). Bytes, each measured by `npm run build` on
+  the tree as it stood, in order (zopfli moves a single number by 8 to 24 here):
+  - part one as left: **65,436, room 100** (+48 on 65,388);
+  - B, the probe retired (`src/gov.ts`, the rule's `busy` and `govOn`, the lab's row): **65,460,
+    room 76** (+24, though the minified text fell 19 characters: the packer's noise);
+  - C, `cap || 30`: **65,460, room 76** (0);
+  - D, finding 6 in `src/engine.ts`: +42 as requested, +24 in a smaller form: over 16, **not
+    made**, the engine restored (65,460);
+  - T13's finding 3 (`appBoot`): **65,444, room 92** (-16);
+  - T13's finding 7 (sound off on a context loss): **65,420, room 116** (-24).
+  Nothing dropped: 116 bytes of room against the 60 asked for, finding 8 kept.
+  Tests: `tests/gov/rule.test.ts` without the probe's case and with C's uncapped cases (30 Hz with
+  0, 1 and 2 ms of jitter and 165 Hz hold; 50 ms frames step; on a 165 Hz desktop the wait after
+  ENTER is 660 frames, 4 s, and a 50 ms load is cut 1.15 s later), 23 passed; `npm test` 368
+  passed; `npm run typecheck` clean. `tests/app/e-review6.input.mjs` (T13's findings 3 and 7) seen
+  failing before the fixes and passing after (`plans/T13-app-shell.md` Progress).
+  `tests/app/e-review5.input.mjs` check 5 opens with the 60 cap stored. The lab: the probe row and
+  accounting removed; round 6's 13 and 14 fixed; `tests/gov/lab-review5.mjs` loses its probe
+  checks (11, and 14's release half) and gains "no probe row" in both lab files.
+  Acceptance, each run here on the final tree (65,420 bytes):
+  - `npm run gate`: **GATE OK** (`.tmp/T14/gate-1.txt`: check, build 65,420 room 116, hashes,
+    units, ready, target, view, verify OK, plans-check --unowned OK).
+  - `npm run smoke`: **SMOKE OK** (Chromium p95 6.2 ms; Firefox p95 6.1 ms; WebKit 126 frames in
+    3 s, p95 31.0 ms, canvas 1280 x 720 with the city in it: Surprises).
+  - `npm run smoke -- --phone`: **SMOKE OK**, expectations unchanged (60.3 frames a second; load
+    50,625: 672 to 604 px and back in 0.5 s; load 202,500: Low in 3.3 s, stored, 380 x 848 after a
+    reload; WebKit touch: first frame 6.0 s).
+  - `npm run input`: **INPUT OK**, twice (`.tmp/T14/input-1.txt` before check 5's change, `input-2.txt`
+    on the final tree: G, 5, 6, 8 and round 6's 3 and 7 all ok).
+  - `npm run lab` and `node tests/gov/lab-review5.mjs`: **LAB OK** (15, 14, 13 and "no probe row"
+    in `lab.html` and `lab-release.html`).
+  - `npm run smoke -- --size 2560x1440 --q 2` (R7): p95 6.2 ms, SMOKE OK.
+  - M2 re-run, main thread (`npm run measure ... --only frame,cpu`): 0.443 ms a frame at 1x (96% of
+    the original's), 2.252 at 6x (72%); 41 draws, 37,512 triangles. GPU time, audio and start-up
+    not re-run (the governor does not change the frame drawn on an unloaded tour).
+
 ## 9. Surprises and discoveries
+
+- **WebKit's smoke picture is the city again** (M5): with an uncapped page aiming at 30 a second,
+  WebKit's 40 to 45 frames a second at 1280 x 720 no longer step the scale, so Playwright's WebKit
+  no longer blanks the resized canvas in `npm run smoke` (canvas 1280 x 720, mean 54.6, 90,083
+  colours). The blanking itself (Playwright's WebKit on a resized WebGL2 canvas) is unchanged.
+- **Removing the probe's dead code grew the packed file by 24 bytes** (65,436 to 65,460) while the
+  minified text fell 19 characters: the probe was already off, so only the rule's `busy` term and
+  `govOn` went, and the packer's choices moved. A reminder that one build-to-build difference under
+  about 24 bytes is not a cost.
+- **The walk to Low under `smoke --phone`'s heavy load fell from 7.8 to 9.5 s to 3.3 s** and the
+  recovery from the moderate load from 1.8 to 0.5 s: the waits counted in intervals of the cap
+  (finding 5) explain the walk [I]; why the recovery is faster was not examined (the check's
+  timing of the load is its own, `scripts/smoke.mjs`).
+
+- **The fixed rule walks a hitchy 50 a second down where round 5 stepped once** (review round 6,
+  `.tmp/T14/phone.mjs`, the operator's case, a 60 cap on a 120 Hz display): with the engine's cap
+  cadence and 0 to 3 ms of jitter both rules hold 1.0 for 20,000 frames. With one 50 ms frame in
+  ten as well (50.0 frames a second, an average ratio of 1.2 against the line at 1.25) and 2 or 3 ms
+  of jitter, round 5's rule stepped once (0.9) and today's steps to the tier below, in a run where
+  the frames do not get cheaper as the scale falls (a CPU-bound hitch). With 0 or 1 ms of jitter
+  both hold. The cause is fix 2: a long frame now counts for what it costs, so a 50 a second pattern
+  reads 1.2 instead of 1.1, and the average's ripple reaches the line. An average moving a
+  sixtieth a frame holds there (and still catches the reviewer's pattern), but then 25 ms frames
+  take 10.7 s from ENTER to the tier step, and one 400 ms frame in twenty escapes again
+  (`.tmp/T14/rule-rate60.ts`). Not tuned here: the phone's bench (p95, p99 and the "long" share)
+  says which side of the line its cadence sits.
+- **Uncapped, the governor now does nothing on a desktop** (finding 1's fix): the desktop default is
+  uncapped (R5: "on a desktop it follows the display"), so a slow desktop is helped only if its
+  user picks the 60 or 30 cap in the menu. Three of T13's page checks drive the governor on an
+  uncapped desktop (contract change request 2): `e-review5` 6 and 8 will now wait 90 s for a step
+  that never comes and fail; `e-review4` G and `e-review5` 5 will pass without testing anything.
+  Not run (no build).
 
 - **The scale's last step to the floor can be a wasted one** (review round 5, seen in the rule
   tests): the scale is stepped in doubles, the tier table holds float32. On High (floor 0.7,
@@ -577,25 +708,170 @@ another task's path is one logged step that can be reverted alone.
   `src/post` (T03's), whose final pass reads the first level. Mirror and probe readouts say what is
   really running.
 
+- 2026-12-07 (review round 6, finding 1) **Uncapped, the governor does nothing**, rather than learn
+  the display's interval during a wait. With no cap the page cannot tell a 30 Hz display from a
+  device drawing 30 a second on a 60 Hz one: both give steady 33 ms frames. An interval learned
+  during the wait after ENTER is the device's own rate whenever the load is already there at ENTER
+  (the city is flown during that wait), so it would only catch load that grows later, at the cost
+  of new state and the question of when to relearn (a window moved to another display). Doing
+  nothing is the smaller change (it removes `|| 60`) and the honest one. It costs nothing on a
+  phone: R5 gives every touch-first device a cap (60, or the 30 saver), and the rule at a cap is
+  unchanged by this fix (the ratio was already the cap's). A desktop user who wants the governor
+  picks a cap in the menu. The existing assertion that uncapped 40 ms frames step was changed to
+  "move nothing": it pinned the defect.
+- 2026-12-07 (review round 6, finding 4) **A backoff on the calm spell, not a ceiling.** A failed
+  step up (a step down within 300 intervals of it) doubles the calm spell before the next one; any
+  other step down sets it back to 300. A ceiling at the failed scale would never retry, so a scene
+  that was heavy for a minute would cost resolution for the rest of the visit. A step down long
+  after a step up is not counted as its failure, so separate spikes over a long flight do not
+  stack the spell up.
+- 2026-12-07 (review round 6, finding 2) **A longer memory, not a larger cap alone.** Within an
+  average that moves a tenth a frame no per-frame cap works: whether a pattern of one long frame in
+  k steps depends on k, not on its average rate (`.tmp/T14/clamp.mjs`: at a cap of 2.5 one 41.7 ms
+  frame in 8, 50.5 a second, steps while one 200 ms frame in 9, 27 a second, holds), because a
+  long frame that comes back less often than the average remembers looks like a single stall. A
+  thirtieth a frame with a cap of 5 sees patterns up to one long frame in twenty, a single stall
+  adds at most about 0.13 (none of 40 phases of a 5 s stall on four jittered cadences steps), and it
+  is two constants. Considered and not built: a second, slow average beside the fast one (catches
+  the same and keeps the fast reaction, but is new state, about 30 bytes). The cost: the average
+  needs about 6 frames of 40 ms (was 3) or 21 of 25 ms (was 7) to cross the line, so the existing
+  test "first step within 6 frames" was widened to 8, the hidden-tab test needs 8 slow frames
+  (was 5) to step without `govSized`, and the slow device's tier step is bounded from ENTER (with
+  finding 5 the walk is still no slower from ENTER than round 5's). A busy probe now adds 2 to a
+  frame's ratio instead of making it 2 (the probe is off in the release; finding 10's dilution is
+  left for the probe's own round). The hitchy-50 case under Surprises is this decision's price.
+- 2026-12-07 (review round 6, finding 5) **The waits are counted in intervals of the cap**: the one
+  counter advances by each frame's ratio (the same capped value the average takes, at most 5)
+  instead of by 1. So the 120 after ENTER are 2 s at a 60 cap on any device drawing at least 12 a
+  second (4 s at the 30 saver; below 12 a second a frame counts 5, so 250 ms frames wait 6 s), the
+  30 after a step 0.5 s, the calm spell 5 s; at the cap's own rate nothing changes. A single
+  stall advances the counter by at most 5, so it cannot end a wait or fill a calm spell by itself.
+  Uncapped the ratio is 0 and the counter stands still (finding 1). The tests that checked "the
+  first 120 frames" and "30 frames after a step" now check the frames those intervals make at the
+  frame's interval (`warm()` in the test file).
+- 2026-12-07 (review round 6, finding 8) **No step up at the top of the range**: the condition
+  gains `s < hi`. The scale reaches the top exactly (it is `Math.min(hi, ...)` or `setTier`'s
+  value), so the comparison is safe in float.
+- 2026-12-07 (review round 6, finding 6) **Fixed in the engine, not here** (contract change request
+  1). `src/gov.ts` could read the canvas size itself, but the canvas is the engine's (not exported;
+  `gl.canvas` is typed `HTMLCanvasElement | OffscreenCanvas` and would need a cast), and the engine
+  already reads that size every frame.
+
+M5 part two, the orchestrator's decisions after the phone checkpoint (given to this task as written
+here, 2026-12-07):
+
+- **A. The touch tier is not changed.** Nothing in the readings asks for it (bench 1: 60.0 a
+  second, long frames 0.5%, p99 16.9 ms, scale 1.00 with 0 changes at Medium; the phone 81 to 87 F
+  over ten minutes).
+- **B. The fence probe is retired.** On the phone it reads about one display interval whatever is
+  drawn (fence median 14.6 ms in benches 1 and 2, past 60% of the interval on 100% of frames) and
+  walked Medium to Low (bench 3: 11 scale changes, ended at Low), as it did on the PC, and the phone
+  offers no timer query. Its code is removed from `src/gov.ts` and `src/gov/rule.ts` (the rule's
+  `busy` input and `govOn` with it: nothing else fed or read them) and its row and accounting from
+  the lab page, with the tests that only tested it (`counts a frame the probe saw busy as long`;
+  `tests/gov/lab-review5.mjs` 11 and the release half of 14). Round 6's findings 9, 10, 12 and 15
+  are closed as **removed, not fixed**. `FEAT_PROBE` stays in `src/features.ts` (T16's), unused;
+  `scripts/build.mjs` (T00's) still turns it on for `lab.html`, to no effect.
+- **C. Finding 1: uncapped, aim at 30 a second** (`cap || 30`), replacing part one's "nothing
+  uncapped". Reason (the orchestrator's): with no governor at all a weak laptop at High, uncapped by
+  default on a desktop (R5), gets no help, a bigger change than the finding asks for. With a 30
+  target a healthy 30 Hz display reads 1 and holds (with up to 2 ms of jitter, tested), and an
+  uncapped device drawing under about 24 a second is stepped down (50 ms frames step, tested; 40 ms
+  hold). **A 24 Hz display is on the line and is accepted as borderline**: its cadence reads 1.25
+  and stepped at frame 1,048 in the unit test, which no longer pins it. Waits uncapped are counted
+  in intervals of 33 ms: on a 165 Hz desktop the 120 after ENTER are 4 s (660 frames, tested), the
+  30 after a step 1 s, the calm spell 10 s; a 50 ms load is then cut within 1.5 s (tested).
+  Part one's own assertion "uncapped 40 ms frames move nothing" still holds under C.
+- **D. Finding 6: the engine change only if it costs 16 packed bytes or fewer, measured back to
+  back.** Measured on the tree after B and C (65,460): the change as requested (two lets, the two
+  comparisons, `cw` and `ch` reused below) **65,502, +42**; a smaller form (one let holding
+  `width + height / 1e4`, `if (cssKey != (cssKey = cw + ch / 1e4)) govSized();`) **65,484, +24**.
+  Both over 16, so **not made**: `src/engine.ts` is as it was (both variants kept in `.tmp/T14/`,
+  `engine-d1-twolets.ts` and `engine-d2-key.ts`). Finding 6 is **confirmed and not fixed**: a
+  rotation on the exact frame a tier step is due stores one tier lower; the user can raise it in
+  the menu.
+- **E. Finding 2's fix stands as written** (the phone's p99 16.9 ms and 0.5% long frames are far
+  from the hitchy case under Surprises).
+- 2026-12-07 (M5) **The lab's findings 13 and 14 fixed** (a few lines in `dev/lab/index.ts`, no
+  bytes at stake): a fence still out when the page hides is deleted, so a hidden spell is never
+  read as GPU time (13); the bench's frame count is the engine's `frames` since the bench began,
+  not the number of intervals, so the first frame after each return (interval 0, rightly left out
+  of the interval statistics) is counted (14). Not checked by a script (the summary prints neither
+  the fence's maximum nor the interval count); the lab review script's remaining checks pass.
+
 ## 11. Contract change requests
 
-None.
+1. **`src/engine.ts` (T00), review round 6 finding 6, 2026-12-07.** In `render()`, tell the governor
+   about a change of the canvas's CSS size *before* it judges the frame: the interval of the frame on
+   which a rotation or a window resize is first seen holds the browser's own work for it, and today
+   `govFrame()` runs first and the resize branch calls `govSized()` after it, so a tier step that
+   was nearly due is taken and stored on that frame (`.tmp/T14/f6.mjs`; the reviewer's case with
+   round 5's rule, k = 8 slow frames with today's). The change: two module lets (`let cssW = 0,
+   cssH = 0;`) and, just before `if (live) govFrame();`,
+   ```ts
+   const cw = canvas.clientWidth, ch = canvas.clientHeight;
+   if (cw != cssW || ch != cssH) cssW = cw, cssH = ch, govSized();
+   ```
+   with the two lines below using `cw` and `ch` in place of `canvas.clientWidth` and
+   `canvas.clientHeight` (one read each a frame, as now). Keep the `govSized()` in the resize branch:
+   the governor's own steps come through it. On the first frame the call does nothing (the rule is
+   held until ENTER). Estimated +20 to +30 packed bytes, not measured. The unit test
+   `6: a resize told to the rule before it judges the frame keeps the tier` is the rule's side of
+   it and passes.
+   **Outcome (M5 part two):** granted for the serial window only at 16 bytes or fewer; measured +42
+   and, in a smaller form, +24: not made (Decision log, D). Closed.
+2. **`tests/app/e-review5.input.mjs` and `tests/app/e-review4.input.mjs` (T13), finding 1's
+   consequence, 2026-12-07.** Since an uncapped page has no governor, the desktop scenarios that
+   drive it must store the 60 cap: in `e-review5.input.mjs` the `LOW` init script's stored settings
+   `'0,0,0,1,0,0,1984,0,0,0,-1'` become `'0,0,60,1,0,0,1984,0,0,0,-1'` (field 2 is `S_CAP`; a stored
+   cap is applied off touch, `appBoot`), else checks 6 and 8 wait 90 s for a step that never comes
+   and fail; and check 5 there and check G in `e-review4.input.mjs` should open with the 60 cap
+   stored too, or they pass without exercising the governor. Check 5's own frames (35 ms after each
+   resize) still read as load at the 60 cap, so it stays a real test. Not run here (no build).
+   **Outcome (M5 part two):** with decision C (uncapped aims at 30) checks 6 and 8 pass as they are
+   (45 ms frames read 1.35 at a 30 target) and so does G (its 45 ms frames would read as load, so it
+   still tests the hold). Check 5's 35 ms frames read 1.05 at a 30 target, not load, so it now opens
+   with the 60 cap stored (`CAP60`), by T14 in its serial window (`plans/T13-app-shell.md`). Closed.
+3. **`AGENTS.md` (orchestrator).** The governor paragraph ("The governor (`src/gov.ts`, rule in
+   `src/gov/rule.ts`) ...") describes round 5's rule: a tenth a frame, 2 at most, 120 and 30 frames,
+   and nothing about the uncapped case. The header of `src/gov/rule.ts` has the current wording.
 
 ## 12. Outcomes and retrospective
 
-Not finished: M5 waits for the phone checkpoint, and the plan is blocked on R6 (b) (Progress).
-State at M4 (2026-12-07):
+Done, 2026-12-07 09:10.
 
-- **Bytes:** the file is 65,356 (room 180). `npm run size -- gov`: 162 against the budget of 500
-  (the probe off). Paid for by `FEAT_HERO_DETAIL` off (218). Post's split: 0.
-- **Frame cost:** at the phone's viewport, 41 draws and 37,500 triangles a frame (60 and 2.1
-  million); GPU 0.227 ms with the GPU busy (15% of the original's), 2.650 ms as shipped with vsync
-  on (130%); main thread 0.41 to 0.46 ms (the original 0.46); audio 1.4 to 4 nodes a second.
-  Desktop High at 2560 x 1440: p95 6.2 ms.
-- **The governor:** frame-interval rule, scale then tier, never up a tier, remembered through the
-  app; proven on the packed file under an injected load. The probe is in the code and off.
-- **Not verified:** anything on the phone (the point of the checkpoint); the probe's usefulness
-  there; fill (the overdraw tool gave nothing); the sky and ground tier branches; that the
-  landscape render height at Low's floor is what the Decision log estimates; Firefox's frame rates
-  (no run here took them); sound (nobody listened); the governor in Firefox and WebKit under load
-  (only Chromium was loaded; WebKit's own slowness lowered its scale in the lab, as expected).
+- **Against the Purpose.** The build holds its frame budget by itself: the governor lowers the
+  render scale, then the tier, under load, and comes back up when the load goes (`smoke --phone`
+  on the packed file). The phone has headroom by the operator's own measure: 60.0 frames a second
+  at Medium and full scale, p99 16.9 ms, 0.5% long frames, and the battery from 81.5 to 87.8 F over
+  ten minutes at 1.9 to 2.0 W, against 105 F and more "before"; "the motion was smooth and clean",
+  "no audio or visual issues", the fidelity "looks good". R5 met (`smoke --phone`); R6 (a), (c),
+  (d) met and (b) met as judged at full clock (DC-01, D-28: 15%; 130% as shipped, quoted beside);
+  R7 met (p95 6.2 ms). The lab page did its job at the checkpoint.
+- **The phone's verdict** (the operator, word for word, `docs/PERF.md`): "The phone went from ~81°
+  to ~87° over the 10 minutes, much better than before where it reached 105°+. No audio or visual
+  issues. The visual Fidelity looks good, I can only tell the differences because I know what to
+  look for. The motion was smooth and clean." Nothing in the touch tier changed because of it; the
+  governor's GPU probe was retired because of it.
+- **Bytes:** the file is **65,420, room 116**. `npm run size -- gov`: **208** against the budget of
+  500 (162 at M4; review round 6's rule and C's uncapped target added, the probe went). Paid for at
+  M4 by `FEAT_HERO_DETAIL` off (218). M5's own steps: part one +48, the probe's removal +24, C 0,
+  T13's findings 3 and 7 -16 and -24 (Progress).
+- **Frame cost:** at the phone's viewport, 41 draws and 37,512 triangles a frame (the original 60
+  and 2.1 million); GPU 0.227 ms at full clock (15%); main thread 0.443 ms at 1x after M5 (96% of
+  the original's 0.460) and 2.252 at 6x (72%); audio 1.4 to 4 nodes a second. On the phone: draws
+  46, triangles 51 k, main thread 0.70 ms median (the lab's all-switches build).
+- **The governor:** interval over the cap's target (30 a second uncapped), smoothed a thirtieth a
+  frame with one frame counting 5 at most; down 0.1 over 1.25, then the tier; up 0.1 under 1.05
+  after a calm spell that doubles when a step up fails; none at the top; waits counted in
+  intervals of the cap; never a tier up; held until ENTER. Review round 6: findings 1, 2, 4, 5 and
+  8 fixed with failing tests first; 6 confirmed and not fixed (its engine fix measured +24 to +42
+  bytes against a limit of 16); 9, 10, 12 and 15 removed with the probe, not fixed; the lab's 13
+  and 14 fixed; T13's 3 and 7 fixed in T13's files in this serial window.
+- **Not verified:** the release file on the phone (only the lab's all-switches build was benched
+  there, and the candidate flown for ten minutes; the governor's round 6 rule was not on the phone
+  at all: it went in after the test); finding 6's case on a real rotation; the hitchy-50 case
+  (Surprises) on a real device; that the lab's 13 and 14 fixes behave on the phone (no script
+  checks them); `e-review5` check 5 with `govSized` removed (not shown to fail without it); fill;
+  the sky and ground tier branches; Low's landscape render height; Firefox's and WebKit's
+  governor under load; a 24 Hz display (accepted as borderline, not tested to hold).

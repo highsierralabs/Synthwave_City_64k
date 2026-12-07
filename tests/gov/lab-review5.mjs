@@ -5,11 +5,10 @@
 //
 //   15  a bench during which the page was hidden for 5 s: the summary says INTERRUPTED with the
 //       hidden time, and the frame rate counts only the time the page was shown
-//   14  at Low the lab does not claim a mirror; in lab-release.html (no FEAT_PROBE) it does not
-//       claim a probe
+//   14  at Low the lab does not claim a mirror
 //   13  "bloom off" is labelled for what it is (the first bloom pass still runs)
-//   11  (FEAT_PROBE, lab.html) the probe issues no fences while the menu holds the governor; a
-//       check that runs late counts as busy (main thread made late on purpose)
+//   (11 and 14's probe half went with the governor's probe, retired in M5: the lab has no probe
+//   row any more, which is checked instead: no "probe" in the readout.)
 // Exits 1 on any failure.
 import { join } from 'node:path';
 import { fileUrl, launch, parseArgs, ROOT, watchConsole } from '../../scripts/lib/browser.mjs';
@@ -48,12 +47,6 @@ async function open(browser, file, query = '', scripts = []) {
   return { context, page, log };
 }
 
-/** [probes answered, of which busy] from the lab's readout. */
-const probes = async (page) => {
-  const m = /(\d+) probes, ([\d.]+)% busy/.exec(await page.evaluate(() => window.__LAB.read()));
-  return m ? [+m[1], Math.round(+m[1] * +m[2] / 100)] : [NaN, NaN];
-};
-
 const browser = await launch('gpu');
 try {
   // 15
@@ -89,12 +82,12 @@ try {
       await context.close();
     }
   }
-  {
-    const { context, page } = await open(browser, 'lab-release.html', '?p=1');
+  for (const file of ['lab.html', 'lab-release.html']) {
+    const { context, page } = await open(browser, file, '?p=1');
     try {
       const r = await page.evaluate(() => window.__LAB.read());
-      check('14: lab-release.html (no FEAT_PROBE) does not say the probe is on', !/probe on/.test(r) && /not in this build/.test(r),
-        r.split('\n').filter((l) => /probe/.test(l)).join(' | '));
+      check(`M5: ${file} has no governor probe row any more (the probe is retired)`, !/probe/.test(r),
+        r.split('\n').filter((l) => /probe/.test(l)).join(' | ') || 'no line mentions a probe');
     } finally {
       await context.close();
     }
@@ -112,30 +105,6 @@ try {
     }
   }
 
-  // 11: the probe at the menu, then flown; then the main thread made late.
-  {
-    const { context, page, log } = await open(browser, 'lab.html', '?p=1');
-    try {
-      await sleep(3000);
-      const atMenu = await probes(page);
-      await page.click('m>button');
-      await sleep(4000);
-      const flown = await probes(page);
-      check('11: no probe while the menu holds the governor; probes once the city is flown', atMenu[0] === 0 && flown[0] > 20,
-        `probes after 3 s at the menu ${atMenu[0]}; 4 s after ENTER ${flown[0]}`);
-      // Busy waits of 12 ms back to back on the main thread: the probe's 10 ms check runs late.
-      await page.evaluate(() => { window.__late = setInterval(() => { const t = performance.now(); while (performance.now() - t < 12); }, 0); });
-      const a = await probes(page);
-      await sleep(3000);
-      const b = await probes(page);
-      await page.evaluate(() => clearInterval(window.__late));
-      const n = b[0] - a[0], busy = b[1] - a[1];
-      check('11: a probe check that runs late counts as busy', n > 0 && busy >= n * 0.8, `${n} probes with the main thread late, ${busy} busy`);
-      for (const e of log.errors) check('11: no console error', false, e.slice(0, 300));
-    } finally {
-      await context.close();
-    }
-  }
 } finally {
   await browser.close();
 }
