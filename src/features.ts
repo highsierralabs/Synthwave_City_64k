@@ -47,7 +47,7 @@ export const FEAT_HULL_DETAIL = false;
 export const FEAT_AIRSHIP_SCREEN = true;
 export const FEAT_PATROL_LIGHT = true;
 export const FEAT_PLUMES = false;
-export const FEAT_HERO_DETAIL = true;
+export const FEAT_HERO_DETAIL = false;
 // beams (T09)
 export const FEAT_BEAM_MOTES = false;
 export const FEAT_BEAM_STREAK = true;
@@ -96,4 +96,4 @@ export const FEAT_KEYS = false;
 export const FEAT_LOGO = false;
 export const FEAT_SEED = false;
 // governor (T14)
-export const FEAT_PROBE = true;
+export const FEAT_PROBE = false;

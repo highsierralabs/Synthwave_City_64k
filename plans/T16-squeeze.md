@@ -120,6 +120,14 @@ or one logged change that can be reverted alone.
 - 2026-12-06 (orchestrator) Unit tests now load `src/features.ts` with every switch on
   (`vitest.config.mjs`), so a switch set here cannot fail a feature's own tests; the packed
   file's behaviour with the switches as set is checked by `npm run input` and `npm run smoke`.
+- 2026-12-07 (T14, the one edit to this file its brief allowed; reasons in
+  `plans/T14-performance.md`, Decision log) Two more switches off:
+  - `FEAT_HERO_DETAIL` (`supporting`, T08; the first picture rung of the brief's ladder): the
+    governor without its probe was 65,574, 38 over; off, 65,356 (218 bought, room 180).
+  - `FEAT_PROBE` (the governor's own probe): on the RTX with vsync on, its fence at 60% of the
+    interval walked Medium down to Low in 15 s; off in the release until the phone checkpoint
+    says whether it helps there (about 80 to 100 bytes to turn back on).
+  Room at T14's M4: 180 bytes. `FEAT_HERO_DETAIL` needs 218 to come back.
 
 ## 9. Surprises and discoveries
 
