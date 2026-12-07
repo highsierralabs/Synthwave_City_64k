@@ -1,0 +1,499 @@
+# AGENTS.md
+
+Synthwave City 64k is [Synthwave City](https://github.com/highsierralabs/Synthwave_City) rebuilt as
+**one HTML file of at most 65,536 bytes**: the highest fidelity to the original that fits, at a
+much lower cost per frame, so that it runs cool on a phone. TypeScript and GLSL on raw WebGL2 and
+Web Audio, no runtime dependency, no asset file.
+
+Design lives in [architecture.md](architecture.md) and is not repeated here. This file is how to
+work on the build. `§n` means section n of architecture.md. Read §1, §3, §4, §5 and your row in §8
+before your first change.
+
+**Evidence tags.** `[O]` observed in this build on this machine (`[O: T04]` names the task).
+`[N]` observed in a neighbouring build on this machine at the same pinned versions and carried
+over, not yet re-run here: `[N: html]` is the earlier single-file build
+(`C:\highsierralabs\Synthwave_City_html`), `[N: city]` is the original
+(`C:\highsierralabs\Synthwave_City`). `[W]` from a web source listed at the end. `[I]` inferred,
+not tested. `[M]` from memory. When you confirm an `[N]`, `[I]` or `[M]` item here, tell the
+orchestrator so the tag becomes `[O]`. When one turns out wrong, say so; the line gets fixed.
+
+## Start here
+
+### Commands
+
+Run from the build folder. Installed and working today [O]:
+
+```
+npm ci                                     # install exactly what the lockfile says
+node scripts/plans-check.mjs               # every plan parses, dependencies resolve, no path has two owners
+node scripts/plans-check.mjs --unowned     # the same, and every file has exactly one owner
+node scripts/plans-check.mjs --owner src/engine.ts    # who owns a path
+```
+
+T00 creates these [I]; the orchestrator runs each when T00 is done and corrects this list:
+
+```
+npm run build                  # dist/synthwave-city-64k.html; prints the size, the change, and the room under 65,536
+npm run size                   # build, then the marginal packed bytes of every module against its plan's budget
+npm run size -- street         # the same for one module
+npm run verify                 # the packed build draws the same pixels as the unminified sources
+npm run smoke                  # the packed file boots from file://, no errors, frame-time budget
+npm run typecheck              # tsc --noEmit (product and tests)
+npm test                       # vitest run
+npm run check                  # typecheck + tests + import boundaries + plans-check
+npm run check:task -- T06      # the same gates, counted only for the paths that plan owns
+npm run gate                   # check + build (fails over 65,536 bytes) + verify + plans-check --unowned
+npm run dev -- --layers sky,buildings          # harness with rebuild on save; blocks; prints its URL
+
+node scripts/shot.mjs --layers sky,ground,buildings --view street --t 12 --out shots/T06/a.png
+npx vitest run tests/plan/plan.test.ts -t "deterministic"
+```
+
+T01 creates these [I]:
+
+```
+npm run ref:shots              # the fixed reference views, rendered from the original (a scratch copy)
+npm run compare -- --view street               # original and this build side by side, with a similarity number
+npm run measure -- --file dist/synthwave-city-64k.html   # frame cost: draws, triangles, CPU ms, GPU ms per pass
+```
+
+### Who edits this file
+
+The orchestrator. An agent that learns something the next agent needs writes it under Surprises in
+its plan; the orchestrator carries it here.
+
+### Source of truth, highest first
+
+1. The operator's instruction in the session.
+2. `architecture.md` for design; `src/contracts.ts`, `src/common.glsl` and the stub signatures for
+   interfaces. If they disagree, stop and report it; do not pick one.
+3. For how a feature should look, sound or behave: the original. Its source is at
+   `C:\highsierralabs\Synthwave_City` (read-only), its inventory is in `docs/original/`, and
+   `npm run compare` shows it beside this build.
+4. What the browser actually does, shown by a run on this machine. It beats this file and memory.
+5. This file, for how to work.
+6. Your plan, for scope and steps inside the paths you own.
+
+### Never
+
+- Edit a path your task does not own (§8). That includes `src/contracts.ts`, `src/common.glsl`,
+  `src/gl.ts` and `src/engine.ts` unless you are T00, and this file, `architecture.md` and
+  `docs/RUN_LOG.md`, which are the orchestrator's.
+- Write anything outside this build folder. `C:\highsierralabs\Synthwave_City`,
+  `C:\highsierralabs\Synthwave_City_html` and every other folder on the machine are read-only.
+  Nothing under `C:\RHACO` or `C:\highsierralabs\RHACO` is touched at all.
+- Run a git command that writes (`add`, `commit`, `stash`, `reset`, `restore`, `checkout`, `clean`)
+  unless you are the orchestrator. Never push, add a remote, or change history.
+- Write code for a task whose plan does not exist yet.
+- Add a runtime dependency (there are none), or install, remove or upgrade a development package
+  outside T00. Never run `npx playwright install` or `npm audit fix --force`.
+- Add an asset file, or make the shipped file fetch anything.
+- Ship debugging code. Wrap it in `if (DEV)`; the build removes it.
+- Decide a change to what is agreed (§7). See "How this run is governed".
+
+### This machine
+
+- Windows 10. PowerShell 5.1 has no `&&`: write `A; if ($?) { B }`. In the Bash tool use forward
+  slashes; backslashes in `C:\...` get mangled [N: city].
+- **Heredocs mangle backslashes and fail on quotes here** [O: a regular expression written through
+  one lost every backslash, 2026-12-06]. Write every script and long file with the file tools.
+- Scratch work goes in `.tmp/T##/` and screenshots in `shots/T##/`, inside this folder; both are
+  git-ignored. Do not use a shared temp folder: siblings have overwritten each other's files there
+  [N: city].
+- A browser driven by a script gets a throwaway profile inside `.tmp/`. Stop every server, watcher
+  and browser you start, and check none is left before you report.
+- Paths resolve case-insensitively on this disk, so a wrong-case import passes here and fails on
+  Linux [N: city]. Match case exactly.
+- `core.autocrlf=true` is set machine-wide. `.gitattributes` pins LF and marks `*.html` binary:
+  the packed file is UTF-16 and any line-ending rewrite destroys it.
+- Node is v24.14.1. Bare `python` is 3.8.6 and is not used by this build.
+- Other agents share the GPU and the CPU. Pictures are unaffected; **timings are not**. Only the
+  performance task takes timings, with nothing else running.
+
+## How this run is governed
+
+This build is run autonomously by an orchestrating agent (the `go-claude-go` skill) for an operator
+who approved the design once and is not watching. Three rules follow.
+
+- The rows under "What is agreed" in `architecture.md` (§7) change only with the operator's
+  approval. An agent that finds one of them has to change does not decide it: it records what it
+  found and the evidence in its plan, sets the plan `blocked`, and reports to the orchestrator.
+- Everything else is decided by whoever owns the path, and logged: in the plan's Decision log, or
+  through the orchestrator in `architecture.md` §9 for anything wider than one task.
+- The record of the run is `docs/RUN_LOG.md`, written only by the orchestrator. Things that go
+  wrong with the run itself (a model limit, a hook that misfired, lost work, a process left
+  running) go in your report so the orchestrator can log them.
+
+Executors run on the model the orchestrator names when it starts them. Review rounds are done by
+a different model family (Codex), never by the agents that wrote the code.
+
+## The three budgets
+
+Every task is measured against three things, and reports all three.
+
+1. **Bytes.** The only size that counts is the final file. Your plan has a `budget` in marginal
+   packed bytes; `npm run size -- <module>` measures it. The cap of 65,536 is hard (§1, R1). When
+   your module will not fit its budget, cut in the order your plan's "Optional, first to go" list
+   gives, and say what was cut and what it saved. Never spend another module's budget.
+2. **Fidelity.** Your plan lists the original's features you are responsible for, by id from
+   `docs/original/`. Each ends the task as `kept`, `simplified` (say how) or `cut` (say why and
+   what it would cost). `npm run compare` puts the original beside your work; open both images.
+3. **Frame cost.** §5 gives each layer a budget in draw calls and a rule for fill. The phone is
+   the target: fewer pixels shaded, fewer passes, less overdraw, nothing drawn that cannot be seen,
+   nothing computed per frame on the CPU that a shader or `init` could do.
+
+## Writing for the packer
+
+Carried from the earlier single-file build, where each was measured [N: html].
+
+**Measure every size idea; keep it only if the file got smaller.** Intuition about minified size
+is often wrong after deflate.
+
+**Structure beats golf.** terser already does the syntax tricks. What it cannot do is change the
+shape of the program:
+
+- **Module scope, not objects.** State is module-level `let` and typed arrays; behaviour is
+  top-level functions. The bundler puts every module in one scope and terser renames every
+  top-level name. Names you choose are free; be descriptive.
+- **Property names are not renamed.** Every `.foo` you invent ships as `foo`, every time. So: no
+  classes, no `this`, no option bags, no records. A record becomes parallel typed arrays or a
+  stride into one array, with exported `const` numbers for the offsets.
+- **Platform names are not renamed either.** `createBiquadFilter`, `bindFramebuffer` and
+  `addEventListener` ship in full. Deflate makes the second use cheap, so use few *distinct* API
+  methods and reuse them.
+- **Constants are exported `const` numbers,** which the minifier inlines. Never an object or array
+  of constants, never a TypeScript `enum`, namespace, parameter property or decorator: each emits
+  run-time code.
+- **Same idea, same text.** Deflate rewards exact repetition and punishes near-misses. Write the
+  same operation the same way everywhere: same helper, same argument order, same spelling of the
+  same number. Prefer a helper in `gl.ts` or `common.glsl` to a private variant that is slightly
+  better.
+- **Generate, do not tabulate.** A seed and a hash instead of a table. Where a table is the
+  honest answer (a chord progression, a drum pattern, a word list), pack it in one string and read
+  it with `charCodeAt` or `split`.
+- **One string for markup.** A single `innerHTML` assignment and a single `<style>` text.
+- **No defensive code** beyond what §5 "Robustness" lists.
+- **Types are free.** Annotate everything; cast nothing. `import type` for type-only imports.
+- **Never compare a boolean with `=== true` or `=== false`:** the minifier turns `true` into `1`.
+- **`DEV`** is a build-time boolean. `if (DEV) { ... }` vanishes from the shipped file.
+- **Feature switches** are exported `const` booleans in `src/features.ts` (§4), all on until the
+  squeeze sets them. Wrap each optional feature of your plan in its switch, in JavaScript with
+  `if (FEAT_X)` and in GLSL with `#ifdef FEAT_X`, so it can be turned off and measured without
+  editing your code. You do not edit `src/features.ts`: to see what a cut saves, use the build's
+  command-line override (`npm run size -- <module> --off FEAT_X`).
+- Target is ES2022 with no down-levelling. Use what the language has.
+
+**In GLSL,** the minifier renames every identifier declared in project shaders, strips comments
+and space, and shortens numbers. Globals share one name map across all shaders; locals and
+parameters are named per function.
+
+- Write clear names and comments; they cost nothing.
+- All GLSL lives in `.glsl` files, never in TypeScript strings, so one minify call sees it all.
+  Delete a shader you stop using: a stale file keeps the helpers it calls alive.
+- Reserved names the minifier will not touch are listed in §4. A uniform or sampler that
+  JavaScript looks up must have a reserved name; nothing else crosses by name.
+- Anything that looks like a declaration is renamed. Do not hide a type behind a macro, do not
+  build a name inside a macro, and do not give your own things the names of built-ins.
+- A helper used by two shaders belongs in `common.glsl`: ask with a contract change request. Two
+  private copies cost twice.
+- A literal used once is cheaper than a named `const`.
+
+## TypeScript 6
+
+- `strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `verbatimModuleSyntax` and
+  `isolatedModules` are on; `moduleResolution` is `bundler` [N: html].
+- **esbuild strips types without checking them.** A page that runs proves nothing about types;
+  run `npm run typecheck`.
+- `noUncheckedIndexedAccess` applies to typed arrays: write `a[i]!`, which is erased. Never
+  `?? 0`, which ships a branch and hides out-of-range bugs [N: city].
+- `.glsl` files import as strings. One file per program serves both stages: fragment code inside
+  `#ifdef FS`, vertex code in its `#else` [N: html].
+- Never route round a contract with `any` or a cast. File a contract change request.
+
+## Raw WebGL2
+
+`src/gl.ts` wraps the calls. Layers use the helper, never `gl.createShader` and friends directly:
+one way of doing a thing is smaller than two.
+
+- Every shader is `header + common.glsl + your text`. Do not write your own `#version` or
+  `precision`.
+- The uniform block needs no binding call: every block starts at binding point 0, where the
+  engine keeps it [N: html]. A program never looks up a uniform by name at draw time.
+- Compile everything in `init`, before the first frame. A failure goes to `console.error` and
+  `window.__E`, and the layer draws nothing.
+- **Never call `gl.getError`, `readPixels` or `finish` in a frame** [M]: each stalls the pipeline.
+- Geometry comes from `gl_VertexID` where it can. Per-instance data lives in the engine's instance
+  store and is read in the vertex shader (§3); layers do not make their own instance buffers
+  unless their plan says why.
+- **Draw only what the engine's visible lists give you** (§3). Do not draw a whole set every frame
+  because it is simpler.
+- GL enums are written as numbers with the name in a comment (`gl.depthFunc(515); // LEQUAL`): a
+  `gl.FOO` property ships its name [N: html].
+- Set blend and depth state through `state(mode)` at the top of every draw. Never assume what the
+  previous layer left.
+- The final pass must write alpha 1; `alpha: false` on the context does not make the canvas opaque
+  [N: city].
+- Rendering to a float target needs `EXT_color_buffer_float` (Chromium, Firefox and WebKit builds
+  here all have it; Firefox lacks `EXT_color_buffer_half_float`) [O: probe, 2026-12-06]. The
+  helper asks and falls back.
+- `EXT_disjoint_timer_query_webgl2` exists in Chromium on this desktop and not in the Firefox or
+  WebKit builds [O: probe, 2026-12-06]. Nothing in the product may depend on it.
+
+**Hot paths.** In a draw or an update: no `new`, no closures, no array literals, no spread,
+`.map`, `.slice()`, `.subarray()` or template strings. Keep scratch arrays at module scope. The
+per-frame CPU budget for the whole program is in §5; a layer's share of it is close to nothing.
+
+## GLSL ES 3.00
+
+- **Place everything with `place(anchor, local)`** (§3). Never write your own wrap, and never
+  apply the wrap per vertex.
+- **Move along lanes with `fract(laps * loop + phase)`, `laps` an integer** (§3). Use plain time
+  only for cosmetic flicker.
+- **Write light on the shared scale** (§3, "Light levels"). Unlit surfaces stay under 0.15, large
+  lit areas under 1.0, neon 1.5 to 4, small cores up to 10. Opaque colour goes through `fog()`;
+  additive colour is scaled by `1.0 - fogAmount(p)` instead, because `fog()` would add the fog
+  colour a second time [N: html].
+- **Filter anything periodic.** Take `fwidth` of the coordinate before `fract`, and fade a pattern
+  to its average once a cell is smaller than about two pixels. A raw `step` shimmers at distance.
+  Phones render below native resolution, so this matters more here than in the original.
+- Take derivatives before any branch that depends on per-pixel data, and do not `return` or
+  `discard` under a non-uniform condition above derivative-dependent code: on D3D11 that drew
+  outlines around cells [N: city].
+- **Per-instance values go to the fragment shader as `flat` varyings**, and hashes are fed exact
+  values (`floor`ed indices, integer seeds). An interpolated constant is not bit-exact across a
+  triangle, and hashes turn that into speckle [N: city].
+- **Clamp before `pow`, `sqrt`, `exp`, `log` or a division.** One NaN is smeared by bloom into a
+  black block over half the frame, and `--post 0` hides it, so test with post on. Under MSAA a
+  varying is extrapolated outside its triangle at edge samples [N: city].
+- Avoid undefined built-ins: `smoothstep` with `edge0 >= edge1`, `clamp` with min above max, `pow`
+  with a negative base, `%` on negative ints [M].
+- `patch`, `sample`, `filter`, `input`, `output`, `common`, `active` and `partition` are reserved
+  words in ESSL 3.00 [N: city, M]. The minifier hides that in the packed build, not in the dev
+  build.
+- **Precision is declared `highp` everywhere to start with.** A phone GPU really has a 16-bit
+  `mediump`; this desktop does not, so a `mediump` bug cannot be seen here [N: city]. Lowering
+  precision is a performance-task decision, made with the software rasteriser as a second witness
+  and the operator's phone as the third.
+- Fragment-only code (`fwidth`, `dFdx`, `gl_FragCoord`, `discard`) goes inside `#ifdef FS`.
+- **Do not depth-test against a polygon that runs from the camera to the horizon.** The ground
+  is given a constant depth behind the whole city, so nothing may be modelled below y = 0
+  [N: html, where interpolated ground depth cut car lights on a coarser rasteriser]. Set it in
+  the vertex shader (`gl_Position.z = k * gl_Position.w`), not with `gl_FragDepth`: writing
+  fragment depth switches off early depth rejection [M], and the ground is the heaviest shader
+  per pixel, drawn after the buildings so that rejection hides most of it. That the vertex form
+  holds on a coarser rasteriser is inferred [I]: T05 proves it with the steady-lights check on
+  the software rasteriser.
+- **One GPU cannot rule out a precision defect.** Before calling a flicker unreproducible, render
+  the same frames on the software rasteriser (`shot.mjs --mode software`) [N: html].
+- Additive ribbons face the camera and are drawn with culling off; with culling on about half
+  vanish [N: city].
+- Dynamic indexing of a vector (`p[i]`) draws an ANGLE warning in every program; use swizzles
+  [N: html].
+
+## Web Audio
+
+- Create or resume the `AudioContext` inside a gesture handler. One made earlier starts
+  `suspended` [N: city].
+- Schedule with a lookahead timer (about 25 ms, scheduling the next 100 ms), never from
+  `requestAnimationFrame` [N: city].
+- Source nodes are one-shot. Make a new source per note, reuse the `AudioBuffer`, disconnect on
+  `onended`, and cap polyphony [N: city]. **Node churn and convolvers are the audio thread's cost
+  on a phone**: prefer few long-lived nodes with scheduled parameters to many short-lived ones.
+- Use `AudioParam` methods for anything timed, not `.value`.
+- On hidden: suspend, stop the timer, and reset the next-note time on return so no burst plays.
+- Keep the master bus under a limiter and start quiet: nothing louder than -6 dBFS peak [I].
+- A phone speaker has no bass. Give the kick and the bass line harmonics above 150 Hz [M].
+
+## Canvas 2D
+
+- Draw once in `init`, upload once, never redraw.
+- Generic font stacks only; capitals and digits only; do not depend on a glyph being present.
+- Invented words only. No real brands, logos, people or song titles.
+
+## Build tools (Node 24, `.mjs`)
+
+- Standard library first. A new development dependency goes through T00.
+- Tools are pure functions with a thin command line on top, so Vitest can call them.
+- Deflate output must be **raw**. `DecompressionStream('deflate-raw')` rejects a zlib header and
+  rejects trailing bytes after the final block, so padding goes in front of the stream [N: html].
+- `DecompressionStream` takes `deflate-raw` in Chromium 156, Firefox 157 and WebKit 27.2; `brotli`
+  only in Firefox [O: probe, 2026-12-06]. The container is deflate.
+- A build must be reproducible: the same sources give the same bytes.
+
+## Vitest 5
+
+- Pure logic only, in the `node` environment. No jsdom. Anything needing a DOM or WebGL is checked
+  in the browser with `shot.mjs`, `verify` or `smoke`.
+- A module that imports `.glsl` cannot be imported in a unit test. Keep testable logic in files
+  that do not.
+- Use `vitest run`; bare `vitest` can sit in watch mode.
+- A gate that cannot fail is not evidence. Show a new test failing once before it passes.
+
+## Playwright 1.64
+
+- Used as a library from scripts, not through its test runner.
+- The browser cache holds Chromium 1234 and 1248, Firefox 1555 and WebKit 2370; this Playwright
+  expects 1248, 1555 and 2370 [O: 2026-12-06]. Scripts find the executable themselves
+  (`scripts/lib/browser.mjs`) and nothing is ever installed into that cache.
+- Pages are opened from `file://`, as a user would open the product.
+- GPU flags for Chromium: `--ignore-gpu-blocklist --use-angle=d3d11`. `--disable-gpu` gives
+  SwiftShader, not "no WebGL" [N: city]. Scripts print the renderer string: check it names the
+  NVIDIA GPU before believing a picture, and never believe a timing taken on SwiftShader.
+- Headless `requestAnimationFrame` here follows the 144 Hz display (about 7 to 8 ms)
+  [N: city, html].
+- `recordVideo` does not run here; for motion take a frame sequence [N: city].
+- **Never judge smoothness with vsync off**, and take timings only on an idle machine [N: city].
+- Keep review screenshots at or under 1920 px wide so they are viewed unscaled.
+
+## Plan files
+
+### When a plan is required
+
+- Every task in §8 has a plan, written before that task's first line of code.
+- After that: any change that spans several files, has more than one reasonable approach, or
+  touches a contract, ownership or a gate gets a plan (a new one, or a revision of the owning one).
+- Skip it only for a small fix inside one module you own that an existing check proves. Note the
+  fix under Progress in that module's plan.
+
+### Where plans live
+
+- `plans/T##-slug.md`, with the ids from §8. `plans/README.md` is the index.
+- Plans are never moved, renamed or deleted. A finished plan stays as the record.
+
+### What a plan contains
+
+A plan must be **self-contained**: an agent with only the plan, this file, `architecture.md`, the
+contracts and `docs/original/` can do the task without asking anyone. It is also a **living
+document**, kept current as work proceeds. Frontmatter carries ownership; prose carries reasoning;
+checkboxes appear only in Progress.
+
+```yaml
+---
+id: T06-buildings
+title: Neon towers
+status: ready        # draft | ready | in-progress | blocked | done | abandoned
+depends_on: [T00, T02]
+owns: [src/buildings/**, tests/buildings/**, plans/T06-buildings.md]
+reads: [architecture.md, AGENTS.md, src/contracts.ts, src/common.glsl, docs/original/**]
+budget: 8000         # marginal packed bytes, measured by `npm run size`
+updated: 2026-12-06
+---
+```
+
+Then these headings, in this order: 1 Purpose. 2 Context and orientation. 3 Scope (owned paths,
+what is read-only, non-goals, and **"Optional, first to go"**: the features that are cut, in
+order, if the budget is short). 4 Interfaces (cited by path, never copied). 5 Plan of work
+(milestones `M1`, `M2`, ...; each has a goal, the work and a proof; the riskiest first). 6
+Validation and acceptance (commands and what they must print; what must be visible in which
+picture; **the fidelity table**: each feature id with its end state; human checks). 7 Idempotence
+and recovery. 8 Progress (dated checkboxes). 9 Surprises and discoveries. 10 Decision log. 11
+Contract change requests. 12 Outcomes and retrospective (result against Purpose, measured bytes
+against budget, frame cost, what was not verified).
+
+### Status
+
+| Status | Meaning |
+|---|---|
+| `draft` | Being written. No code yet. |
+| `ready` | Checked against `architecture.md` and the contracts by the orchestrator. May be executed. |
+| `in-progress` | Being executed. A `done` plan returns here if a defect is found in its paths. |
+| `blocked` | Waiting on a contract change, a dependency, or a decision that is the operator's. The reason is in Progress. |
+| `done` | Acceptance has run, evidence is in the plan, Outcomes is written. |
+| `abandoned` | Stopped on purpose, with the reason in Outcomes. |
+
+Status lives only in the plan's frontmatter. Bump `updated` with every change.
+
+### Keeping a plan alive
+
+- Update Progress at every stop, so a fresh agent can resume from the plan alone.
+- Log surprises and decisions when they happen, not at the end.
+- If the plan and the disk disagree about what exists, the disk wins and the plan is corrected.
+- Once a plan is `ready`, run it through without waiting for approval of each step. Stop only for
+  a contract change you cannot work without, or for a change to what is agreed.
+
+### Deviations
+
+- **Small course change:** amend the plan and add a Decision log entry.
+- **Contract change needed:** do not widen a type locally or route round it with a cast. File the
+  request in section 11, work round it inside your own paths if you can, set `blocked` only if you
+  cannot, and tell the orchestrator, who has T00's files changed between waves. Additive changes
+  are normally granted at once.
+- **A change to what is agreed** (§7): do not decide it. Record what you found and the evidence,
+  set `blocked`, and report to the orchestrator, who takes it to the operator.
+- **Defect in another task's paths:** do not edit it. Record it in your plan with evidence and
+  report it; the owner reopens their plan.
+- **Over budget:** cut from your "Optional, first to go" list, in order, behind feature switches,
+  until you fit, and record what each cut saved. If the list is empty and you still do not fit,
+  report the measured bytes and what they buy; the orchestrator rebalances budgets.
+- **Acceptance:** never loosen a threshold to get a pass without a Decision log entry saying why.
+  A check is never relaxed to make a gate pass.
+
+### Parallel tasks
+
+1. **Disjoint `owns` lists.** `node scripts/plans-check.mjs` fails if two plans own the same path.
+2. **Shared files have one owner.** T00 owns the manifest, the lockfile, configs, contracts, the
+   helper, the engine, the tools and the scripts. The orchestrator owns the design files, this
+   file and the run log (RUN). Everyone else asks.
+3. **Contracts freeze before parallel work starts.**
+4. **One executor per plan,** and only the executor writes to that plan.
+5. **No shared server.** `shot.mjs` bundles only the layers you name and opens the result from
+   disk, so a sibling's half-written file cannot break your picture. If a whole-app command
+   (`build`, `size`, `verify`) fails in a file you do not own, wait a minute and retry; do not fix
+   it.
+6. **Use `npm run check:task -- T##` while siblings are running.** The whole-tree gate is for the
+   orchestrator once the wave has landed.
+7. **Parallel executors run no git command that writes.** The orchestrator commits each task's
+   owned paths when the task reports done, so the index is never contended.
+
+### On completion
+
+1. Run the acceptance list and paste the short evidence into the plan.
+2. Fill in the fidelity table and write Outcomes, including bytes, frame cost and what was not
+   verified.
+3. Set `status: done` and bump `updated`.
+4. Do not extend scope quietly. Follow-ups go in a new plan or a change request.
+
+## Definition of done
+
+A task is done only when all of these are true, each from a run you made yourself:
+
+1. The plan's acceptance list passes, with the evidence in the plan.
+2. `npm run check:task -- T##` exits 0.
+3. **For anything visual, you looked,** and you looked at the original beside it. Take the
+   pictures with `shot.mjs` and `npm run compare`, open the images, and write down what you saw:
+   at least one near view, one far view and one from above. A still cannot show shimmer, so
+   anything periodic also needs a short sequence with the camera or the time stepping.
+4. The shot output shows no console errors and no shader warnings you have not explained.
+5. **You measured bytes:** `npm run size -- <module>` against the budget, in the plan.
+6. **You counted frame cost:** draw calls and triangles your module adds, in the plan.
+7. The fidelity table is filled in.
+8. Your report lists what ran, the result, and what was not verified.
+
+Never claim a check you did not run. A check proves only what it tested: `tsc` proves types, a
+screenshot on the RTX says nothing about a phone, and "it renders" is not "it looks like the
+original".
+
+## Git
+
+- Branch `main`. Commit subjects open with what the commit belongs to: `T06: ` or `T06 M2: ` for a
+  plan's work, `RUN: ` for the run's own files. The `commit-msg` hook enforces it, with ASCII only
+  and a subject of 72 characters or fewer.
+- **Only the orchestrator commits and pushes.** During the first build it commits each finished
+  unit on its own; after the release, only when the operator asks.
+- The remote is private (`highsierralabs/Synthwave_City_64k`), pushed at milestones. Nothing is
+  public. The tree is still kept fit to publish: no user-home paths, machine or tailnet names,
+  addresses or credentials in tracked files. The `pre-push` hook scans for them.
+- No AI attribution or co-author trailers, whatever a tool suggests.
+- Hooks live in `.githooks/`; a fresh clone switches them on with
+  `git config core.hooksPath .githooks`.
+- Not tracked: `node_modules/`, `dist/`, `.tmp/`, `shots/`.
+- The rest is in `docs/GOVERNANCE.md`.
+
+## Sources
+
+Read for this build: nothing from the web yet. Carried over through the neighbouring builds'
+notes and not re-read here: OpenAI's ExecPlans
+(https://developers.openai.com/cookbook/articles/codex_exec_plans), GitHub's spec-kit
+(https://github.com/github/spec-kit/blob/main/spec-driven.md), the W3C note on the byte order
+mark (https://www.w3.org/International/questions/qa-byte-order-mark), MDN on `DecompressionStream`
+and `EXT_color_buffer_float`.

@@ -1,0 +1,409 @@
+---
+id: T11-audio
+title: The radio
+status: draft
+depends_on: [T00]
+owns: [src/audio/**, tests/audio/**, plans/T11-audio.md]
+reads: [architecture.md, AGENTS.md, src/contracts.ts, src/engine.ts, docs/original/behaviour.md]
+budget: 5500
+updated: 2026-12-06
+---
+
+# T11: the radio
+
+## 1. Purpose
+
+Five stations play, each its own kind of synthwave, synthesized as it plays: Sunset FM 88.8
+(outrun), Obsidian 93.3 (darksynth), Velvet 97.1 (chillwave), Starport 101.5 (spacesynth) and
+Plaza 104.3 (mallsoft). Tuning in lands in the middle of a song. The city pulses on the beat
+whether or not the sound is on. And the sound costs the phone's CPU far less than the original's.
+
+## 2. Context and orientation
+
+Read first: `AGENTS.md` ("Web Audio", "Writing for the packer", "Vitest 5", "Playwright 1.64");
+`architecture.md` R4, R6, §3.3 to §3.5, §3.9, §5.1 and D-09; `docs/original/behaviour.md` §2
+(`AUD-01` to `AUD-17`: this plan cites those rules and does not copy them) and §5.
+
+Read-only sources. The original's `C:\highsierralabs\Synthwave_City\src\audio\`: `song.ts` (the
+composition and Sunset's tables, `:150-237`), `stations.ts` (the other four rows), `voices.ts` and
+`mix.ts` (the sound), `player.ts` and `transport.ts` (the clock); and its `plans/T10-audio.md` §6,
+A2 to A8 (levels, the click detector and its self-test, the live checks: the method this task
+reuses). The earlier build's `C:\highsierralabs\Synthwave_City_html\src\audio\synth.ts`: stations as
+character rows read with `charCodeAt`, one voice helper, a scheduler that skips past steps, a beat
+from the audio clock, two stations in 1,606 packed bytes. Copy its style, not its music. The design
+phase's `.tmp/perf-baseline/audiowrap.js` and `audio.mjs` (git-ignored, on disk) count nodes through
+wrapped `create*` methods and read the audio thread's load with CDP `WebAudio.getRealtimeData`
+(`renderCapacity`); start the cost script from them.
+
+When this task starts, T00 has left `src/audio/index.ts` as a stub with the four exports, the
+engine, the contracts, `scripts/lib/browser.mjs` and `npm run size`.
+
+Terms. *Step*: a sixteenth. *Bar*: 16 steps. *Section*: 8 bars of one kind (intro, verse, chorus,
+break). *Movement*: 6 to 8 sections in one key. *Station*: one row of the station table, a
+composition style and a sound. *Cell*: a persistent tonal voice. *Channel*: a persistent noise
+voice. *Hush*: cancel what is scheduled on every voice and fade it to zero.
+
+Why a re-voicing: the original is about 21 kB packed against 5,500, and its run-time cost is a new
+node graph per note (about 170 nodes a second in a chorus), two convolvers always running and a
+mixer rebuilt on every station change (AUD-17). The design below answers both. It is the starting
+point; a change to it goes in the Decision log with the measurement that justified it.
+
+### 2.1 Files
+
+| File | Holds | Imports |
+|---|---|---|
+| `src/audio/song.ts` | station table, shared tables, random numbers, the generator, transport maths | `contracts.ts` only; no Web Audio, so Vitest can load it |
+| `src/audio/synth.ts` | the graph on any `BaseAudioContext`, voices, mix, station parameters, hush, `play` of one event | `song.ts`, `contracts.ts` |
+| `src/audio/index.ts` | the live context, timer, the four exports, the beat update | the above, `engine.ts` |
+
+`synth.ts` works on any `BaseAudioContext`, so test pages render it into an `OfflineAudioContext`
+without a DEV hook in the product (the earlier build's decision).
+
+### 2.2 The composition: tables and rules
+
+- **Station table**: one string, one row per station in dial order, fields split by `|`, lists by
+  `,`. Columns: bpm; scale (7 semitones); home keys; home progressions; lift progressions; the
+  turnaround pair; colour rule (rich avoiding dominant sevenths, plain, rich with dominants); bass
+  patterns (16 characters each, scale steps, `-` a rest); bass legato; arp rate; groove (four,
+  drive, half, disco, lazy); swing; kick (from, to, tail, drop, length, click, drive); variants
+  (snare, bass, pad, arp, lead); delay beats and feedback; chorus depth; tape cutoff and wow; duck
+  depth; levels (kick, snare, bass, pad, arp, lead, sum). Values: AUD-10, `stations.ts`, and for
+  Sunset `song.ts:150-237` and `mix.ts`. Lists are variable length: trimming a row edits the
+  string, not the code.
+- **Shared tables**, one string each: the first form and the four later forms, key moves, six arp
+  patterns, seven call and six answer rhythms, lead step sizes. Everything else is rules in code.
+- **Random numbers**: one small seeded generator, reseeded from (station seed, tag, index). Station
+  seed: the city seed (`S`) for Sunset, a hash of (city seed, dial index) for the rest (AUD-10).
+  Note-for-note identity is a non-goal (design §1.3): the original's rules and probabilities are
+  kept, its random streams are not.
+- **Bar n is a pure function of (station, city seed, n).** A movement's tonic and form are the
+  first two draws of its stream, so finding the movement of bar n walks earlier movements drawing
+  only those two; the full movement (progressions, colours, turnaround, bass and arp patterns, two
+  motifs, answer shift, lead tone) is built only for the movement asked for and kept until another
+  is. This is how a station keeps its place while not heard with nothing synthesized (AUD-13).
+- **Events**: `bar(station, n)` writes into one module-level `Float64Array`, stride 8 (voice, step,
+  length in steps, MIDI, velocity, tone, pan, glide; offsets and voice ids are exported `const`
+  numbers), in step order, and sets module-level section kind, variant, chord and energy. No
+  objects (AGENTS: property names ship).
+- **Rules kept**: AUD-02 (forms, key moves, chorus progression choice, colour rules, break at half
+  speed, turnaround, third chorus +2, energy table and its one-beat ease); AUD-03 (steps per groove,
+  fills lift, drop and turn, break snare roll, hats, open hats, crash, riser); AUD-04 to AUD-07
+  (bass by section with verse and chorus patterns and legato; pad voicing, triad at or above 57,
+  colour at or above 65, two-bar chords; arp ladder and rates; lead call and answer walk, four
+  phrases, snapping, slide); AUD-08 whoosh per 4-bar block; AUD-09 swing. If the generator's
+  sub-budget (§2.6) is short, simplify in this order and record each in the fidelity table: one
+  jitter value per step shared by all drums; drop the lead's no-repeated-note fix; syndrum pickups
+  played as toms.
+
+### 2.3 The voices: built once, played by automation
+
+No node is created per note. Everything is built in the first `audioStart` and played by
+scheduling `AudioParam` automation, which is what AUD-17 and design §3.9 ask for.
+
+- **Cell**, one builder for all: oscillator A and oscillator B, into one filter, one amp gain and
+  a panner where needed; B also feeds A's frequency through an FM gain. A note sets both
+  frequencies (`setValueAtTime`, or a ramp for a slide), then the filter and amp envelopes with
+  `setTargetAtTime`, which starts from the parameter's current value, so a retrigger over a sounding
+  tail cannot jump. A variant (AUD-11: bass saw, grit, pluck, round; pad saw, dark, glass, keys; arp
+  pluck, square, bell, mallet; lead saw, square, flute, muted) is a row of numbers in one string,
+  one character per value: wave A, wave B, ratio and level of B, FM index and decay, filter Q, cutoff
+  floor, sweep, fall, attack, release, vibrato rate and depth. FM variants use B as modulator with
+  level 0; the others use B as a second voice with FM 0.
+- **Cells**: bass 1; lead 1 (one shared vibrato LFO into both detunes, depth automated per note);
+  arp 2, alternating per note and panned -0.45 and +0.45, which is AUD-06's pan and lets each note
+  ring under the next; pad 8, two banks of four chord tones with AUD-05's pans, alternating per
+  chord, so a chord's release rings under the next; drum body 1 (snare body: triangle with B as the
+  sine overtone; toms with their pitch drop; when a tom and a snare share a step, the tom wins).
+- **Kick**: a sine with the station's pitch drop and envelope, into a drive stage with a fixed tanh
+  curve between a pre-gain `drive` and a post-gain `1 / tanh(drive)`, so a station changes two
+  gains, never a curve. Its click and the tom skin play on the perc channel.
+- **Channels**: one looping 2 s noise buffer, filled from the seeded generator (renders repeat bit
+  for bit), feeds every channel (filter, gain, panner where needed): closed hat (+0.18), open hat
+  (-0.18), snare (filter and envelope per variant: gated, soft, clap), crash, riser, perc (filter
+  frequency set per hit), whoosh and bed (both `FEAT_AMBIENCE`; the bed is a low-pass channel with
+  one slow LFO on its cutoff), tuning (wired to the master, not the music, so it sounds during a
+  hush). A retrigger chokes the channel's previous hit, as a real hat does.
+- **Gated room** (AUD-12) is the snare channel's envelope: attack, drop to about 0.35 x tone, hold
+  to 0.25 s, cut with a time constant of 8 ms; plus a send to the reverb. No convolver.
+- **Polyphony** is capped by construction: 13 cells, the kick and at most 9 channels. Nothing is
+  stolen; AUD-11's drop rules at 64 and 88 voices are not needed.
+
+### 2.4 The mix
+
+AUD-12's buses and levels are the starting values: kick .56 through the drive, snare .38, hats .2,
+perc .3, bass .3, pad .165 through a high-pass at 150 Hz and one chorus delay (one LFO, depth per
+station), arp .32, lead .25. **Side-chain**: each kick (at most one per 0.2 s) moves the bass, pad
+and arp duck gains directly with `setTargetAtTime` (down by AUD-12's per-bus amount times the
+station's duck in 6 ms, held 35 ms, back with 90 ms); no `ConstantSourceNode`. **One reverb**: a
+`ConvolverNode` with one 1.5 s stereo impulse in AUD-12's shape (12 ms pre-delay, corner falling
+from 9 to 1.5 kHz, 60 dB over its length), made once and never rebuilt; a station's hall length
+becomes its send level. **Ping-pong delay**: low-pass 3.2 kHz, left delay, feedback, right delay,
+feedback, panned hard, return .5, time `delayBeats x 60 / bpm` set at a switch. **Tape** (a delay
+wobbled by one LFO, then a low-pass) for Velvet and Plaza, under `FEAT_VARIANTS`. **Master**:
+premaster (.7 x station sum), high-pass 28 Hz, compressor (AUD-12's settings), trim, soft clamp
+(ceiling .49), volume, destination. The volume is fixed at .49, the original's stored default .7
+squared; the original has no control for it either (AUD-16).
+
+### 2.5 Clock, switch and beat
+
+- `startTime = currentTime + 0.15`, once. Every station counts from it at its own bpm:
+  `beat = (t - startTime) x bpm / 60`.
+- A 25 ms timer schedules every step that starts before `max(currentTime, quietUntil) + 0.2` s:
+  the original's 0.2 s rather than AGENTS' "about 100 ms", because a phone's main thread stalls past
+  75 ms at start-up and on a tier change, and the hush, not the lookahead, decides how soon a switch
+  is heard. A step already past is dropped, except a pad chord with at least one beat left, which
+  starts now, shortened.
+- Switch while playing: hush at now (time constant 12 ms), `quietUntil = now + 0.45`, set the new
+  station's parameters, restart the cursor at the start of the bar in progress at `quietUntil` on the
+  new station's clock; the late-pad rule brings the chord in at once. Tuning noise plays unless
+  suspended or hidden. No node, buffer or curve is made.
+- Beat (AUD-14, exactly), from an update registered with `addUpdate`, only while the context is
+  `running` (muted is running): `heard = smoothed(currentTime) - min(outputLatency, 0.3)`, the
+  smoother carrying `currentTime` forward by the wall clock at most 50 ms and never backwards;
+  `beat = max(0, (heard - startTime) x bpm / 60)`; energy is the station's eased bar energy at that
+  beat. Both go to the engine's packing function (§4), the one its loop clock uses with
+  `time / 4096 x 7168` and energy 1 when there is no sound. `outputLatency` is missing in some
+  engines [M]: then use 0, never `NaN`.
+- Start: the iPhone line (AUD-15) before `new AudioContext`; fade in with time constant .6 from the
+  first beat. Hidden: stop the timer, fade out (12 ms), suspend 70 ms later. Shown: resume, fade in
+  (.08), restart the timer; the audio clock stopped, so nothing is late.
+
+### 2.6 Bytes inside the module
+
+Starting split [I], checked with `npm run size -- audio` as each part lands: transport, scheduler,
+exports and beat 700; generator 2,250 (structure 700, drums 600, bass, pad and arp 400, lead 450,
+ambience 100); station and shared tables 600; voices 1,300; mix 650. Total 5,500.
+
+## 3. Scope
+
+Owned: `src/audio/**`, `tests/audio/**`. Read-only: everything else, including both neighbouring
+builds and `.tmp/perf-baseline/`.
+
+Features answered for: `AUD-01` to `AUD-17` (`docs/original/behaviour.md` §2): the transport, the
+song generator and its sections, drums, bass, pads, arpeggio, lead, the station table, the
+voices, the mix, stations that keep their place, the beat signal, mute and suspend, and the
+iPhone silent-switch line.
+
+The radio is second in line for bytes (R4), and the original's audio is about 21 kB packed against
+a budget of 5,500, so this is a re-voicing, not a port (design D-09): the stations stay five
+styles of one generator, with the original's tempos, scales, progressions and pattern rules as
+compact tables; voices are fewer and long-lived (noise voices with scheduled envelopes, one
+persistent pad voice per chord tone in each of two alternating banks); one short reverb is shared;
+the gated room is an envelope. Run-time cost is a goal of its own: audio nodes created per second
+and the audio thread's load are measured against the original's (`npm run measure`).
+
+Non-goals: note-for-note identity with the original (design §1.3); a volume control; any UI.
+
+Optional, first to go, in order (this is R4's radio ladder), each a real cut point:
+
+1. `AUD-08` ambience (`FEAT_AMBIENCE`). Off: no whoosh events are generated, and the whoosh and bed
+   channels and the bed's LFO are not built. The tuning noise stays.
+2. `AUD-09` swing (`FEAT_SWING`). Off: Plaza plays straight; the swing column is not read.
+3. Per-station instrument variants (`FEAT_VARIANTS`). Off: every station plays Sunset's voices
+   (saw bass, saw pad, pluck arp, saw lead, gated snare), the FM gains and the tape stage are not
+   built, and the variant string holds one row per instrument. Stations still differ in tempo,
+   scale, keys, progressions, groove, patterns, swing, kick tuning, delay, chorus depth and levels.
+4. Five stations to three (`FEAT_STATIONS5`). Off: the table holds Sunset, Obsidian and Velvet
+   (the widest spread: 105 minor, 112 Phrygian, 84 major half time), `STATIONS` is 3, and the disco
+   and lazy grooves' code is inside `if (FEAT_STATIONS5)`.
+
+## 4. Interfaces
+
+**Consumes**, which T00 should check its contracts against:
+
+- `src/engine.ts`: `addUpdate(fn)`; updates run after the engine's clock has written the default
+  beat (design §3.5).
+- One beat-packing function for both sources, exported by the engine, taking `(beat, energy)` and
+  writing F's beat slots as AUD-14 defines them; the engine's loop clock calls it too. If T00
+  exports only the slot offsets instead, T11 packs with the same formula and a test in
+  `tests/audio/` pins the two equal; one function is preferred, because then one place decides.
+- `src/contracts.ts`: `F` and its beat slots; `S` offsets for sound (muted), station and seed;
+  `BPM0` (105) and the loop length (4096 s); `STATIONS` (5, or 3 with `FEAT_STATIONS5` off); `DEV`,
+  `FEAT_AMBIENCE`, `FEAT_SWING`, `FEAT_VARIANTS`, `FEAT_STATIONS5`.
+- Nothing else: no `gl.ts`, plan or layer (design §3.3).
+
+Three wording points for T00, because every layer reads them: AUD-14's third value is
+`floor(beat) mod 16`, beats over four bars, not sixteenth steps, while T00 §4 calls the slot "step";
+the raw beat count in the time vector grows without bound (a 120 bpm station passes 100,000 beats
+in 14 h, and a float32 fraction coarsens), so if it stays it should be written modulo 64, a
+multiple of 16; F's station slot is assumed to be copied from `S` by the engine, and T11 does not
+write it.
+
+**Provides**, in `src/audio/index.ts`, the stub's signatures unchanged:
+
+- `audioStart(): void`. Called inside a gesture (T13's ENTER). First call: the iPhone line, the
+  context, the whole graph, `startTime`, the beat update, the timer, the station and mute read from
+  `S`. Later calls resume a suspended context. Never makes a second context.
+- `audioMute(on: boolean): void`. Volume to 0 or .49 with time constant 30 ms; the music and the
+  beat keep running. Before start: remembered.
+- `audioStation(i: number): void`, `0 <= i < STATIONS`. Playing: the switch of §2.5. Before start:
+  remembered, no sound. The same station again: nothing.
+- `audioHidden(hidden: boolean): void`. Suspend or resume as in §2.5. Before start: nothing.
+- F's beat slots while the context runs; otherwise the engine's clock stands.
+
+T13 calls all four and writes `S`. T11 reads `S` for the city seed at each station build. A seed
+changed live would reach the music only at the next switch; the original reloads (APP-10), and T13
+should too. T11 needs no station names; the menu (T13) and the billboards (T10) do, in dial order,
+first three with `FEAT_STATIONS5` off. Where that text lives is for T00 and the orchestrator.
+
+## 5. Plan of work
+
+**M1. Persistent voices, proven before anything is composed.** Goal: show that voices built once
+and played by automation are click-free and much cheaper than the original, in three engines,
+before 2 kB of generator rests on them. Work: `synth.ts` (cell, kick, channels, reverb, delay,
+master) driven by a fixed test pattern: four on the floor, sixteenth bass at hashed pitches with
+overlapping releases, a chord change every bar across the two banks, a sixteenth arp, a lead with
+slides, open hats choked by closed ones. `tests/audio/browser/render.mjs` bundles a test page with
+esbuild (the defines of `scripts/build`), renders offline in Chromium on the GPU flags, writes WAVs
+to `shots/T11/` and prints peak, RMS, bands and a click count per stem (the original T10's A3, A5).
+`tests/audio/browser/cost.mjs` counts created nodes and automation calls (from `audiowrap.js`) and
+times offline renders. Baseline: a scratch driver in `.tmp/T11/orig/` bundles the original's
+`song.ts`, `mix.ts` and `voices.ts` (read in place, output to `.tmp`) and renders the same 64 bars
+of Sunset, scheduling each bar at an `OfflineAudioContext.suspend` point so its nodes are made as
+they would be live, not all up front. Probe, offline in Chromium, Firefox and WebKit: a hush
+(`cancelScheduledValues` then `setTargetAtTime`) in the middle of a tail; events inserted out of
+time order; a retrigger over a tail. Proof, written into this plan: 0 nodes created after the
+graph is built; 0 clicks per stem with the detector shown catching a cut at 0.4 of the local peak;
+render time against the original's; the probe's results per engine. Fallback, per voice that
+clicks or that an engine mishandles: a new oscillator and amp gain per note (2 nodes; filter and
+panner stay persistent), counted in the churn figure and logged.
+
+**M2. The generator.** Goal: the five styles as tables and rules (§2.2). Work: `song.ts` and
+`tests/audio/song.test.ts`, `tests/audio/transport.test.ts`. Proof: the unit tests of §6 pass,
+each shown failing once; `render.mjs --score` writes `shots/T11/score-<station>.txt` (per bar:
+section, chord, kicks, snares, hats, lead notes, energy) for bars 0 to 255, read against AUD-02
+to AUD-07 and the notes written here.
+
+**M3. The live radio.** Goal: the four exports and the beat in a real page. Work: `index.ts`;
+`tests/audio/browser/live.mjs` boots the engine on a canvas from `file://`, starts the sound with a
+real Playwright click (not `--autoplay-policy`), and records F's beat slots, the wrapper's counts
+and the context state. Proof: the live checks of §6 in Chromium on the GPU, then Firefox and
+WebKit.
+
+**M4. Five stations' sound.** Goal: each station sounds as AUD-10 describes, at even levels. Work:
+the variant rows, kick tunings, delay, chorus, tape and level columns; renders of every station.
+Proof: the sound checks of §6 for all five stations; the WAVs in `shots/T11/`.
+
+**M5. The cut points.** Goal: each switch of §3 is real. Work: build with each switch off in turn
+and with all four off (the build's switch option from T00; ask if it has none). Proof: each
+variant typechecks, passes the unit tests that apply, renders every station it has without error
+and within the level limits; `npm run size -- audio` per variant, with the bytes each switch saves,
+in this plan for T16.
+
+**M6. Measure and close.** `npm run size -- audio`, `cost.mjs` live in Chromium (nodes, automation,
+`renderCapacity` per station), the fidelity table, Outcomes, `npm run check:task -- T11`.
+
+## 6. Validation and acceptance
+
+```
+npx vitest run tests/audio                     # unit tests
+npm run size -- audio                          # <= 5,500 with every switch on
+node tests/audio/browser/render.mjs --station all --start 0 --bars 64      # and --start 192
+node tests/audio/browser/cost.mjs              # nodes, automation, render time, renderCapacity
+node tests/audio/browser/live.mjs --engine chromium     # then firefox, webkit
+npm run check:task -- T11
+```
+
+**Unit tests** (`tests/audio/`, node environment): the same (seed, station, bar) gives the same
+events and another station or seed gives others; bars are 16 steps and sections 8 bars, forms come
+from the form table and the first movement's form is fixed; per-bar energy equals AUD-02's table and
+eases over the first beat; the third chorus of a movement sounds 2 semitones up; every melodic
+pitch class lies in the section's scale; bass at or above 33, pad triad at or above 57, colour at or
+above 65, arp at or above 55, lead tonic at or above 65; velocities in 0 to 1; kicks per bar by
+groove (four 4, half 2, lazy 3) and none in a break; snares on the groove's steps; sixteenth hats in
+choruses, eighths for half and lazy; lead only in choruses and in later verses' bars 4 to 7; arp
+silent in the first verse's bars 0 to 3; swing moves only Plaza's off-beat eighths; transport: beat
+at time t per station, the bar in progress at `quietUntil`, past steps dropped except a pad with a
+beat left; the clock smoother never runs backwards and carries at most 50 ms; the loop clock gives
+7168 beats per 4096 s.
+
+**Sound** (`render.mjs`, 48 kHz, each station, bars 0 to 63 and 192 to 255, the second across a
+key change): peak before the volume stage at or under -6.0 dBFS (so about -12 dBFS as shipped);
+RMS within 1.5 dB of Sunset FM's; 0 clicks per stem (bass, pad, arp, lead, drums) with the detector's
+self-test passing; every kick found, onsets within 0.5 ms of a constant offset, tempo within
+0.01 bpm; kick and bass stems each with at least 10 % of their energy above 150 Hz (a phone
+speaker's floor [I]); no `NaN`, no silent bar outside an intro or break by design.
+
+**Cost** (`cost.mjs`; the targets are starting values [I], never loosened without a Decision log
+entry): nodes created by the first `audioStart` at most 160; **nodes created after that: 0**,
+over 60 s live including one switch round the dial (the original: about 170 a second); one
+`ConvolverNode` with at most 1.5 s x 2 channels; no `ConstantSourceNode`; at most 32 oscillators;
+automation calls per second recorded (expected 150 to 400); offline render of 64 bars of Sunset at
+most half the original's wall time, same run, median of 3; `renderCapacity` p50 and max per station
+recorded, for R6 and T14 (the original's figure is still being measured).
+
+**Live** (`live.mjs`): before `audioStart`, `audioStation` and `audioMute` make no `AudioContext`;
+a real click reaches `running` within 400 ms; for 10 s the beat rises at the station's bpm (within
+0.05), never backwards, and `.z` equals `floor(beat) mod 16` of an independent
+`(currentTime - startTime) x bpm / 60` within one frame plus 50 ms; never started, the beat is the
+loop clock at 105 bpm; muted, the volume is 0 and the beat and scheduling go on; five switches round
+the dial make 0 nodes and 0 buffers, the beat continues at the new bpm, the bar heard equals the
+station's bar at that time (place kept), the tuning noise is scheduled once, and the engine's frame
+count keeps rising (the world is not rebuilt); hidden, the context is `suspended` within 200 ms and
+no automation is scheduled for 3 s; shown, the first scheduled time is at or after `currentTime`
+and the first 100 ms schedule no more than twice a normal 100 ms; no console error or warning. In
+Firefox and WebKit the same, noting any check a headless engine cannot run.
+
+**Fidelity** (end state: `kept`, `simplified` with how, or `cut` with why and its cost):
+
+| Id | Feature | Planned | End state |
+|---|---|---|---|
+| AUD-01 | Transport and scheduler | kept: 25 ms, 0.2 s ahead, late steps dropped, late pad | |
+| AUD-02 | Song structure | kept (rules; own random streams) | |
+| AUD-03 | Drums generator | kept; §2.2's simplifications only if short | |
+| AUD-04 | Bass line | kept | |
+| AUD-05 | Pads | kept; two persistent banks | |
+| AUD-06 | Arpeggio | kept; two alternating cells | |
+| AUD-07 | Lead | kept | |
+| AUD-08 | Ambience fly-bys and bed | simplified bed (one channel, one LFO); first to go | |
+| AUD-09 | Swing | kept; second to go | |
+| AUD-10 | Five stations | kept, hall length as send level; third and fourth to go | |
+| AUD-11 | Voices | simplified: two oscillators a cell (bass loses its second saw, glass its second triangle, flute its breath, keys its tine); tuning whistle cut | |
+| AUD-12 | Mix bus | simplified: one 1.5 s convolver, gated room as envelope, direct duck, one chorus delay | |
+| AUD-13 | Stations keep broadcasting | kept, no mixer rebuild | |
+| AUD-14 | Beat signal | kept exactly | |
+| AUD-15 | iPhone silent switch | kept, untestable here | |
+| AUD-16 | Start, mute, volume, suspend | kept; volume fixed at .49 | |
+| AUD-17 | Run-time cost | the goal: 0 nodes a second, one convolver | |
+
+**Human checks.** Nobody will listen to this before the operator does: every check above measures
+signals, not music. The operator's ear decides, at the phone checkpoint (design §6.3) and at the end:
+
+- H-T11-1: each station's 60 s WAV in `shots/T11/` and the live page. Does each sound like its genre
+  and like the original's station? (The original can be heard beside it.)
+- H-T11-2: clicks, zipper noise or pops on headphones, above all at retriggers, switches, mute and
+  hide and show.
+- H-T11-3: level and balance against the original at its default volume.
+- H-T11-4: a phone speaker: are the kick and the bass there?
+- H-T11-5: on the phone, does the city's pulse land on the kick?
+- H-T11-6: the iPhone silent switch. No iPhone is available; it stays unverified.
+
+## 7. Idempotence and recovery
+
+Every script is safe to re-run. Renders are deterministic: the noise and every random choice come
+from the seeded generator, so the same command writes the same WAV. `.tmp/T11/` and `shots/T11/`
+are disposable; nothing outside this folder is written, and the original is only read. The browser
+scripts use a throwaway profile under `.tmp/T11/`, start no server, and close every browser they
+open; check none is left before reporting. If a milestone's approach fails its proof, the earlier
+milestones still stand: `song.ts` does not depend on how `synth.ts` voices it, and M1's fallback is
+per voice.
+
+## 8. Progress
+
+- [ ] Not started.
+
+## 9. Surprises and discoveries
+
+None yet.
+
+## 10. Decision log
+
+None yet.
+
+## 11. Contract change requests
+
+None.
+
+## 12. Outcomes and retrospective
+
+Not finished.
