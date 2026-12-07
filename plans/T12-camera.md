@@ -442,6 +442,45 @@ browser process is left before reporting. Nothing outside this folder is written
   air lists are then filled against the frame being drawn instead of the previous one. Evidence and
   bytes in `plans/T00-foundation.md` Progress, 2026-12-07.
 
+- [x] 2026-12-07 review round 2 (`.tmp/review/r2-findings.md`; T00's review-fix executor):
+  - Finding 11, confirmed and fixed: with a usable pad and one with fewer than four axes
+    connected, disconnecting the usable one left `pads` at 1, so the disconnect handler did not
+    clear PAD and the poll, finding no usable pad, did not either: the camera kept flying on the
+    last stick. The poll now zeroes PAD before it looks (`pad(0, ...)`, then the first usable pad
+    overwrites it in the same update). New test in `tests/camera/index.test.ts` (engine and
+    browser stubbed, switches on): failed before (38.7 m flown in the second after the
+    disconnect), passes (under 0.01 m and no turn).
+  - Finding 18, confirmed and fixed: with `FEAT_VIEWS` off, `keyDown` still returned true for
+    `Digit1`-`Digit6` and `Numpad1`-`Numpad6`, so `index.ts` prevented their default action while
+    `goView` did nothing. `digit` is now `FEAT_VIEWS && /.../.test(code)`, the way P follows
+    `FEAT_PHOTO` and H `FEAT_STATS`. New `tests/camera/switches.test.ts` mocks `src/features` with
+    one switch off for a fresh import of the rig: failed before (`Digit1: expected true to be
+    false`), passes; with the switch on the keys are still taken.
+  - Bytes (release switches, back to back on a scratch tree): the minified program is
+    byte-identical before and after both (65,340 at level max, quick 68,384): `FEAT_GAMEPAD` is
+    off, and `FEAT_VIEWS && x` folds to x while the switch is on.
+  - Stranger's report B (free flight "inside buildings"), not a defect here: the same as the
+    original. `.tmp/R2B/fly-sim.mjs` flies this build's `fly()` and the original's `stepFlight()`
+    (scratch copy, its own `createCityPlan(1984)`) side by side from 300 random clear starts (1.8
+    to 120 m, pitch -0.4..0.4, boost or not, turning 0 or 1.3 rad/s) at 60 Hz, 30 Hz and 0.1 s
+    frames, 6 s each (900 runs): the paths agree to 8.8e-9 m, no frame ends inside a box, and the
+    smallest clearance to a box surface is 1.8000 m in every group (the collision radius; the near
+    plane is 1 m in both). Pictures at the same wall-contact poses, original beside this build
+    (`.tmp/R2B/pair.mjs`, `shots/R2B/pair-wall*`): the canyon facade identical in framing; at a
+    street shop front the original shows the shop's room through its glass, this build a flat
+    wall, because `FEAT_BLD_SHOP_ROOMS` (and `FEAT_BLD_ROOMS` for towers) are switched off in the
+    release: that is the "flat dark shapes" of the tester's pictures, a cut picture feature, not
+    a camera inside a box. No change.
+  - Stranger's report C (road cut off near the bottom at road level), not a camera defect: the
+    lowest flight height is 1.8 m (the collision radius, `collide`'s floor) in both builds and the
+    near plane 1 m in both, so the ground cannot reach the near plane on screen. A sequence at
+    1.8 m over an avenue lane (`shots/R2B/lowseq_*.png`, t 10 + 0.2 k) reproduces the tester's
+    picture when a car passes under the camera: the lines end at the car roof's edge and the roof
+    fills the band below. The original at the same camera and times (`pair-car1-*`) shows the
+    same roof cut. One difference seen there, in T07's paths: inside a bus (`pair-car7-*`, t 11.4)
+    this build draws the body's inner faces (`src/street/index.ts` draws bodies with
+    `state(TWO_SIDED)`), the original culls them (its body material is FrontSide). No change here.
+
 - [x] 2026-12-06 (orchestrator, a defect reported by T13) With `FEAT_STATS` off the H key was
   still taken and did nothing. `KEYS` in `rig.ts` now holds `KeyH` only with `FEAT_STATS`, the way
   `KeyP` follows `FEAT_PHOTO`. `npm run check` and `npm run input` pass.
@@ -556,6 +595,12 @@ browser process is left before reporting. Nothing outside this folder is written
   re-ran `check:task -- T12` and `npm run input` (INPUT OK, 20 of 20). Open for the operator at
   the phone checkpoint: the gestures on a real phone, pointer lock with Escape in a real
   desktop browser, and the comfort of the tour.
+
+- 2026-12-07 (review round 2) **The gamepad poll zeroes the sticks before it looks**, so whatever
+  makes the first usable pad go away (disconnect, or only unusable pads left) releases them; the
+  disconnect handler still zeroes them when the last pad goes, because the poll stops then.
+- 2026-12-07 (review round 2) **Viewpoint keys follow `FEAT_VIEWS`,** as P and H follow their
+  switches: with it off 1 to 6 are left to the browser.
 
 ## 11. Contract change requests
 

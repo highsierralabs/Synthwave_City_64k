@@ -98,7 +98,10 @@ export function cameraInit(el: HTMLElement, onAction: (action: number) => void):
     if (FEAT_GAMEPAD && pads && inputOn) {
       // The first pad in the standard mapping (four axes, eight buttons or more). Not while the
       // menu has input off (the original detaches its input, poll included): PAD stays zeroed.
+      // Zeroed first, so no usable pad left (one went, an unusable one stays) holds no stick (review
+      // round 2, finding 11).
       const list = navigator.getGamepads();
+      pad(0, 0, 0, 0, 0, 0, 0);
       for (let i = 0; i < list.length; i++) {
         const g = list[i];
         if (g && g.axes.length > 3 && g.buttons.length > 7) {

@@ -42,4 +42,57 @@ describe('gamepad and the menu', () => {
       vi.doUnmock('../../src/engine');
     }
   });
+
+  // Review round 2, finding 11: with two pads connected, one usable and one with fewer than four
+  // axes, disconnecting the usable one must not leave its last stick values applied (the count of
+  // connected pads stays above zero, so the disconnect handler alone did not clear them).
+  it('a usable pad that disconnects while an unusable one stays leaves no stick held', async () => {
+    vi.resetModules();
+    const updates: ((dt: number, time: number) => void)[] = [];
+    vi.doMock('../../src/engine', () => ({ addUpdate: (fn: (dt: number, time: number) => void) => updates.push(fn) }));
+    const listeners: Record<string, () => void> = {};
+    const on = (type: string, fn: () => void): void => {
+      listeners[type] = fn;
+    };
+    const button = { value: 0, pressed: false };
+    // Right stick fully right (turns), left stick fully forward: a standard-mapping pad.
+    const usable = { axes: [0, -1, 1, 0], buttons: Array.from({ length: 8 }, () => button) };
+    const small = { axes: [0.9, 0.9], buttons: Array.from({ length: 4 }, () => button) };
+    let connected: unknown[] = [usable, small];
+    vi.stubGlobal('matchMedia', () => ({ matches: false }));
+    vi.stubGlobal('addEventListener', on);
+    vi.stubGlobal('window', globalThis);
+    vi.stubGlobal('document', { addEventListener: on, pointerLockElement: null });
+    vi.stubGlobal('navigator', { getGamepads: () => connected });
+    try {
+      const c = await import('../../src/contracts');
+      const plan = await import('../../src/plan/index');
+      c.S[c.S_SEED] = 1984;
+      plan.buildPlan(1984);
+      const rig = await import('../../src/camera/rig');
+      const cam = await import('../../src/camera/index');
+      const el = { style: {}, addEventListener: () => {} } as unknown as HTMLElement;
+      cam.cameraInit(el, () => {});
+      listeners.gamepadconnected!();
+      listeners.gamepadconnected!();
+      let t = 0;
+      const step = (n: number): void => {
+        for (let i = 0; i < n; i++) updates[0]!(1 / 60, (t += 1 / 60));
+      };
+      step(30);
+      expect(rig.phase).toBe(3); // the stick took the camera into free flight
+      // The usable pad goes; the small one stays (getGamepads keeps a null in its slot).
+      connected = [null, small];
+      listeners.gamepaddisconnected!();
+      step(300); // let the flight's speed settle (it eases)
+      const x = c.P[c.P_X]!, z = c.P[c.P_Z]!, yaw = c.P[c.P_YAW]!;
+      step(60);
+      const wrap = (d: number): number => d - c.TILE * Math.round(d / c.TILE);
+      expect(Math.hypot(wrap(c.P[c.P_X]! - x), wrap(c.P[c.P_Z]! - z)), 'metres flown in the second after').toBeLessThan(0.01);
+      expect(Math.abs(c.P[c.P_YAW]! - yaw), 'radians turned in the second after').toBeLessThan(1e-6);
+    } finally {
+      vi.unstubAllGlobals();
+      vi.doUnmock('../../src/engine');
+    }
+  });
 });

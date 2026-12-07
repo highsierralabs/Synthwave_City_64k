@@ -501,7 +501,8 @@ function smoother(u: number): number {
  *  the camera uses it: held keys, Space, 1 to 6, M H T P R. */
 export function keyDown(code: string, repeat: boolean): boolean {
   // KEYS[12 + a] is the action key ACT_MUTE + a.
-  const bit = KEYS.indexOf(code), digit = /^(Digit|Numpad)[1-6]$/.test(code);
+  // Without FEAT_VIEWS, 1 to 6 are left to the browser, as P and H are without their switches.
+  const bit = KEYS.indexOf(code), digit = FEAT_VIEWS && /^(Digit|Numpad)[1-6]$/.test(code);
   if (bit >= 0 && bit < 12) keys |= 1 << bit;
   else if (repeat) return code == 'Space' || digit || bit > 0;
   else if (code == 'Space') setMode(phase < 3 ? 1 : 0);
