@@ -348,6 +348,12 @@ failure. Nothing outside this folder is written.
   (seed 1984, box 298, sphere 1.8 m at 5385.013, 174.785, 121.200) both return false and leave
   the point where it was (`node .tmp/R1/collide.mjs`, the original extracted read-only with
   `git show`). No change; golden digests untouched.
+- [x] 2026-12-07 by T15 in its serial window (architecture.md D-31, more billboards): extra
+  mid-block banners after the original's sites were built and tested here, then **taken out
+  again** at T15's byte line (+42 bytes for twice the original's chance; +88 with a test keeping
+  them off other panels, over the cap). `src/plan/index.ts` and `tests/plan/**` are as committed;
+  the variant is `.tmp/T15/m0/billboards-2x-nocheck.patch`, and the measurements are in
+  `plans/T15-fidelity-pass.md` Progress (M0). The orchestrator decides.
 
 ## 9. Surprises and discoveries
 
