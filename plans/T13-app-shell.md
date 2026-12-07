@@ -430,6 +430,12 @@ turned back on in one pass. Nothing outside this folder is written.
   orchestrator); first frame within 1 s here and 3 s at CPU 4x (T00's start-up work; not met by
   Firefox and WebKit, 1,146 ms in Chromium; the 4x run not made); the human checks of section 6.
 
+- [ ] 2026-12-07 (orchestrator, review round 6; waiting, to be confirmed by a failing test first)
+  **3.** Low stored, `?q=high`, the context lost before four frames: the forced reload's crash
+  mark picks Medium and stores it over the saved Low. **7.** After a context loss the radio plays
+  on behind the recovery notice with the mute key now inert (round 5 made the keys inert); hiding
+  and showing the page starts it again. Stopping the sound on a loss is the likely fix.
+
 ## 9. Surprises and discoveries
 
 - **The app is 5.3 kB packed, not 2.9 kB** [O]: a full menu (eight rows, the City form, the HUD,
