@@ -14,6 +14,8 @@
 // Review round 2, finding 4: `frames` counts completed frames only. A frame whose post throws (a
 //   test double) must not count, through frame() and through the loop (four failed frames, then
 //   good ones), or the app's "four frames drawn" start-up check passes on failures.
+// Review round 3, finding 5: switching between Medium and Low ten times leaves no framebuffer,
+//   texture or renderbuffer behind (Low dropped the mirror target without deleting it).
 import { rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { bundle, pageFor, scratchDir } from '../../scripts/lib/bundle.mjs';
@@ -80,6 +82,28 @@ else {
   frame(3);
   if (ahead !== 'N/N') out.push('P set between frames, yaw 0: the update saw ' + ahead + ', not N/N');
 
+  // Review round 3, finding 5: ten Medium / Low switches leave no framebuffer, texture or
+  // renderbuffer behind. The objects made from here on and not deleted are counted: Medium holds as
+  // many after the tenth switch as after the second (the first reuses the mirror High made before the
+  // count began), and Low fewer than Medium (no mirror). Before the fix: 3/3 6/6 9/9 ... 30/30.
+  const live = new Set<unknown>();
+  const proto = WebGL2RenderingContext.prototype as any;
+  for (const k of ['Framebuffer', 'Texture', 'Renderbuffer']) {
+    const make = proto['create' + k], free = proto['delete' + k];
+    proto['create' + k] = function (this: WebGL2RenderingContext) { const o = make.call(this); live.add(o); return o; };
+    proto['delete' + k] = function (this: WebGL2RenderingContext, o: unknown) { live.delete(o); return free.call(this, o); };
+  }
+  const counts: number[][] = [];
+  for (let i = 0; i < 10; i++) {
+    setTier(1);
+    frame(6 + i);
+    const medium = live.size;
+    setTier(0);
+    frame(6.5 + i);
+    counts.push([medium, live.size]);
+  }
+  if (counts[9]![0] !== counts[1]![0] || counts.some((c) => c[1]! >= c[0]!)) out.push('Medium / Low ten times: live objects (Medium/Low) ' + counts.map((c) => c.join('/')).join(' '));
+
   // Review round 2, finding 4: \`frames\` counts frames that completed. A post that throws (the test
   // double for any failure inside a frame) leaves it unchanged, through frame() and through the loop.
   let failing = 0, posts = 0;
@@ -124,5 +148,5 @@ try {
   rmSync(dir, { recursive: true, force: true });
 }
 for (const line of out) console.log(`DIFF  ${line}`);
-console.log(out.length ? `VIEW FAILED (${out.length})` : 'VIEW OK: updates see this frame\'s frustum; a tier change starts the scale at the new tier maximum; frames counts completed frames only');
+console.log(out.length ? `VIEW FAILED (${out.length})` : 'VIEW OK: updates see this frame\'s frustum; a tier change starts the scale at the new tier maximum; frames counts completed frames only; Medium / Low switches leave no GL object behind');
 process.exit(out.length ? 1 : 0);

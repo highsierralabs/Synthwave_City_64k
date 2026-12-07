@@ -587,6 +587,15 @@ this folder is written.
   tests, and `tests/engine/features.test.mjs` takes its example switches from the file as it
   stands. Seen failing (8 of 330) before the change, 330 of 330 after.
 
+- [x] 2026-12-07 (review round 3, finding 5, executor for the orchestrator) Switching to Low dropped the
+  mirror target without deleting its framebuffer, mipmapped texture and depth buffer; the next
+  Medium made a new set. `tests/engine/view-gpu.mjs` now counts the framebuffers, textures and
+  renderbuffers made and not deleted across ten Medium / Low switches: before the fix "live objects
+  (Medium/Low) 3/3 6/6 9/9 ... 30/30" (VIEW FAILED (1)); after "3/2 5/2 5/2 ... 5/2", VIEW OK.
+  `render` deletes the three objects when a tier without a mirror replaces one with
+  (`mirror = m ? target(...) : void (mirror && (gl.delete...))`). Bytes in the whole file (release
+  switches, back to back): +16 max / +24 quick taken out of the final tree.
+
 ## 9. Surprises and discoveries
 
 - 2026-12-06 (orchestrator, design phase): a heredoc in the Bash tool stripped every backslash
@@ -932,6 +941,12 @@ set stays under 65,536 records; T07 and T08 encode their own 16-bit entries.
   (6 us with the CPU slowed 6x), and the style work the read forces is moved within the frame, not
   added; reading only after `resize` cost +48 or +8 packed bytes and would miss a pixel-ratio
   change without a resize (Progress, 2026-12-07).
+
+- 2026-12-07 Review round 3, finding 5: the mirror is freed on Low, not kept at 1 x 1. Measured back to
+  back in the same tree: freeing in the assignment 65,430 / 68,464 (max / quick), freeing in an
+  `if` statement 65,430 / 68,480, one target kept and shrunk to 1 x 1 behind `mirror = m ? spare :
+  undefined` 65,428 / 68,472, the same with a flag in `pass` 65,444 / 68,456; no fix 65,428 /
+  68,448. Freeing is as small as shrinking within zopfli's noise and leaves nothing behind.
 
 ## 11. Contract change requests
 

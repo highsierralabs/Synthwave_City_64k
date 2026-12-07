@@ -283,7 +283,9 @@ function render(seconds: number, dt: number, live: number): void {
     sceneH = canvas.height = h;
     scene = target(w, h, 1, scene, FORMATS[tier * 3 + FMT_SCENE], TIERS[o + T_MSAA]!);
     const m = TIERS[o + T_MIRROR]!;
-    mirror = m ? target(Math.max(1, w * m | 0), Math.max(1, h * m | 0), 1, mirror, FORMATS[tier * 3 + FMT_MIRROR], 0, 1) : undefined;
+    // A tier without a mirror (Low) frees the last one's framebuffer, texture and depth buffer at once,
+    // not at garbage collection; the next tier with one makes a new set (review round 3, finding 5).
+    mirror = m ? target(Math.max(1, w * m | 0), Math.max(1, h * m | 0), 1, mirror, FORMATS[tier * 3 + FMT_MIRROR], 0, 1) : void (mirror && (gl.deleteFramebuffer(mirror[0]), gl.deleteTexture(mirror[1]), gl.deleteRenderbuffer(mirror[2])));
     for (const f of resizers) f(w, h);
   }
 
