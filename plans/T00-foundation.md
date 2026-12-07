@@ -386,6 +386,40 @@ this folder is written.
     engine and harness changes every view has an identical pair with the shots taken before them
     (`shots/MAINT/i12` and later sets; one-pixel differences between single shots of `away`,
     `street` and `mega` vanished on reshooting, which is the GPU variation of section 9).
+- [x] 2026-12-06 Start-up pass (one executor; T13 rewriting `src/main.ts` and `src/app/**` at the
+  same time, so the packed files measured here are built from a scratch tree, `.tmp/START/treestub`:
+  today's sources with the committed stub `main.ts` and `app/index.ts`). Where the time went and
+  why: section 9. What changed:
+  - **gl.ts** `prog` no longer waits for the link; new `ready(fn)` (Decision log). **engine.ts**
+    `run()` starts the loop inside `ready`; `devBlit` calls `ready` for its own program.
+    **dev/harness** draws and sets `__READY` inside `ready`.
+  - **engine.ts** the visible lists are uploaded as floats (Decision log), which removes the
+    vertex-shader compile per program at the first draw.
+  - **scripts/smoke.mjs** also prints "through the GPU", and waits (up to 60 s) for the first
+    frame before it counts frames: with an app that boots asynchronously the page is live during
+    the compile, and the 3.5 s window had ended before the first frame in Firefox and WebKit
+    (T13's live app failed smoke there with the committed T00 files as well as with these).
+    **tests/engine/ready-gpu.mjs** (new, in `npm run gate`): READY OK; with the sampler loop
+    removed from a scratch copy of gl.ts, READY FAILED (8).
+  - Effect, `npm run smoke` on the packed file (stub main), medians of 3, before -> after: first
+    frame (canvas resized) Chromium 7,198 -> 1,557 ms, Firefox 9,177 -> 7,410, WebKit 9,853 ->
+    8,128; through the GPU Chromium 8,981 -> 1,641, Firefox 9,441 -> 7,520, WebKit 9,824 -> 7,843.
+    With the CPU slowed 4x (Chromium, `.tmp/START/trace.mjs`, through the GPU): 9,616 -> 1,902 ms.
+    A second visit on the same profile (warm caches): 0.52 -> 0.42 s. The original: 1.87 s, and
+    2.80 s at 4x. T13's main of 22:25 with these files: 1.81 s (Chromium, through the GPU, one
+    run; 9.08 s with the committed T00 files).
+    Design 5.6's 1 s is not reached; 3 s at 4x is.
+  - Bytes, back to back on the stub tree at level max: 65,460 before; 65,502 with `ready` alone
+    (+42); 65,524 with the float lists too (+22, +64 in all). The live tree (T13's app) is over
+    the cap by T13's work: `npm run gate -- --keep-going` built 70,882 bytes.
+  - Pictures: `street`, `high`, `plaza` at t 12, every layer, High, 1600 x 900, before and after
+    (`shots/START/treehead-*` and `treestub-*`): identical (street after a reshoot: the first pair
+    differed in 1 pixel by 1 level, the second pair in none).
+  - A broken shader (`.tmp/START/errtest.mjs`, a syntax error injected into the ground disc's
+    fragment shader): packed, `window.__E` 1 entry "Fragment shader is not compiled.", one console
+    error, the rest of the city drawn (`.tmp/START/err-packed.png` looked at); harness (DEV), the
+    same plus "ERROR: 0:428: 'this' : Illegal use of reserved word" and "fragment line 428: this
+    is not glsl;", 1,352 frames drawn.
 
 ## 9. Surprises and discoveries
 
@@ -464,6 +498,43 @@ this folder is written.
   which by the contracts had units 5 to 7 (it uses 0 and 5).
 - 2026-12-06 (maintenance pass) A command waiting on standard input (`python -` in a Bash call)
   was started by this executor and stopped two minutes later with TaskStop; nothing else ran.
+
+- 2026-12-06 (start-up pass) **Start-up was 27 program links waited on one at a time.** Traced
+  by wrapping every WebGL2 call from an init script (`.tmp/START/tracer.js`, `trace.mjs`; packed
+  file, fresh profile, Chromium 156 on the RTX, 1280 x 720): 6.5 s of the 6.9 s to the first frame
+  were `getProgramParameter(LINK_STATUS)` waits, one per program, each right after its own link,
+  so ANGLE compiled the 27 programs one after another. Serial compile and link per program
+  (`.tmp/START/bench.mjs`, packed shaders, Chromium): towers 765 ms, towers FAR 564, towers
+  FAR+MIRROR 433; air HULL 586, HERO+HULL 577, lights / FAR / MIRROR 214 / 207 / 208, HERO 149;
+  ground disc 486, its FAR variant 453; sky 434, its MIRROR 139; street body 228, walker 145, far
+  122, lamp 90; beams 118 / 88; post 90; holo near 79, far 78, wire 43, ticker 37; ground glows
+  29, posts 35; building lights 32. Sum 6,432 ms. The fragment stage dominates: ANGLE's HLSL for
+  the towers' fragment shader is 70,766 characters (`.tmp/START/hlsl/`).
+- 2026-12-06 (start-up pass) **A 16-bit integer vertex attribute cost a second vertex shader per
+  program on D3D11, compiled at the first draw.** The list id (attribute 0) was `UNSIGNED_SHORT`
+  read as a float. ANGLE on D3D11 has no float view of that format, so at a program's first draw it
+  compiled another vertex shader that converts it: 1.73 s of GPU-process work after the first
+  frame was submitted (a one-pixel read-back after the first frame returned at 8,575 ms against
+  6,847 ms for the frame), invisible to `smoke`'s canvas-resize time. Re-typed as `HALF_FLOAT` from
+  an init script (wrong ids, same timing test) the read-back came 110 to 130 ms after the frame.
+  Firefox paid it inside the first frame's tick (1.8 s). Any non-float attribute format read as a
+  float will do the same [I for other formats].
+- 2026-12-06 (start-up pass) Engines differ in how links run (`trace.mjs`): Chromium links in
+  parallel whether or not `KHR_parallel_shader_compile` is enabled, and its `COMPLETION_STATUS_KHR`
+  poll does not block. Playwright's Firefox 157 has no `KHR_parallel_shader_compile`; WebKit 27.2
+  has it, but its first `COMPLETION_STATUS_KHR` poll blocked 7.1 s. In both the first status query
+  waits for every queued link, one after another (Firefox: a status check one program a frame
+  still blocked 6.7 s on the first one), so their start-up stays about 7 s; only fewer or cheaper
+  programs shorten it. The brief's "Firefox has the extension" did not hold here.
+- 2026-12-06 (start-up pass) Unpacking takes 30 ms in Chromium (navigation to `eval`), 21 to 27 ms
+  in WebKit, 270 to 280 ms in Firefox (its BigInt decode, presumably [I]). Context creation is
+  about 100 ms in Chromium; `buildPlan` about 20 ms (76 ms at 4x CPU); the hologram atlas 70 to
+  118 ms of drawing plus 37 to 55 ms of upload and mipmaps (435 + 180 ms at 4x).
+- 2026-12-06 (start-up pass) The original (`.tmp/ref/original/dist`, served on 127.0.0.1, fresh
+  profile, same tracer) finishes its first frame at 1.87 s in Chromium (1.82 / 1.92 / 1.87), 2.80 s
+  at 4x CPU, 5.4 s in Firefox and 1.8 s in WebKit. Whether its first frame draws every one of its
+  25 programs was not checked, so the WebKit gap (1.8 s there against 7.6 s here) is a lead, not a
+  finding.
 
 ### M2 numbers (2026-12-06)
 
@@ -631,11 +702,73 @@ set stays under 65,536 records; T07 and T08 encode their own 16-bit entries.
 - 2026-12-06 (maintenance pass) **Unit 7 is the helper's scratch unit** (section 9); the cheapest
   fix found: `bindTex(7, t)` in place of `gl.bindTexture(3553, t)` in `texParams` and `mipmaps`,
   -10 bytes.
+- 2026-12-06 (start-up pass) **`prog()` returns at once; `ready(fn)` checks.** `prog` compiles and
+  links and queues the program; `ready(fn)` (gl.ts) polls `COMPLETION_STATUS_KHR` once an
+  animation frame where the extension exists (the page paints meanwhile), then checks every queued
+  program in order (link status; samplers T1..T7; on failure the program's info log to
+  `console.error` and `window.__E`, DEV adds each shader's log and the offending lines) and calls
+  `fn`. The engine's `run()` is `ready(() => requestAnimationFrame(loop))`, so the app's boot order
+  and every layer's `init` are unchanged. The harness draws and sets `__READY` inside `ready`.
+  Rejected: checking synchronously after the last init without the poll (same 1.45 s in Chromium,
+  measured with the extension hidden, but the page is frozen about 0.8 s and the title cannot
+  paint; the poll costs 8 packed bytes, 65,516 against 65,524); one program a frame where the
+  extension is missing (in Firefox the first wait blocks for every queued link anyway, and the 27
+  extra frames added 157 ms). The shipped log is the program's info log only ("Fragment shader is not compiled."):
+  the shaders' logs are DEV's, to save bytes.
+- 2026-12-06 (start-up pass) **The visible lists go to the GPU as floats.** The CPU lists stay
+  `Uint16Array` (`setList`'s type is unchanged, so no layer changes); `commitList` copies the
+  entries into one shared `Float32Array(65536)` and uploads that, attribute 0 is `FLOAT`
+  (`drawSet`'s offset is `first * 4`). The copy is a plain loop (no `subarray`), at most a few
+  thousand entries a set a frame. Rejected for now: `setList` returning a `Float32Array` (no copy,
+  fewer bytes, but `src/street/lanes.ts` types its lists as `Uint16Array`: a contract change for
+  T07); a normalised `UNSIGNED_SHORT` (native on D3D11, but `ID` would need a scale in
+  `common.glsl`).
+- 2026-12-06 (start-up pass) **No variant is skipped by tier.** On Medium and High only the
+  ground's FAR disc program (453 ms serial) goes unused; on Low the four MIRROR programs and the
+  ground's reflecting disc do. Compiling them only when needed belongs to the layers (they choose
+  programs by tier) and would make a live tier change stall on the compile and draw a frame or two
+  before its samplers are set; measured gain in Chromium 75 ms at 1x and none at 4x, so not
+  proposed (section 11 keeps it as an option). A tier change costs no compile today.
+- 2026-12-06 (start-up pass) `smoke` also prints "through the GPU": after the first drawn tick it
+  reads one pixel back, which returns when the GPU has finished that frame. The canvas-resize time
+  stays the headline, unchanged.
 
 ## 11. Contract change requests
 
 None. For the orchestrator: `src/contracts.ts`'s texture-unit comment and design section 4 still
 give post units 5 to 7; unit 7 is now the helper's (section 9).
+
+Start-up pass, 2026-12-06 (requests to other owners, for the orchestrator to route; times are
+Chromium on the RTX, packed file, fresh profile, first frame finished on the GPU, medians of 3):
+
+1. **T03, `src/post/index.ts`: look `X0` up at the first draw.** Line 29
+   `const x0 = gl.getUniformLocation(p, 'X0');` becomes `let x0: WebGLUniformLocation | null = null;`
+   and the `setPost` callback gets `x0 ||= gl.getUniformLocation(p, 'X0');` after
+   `gl.useProgram(p);`. Today the lookup in `init` waits for post's own link before any other layer
+   has queued a program. Saving with the old main (stub): 1,657 -> 1,551 ms at 1x, 1,902 -> 1,732
+   ms at 4x CPU; with T13's main (per-layer paints removed): 1,754 -> 1,586 ms and 2,045 -> 1,855 ms.
+   Bytes: +10 (65,524 -> 65,534, stub tree, level max, back to back with the T00 changes in).
+2. **T13, `src/main.ts`: the boot order.** `boot(canvas)`, then every layer's `init` back to back,
+   then `govInit`, `cameraInit`, `run()`. The inits now return in milliseconds (they queue
+   programs); the wait for the compile is inside `run()`, which starts the loop only when every
+   program has linked, and the page paints meanwhile where the browser allows. So: no
+   `await paint()` between layers (it delays queueing the next layer's programs by a frame each:
+   1,919 -> 1,754 ms at 1x, 2,073 -> 2,045 at 4x, with this pass's T00 files); nothing may call
+   `useProgram`, draw, or `frame()` before `run()`'s loop has started (`frames` stays 0 until
+   then, which `appReady`'s `frames < 4` already waits on). Until request 1 lands, calling post's
+   `init` last instead of first saves most of the same time (harness, every layer: 1,617 -> 1,484
+   ms). A progress bar cannot follow the compile without a new hook (none exists; the time from
+   `run()` to `frames >= 1` is the compile).
+3. **Option, not requested: T05, `src/ground/index.ts` line 25** compiles the FAR disc (`fake`,
+   used only on Low) on every tier: 453 ms of serial compile, 75 ms of wall time in Chromium at 1x
+   (none measurable at 4x), about 0.45 s in Firefox and WebKit, which compile one program after
+   another. Compiling it on the first switch to Low would stall that switch about 0.45 s and draw
+   its first frames before `ready()` sets its samplers.
+4. **For the owners of the slowest shaders (compile cost, routing only):** section 9 lists the
+   serial compile time per program. The towers (T06: 765 + 564 + 433 ms), the air hulls (T08: 586
+   + 577 ms) and the ground disc (T05: 486 + 453 ms) are 3.9 of the 6.4 s; in Chromium the towers'
+   765 ms program bounds the parallel compile from below, and in Firefox and WebKit the sum is the
+   start-up. No cause inside those shaders was looked for.
 
 ## 12. Outcomes and retrospective
 

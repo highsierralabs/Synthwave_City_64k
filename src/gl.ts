@@ -34,13 +34,15 @@ export function glInit(canvas: HTMLCanvasElement): boolean {
 // Prepended to every shader. highp everywhere (AGENTS.md, GLSL ES 3.00).
 const HEAD = '#version 300 es\nprecision highp float;precision highp int;precision highp sampler2D;\n';
 
-function stage(p: WebGLProgram, type: number, text: string): WebGLShader {
+function stage(p: WebGLProgram, type: number, text: string): void {
   const s = gl.createShader(type)!;
   gl.shaderSource(s, text);
   gl.compileShader(s);
   gl.attachShader(p, s);
-  return s;
 }
+
+// Programs linked by prog() and not yet checked by ready().
+const linking: WebGLProgram[] = [];
 
 /** Compiles and links one program from one GLSL text that serves both stages: the fragment code
  *  inside `#ifdef FS`, the vertex code in its `#else`. Each stage is
@@ -48,42 +50,60 @@ function stage(p: WebGLProgram, type: number, text: string): WebGLShader {
  *  #version or precision yourself. `defs` adds defines such as '#define FAR\n' or '#define MIRROR\n'
  *  (the build's reserved names: FAR, MIRROR, FEAT_*, DEV), so one source gives several programs.
  *
+ *  - Returns at once, without waiting for the driver: every program of start-up compiles in
+ *    parallel, and ready() (called by the engine's run()) checks them all. So do not use the
+ *    program before run(): no useProgram, uniform lookup or draw in init(). (A uniform lookup still
+ *    works, but waits for this program's link on the spot.)
  *  - Block F needs no binding call: every uniform block starts at binding point 0, where the
  *    engine keeps F.
- *  - Samplers T1..T7 are set to texture units 1..7 here; T0 is unit 0 by default.
- *  - Per-program uniforms are the reserved names X0..X3. Look one up once, after prog:
- *    `const x0 = gl.getUniformLocation(p, 'X0');` then in a draw `gl.uniform4f(x0, ...)`.
- *  - On a compile or link failure the logs go to console.error and window.__E, and the program
- *    draws nothing; the rest of the city still renders.
- *  - Leaves the program bound. Cost: start-up only; call it in init(), never in a frame.
+ *  - Samplers T1..T7 are set to texture units 1..7 by ready(); T0 is unit 0 by default.
+ *  - Per-program uniforms are the reserved names X0..X3. Look one up once, at the first draw:
+ *    `x0 ||= gl.getUniformLocation(p, 'X0');` then `gl.uniform4f(x0, ...)`.
+ *  - On a compile or link failure ready() sends the logs to console.error and window.__E, and the
+ *    program draws nothing; the rest of the city still renders.
+ *  - Cost: start-up only; call it in init(), never in a frame.
  *
  *  `const near = prog(towers); const far = prog(towers, '#define FAR\n');` */
 export function prog(src: string, defs = ''): WebGLProgram {
   const p = gl.createProgram()!;
-  const vs = HEAD + defs + common + '\n' + src;
-  const fs = HEAD + defs + '#define FS\n' + common + '\n' + src;
-  const v = stage(p, 35633, vs); // VERTEX_SHADER
-  const f = stage(p, 35632, fs); // FRAGMENT_SHADER
+  stage(p, 35633, HEAD + defs + common + '\n' + src); // VERTEX_SHADER
+  stage(p, 35632, HEAD + defs + '#define FS\n' + common + '\n' + src); // FRAGMENT_SHADER
   gl.linkProgram(p);
-  if (gl.getProgramParameter(p, 35714)) { // LINK_STATUS
-    gl.useProgram(p);
-    for (let i = 1; i < 8; i++) gl.uniform1i(gl.getUniformLocation(p, 'T' + i), i);
-  } else {
-    const log = gl.getShaderInfoLog(v)! + gl.getShaderInfoLog(f) + gl.getProgramInfoLog(p);
-    (window.__E ||= []).push(log);
-    console.error(log);
-    if (DEV) {
-      // Show the offending lines. Line numbers count from the start of the composed source.
-      for (const [name, s, text] of [['vertex', v, vs], ['fragment', f, fs]] as const) {
-        const lines = text.split('\n');
-        for (const m of (gl.getShaderInfoLog(s) ?? '').matchAll(/ERROR: \d+:(\d+):/g)) {
-          const n = Number(m[1]);
-          if (n <= lines.length) console.error(`${name} line ${n}: ${lines[n - 1]}`);
+  linking.push(p);
+  return p;
+}
+
+/** Calls `fn` once every program made by prog() so far has linked, checking each (logs as prog()
+ *  says; the shipped file logs the program's info log, DEV adds each shader's log and the lines)
+ *  and setting its samplers. With KHR_parallel_shader_compile it polls COMPLETION_STATUS_KHR once an
+ *  animation frame, so the page paints while the driver compiles; without it, it waits. (Firefox
+ *  here has no extension, and WebKit's poll waits: in both the first wait lasts until every queued
+ *  program has linked, one after another.) `fn` runs at once when nothing is linking. The engine's
+ *  run() calls it; the harness too. `ready(() => requestAnimationFrame(loop));` */
+export function ready(fn: () => void): void {
+  const parallel = gl.getExtension('KHR_parallel_shader_compile');
+  for (let p; (p = linking[0]); linking.shift()) {
+    if (parallel && !gl.getProgramParameter(p, 37297)) return void requestAnimationFrame(() => ready(fn)); // COMPLETION_STATUS_KHR
+    if (gl.getProgramParameter(p, 35714)) { // LINK_STATUS
+      gl.useProgram(p);
+      for (let i = 1; i < 8; i++) gl.uniform1i(gl.getUniformLocation(p, 'T' + i), i);
+    } else {
+      const log = gl.getProgramInfoLog(p) + (DEV ? gl.getAttachedShaders(p)!.map((s) => gl.getShaderInfoLog(s)).join('') : '');
+      (window.__E ||= []).push(log);
+      console.error(log);
+      if (DEV) {
+        // Show the offending lines. Line numbers count from the start of the composed source.
+        for (const s of gl.getAttachedShaders(p)!) {
+          const lines = gl.getShaderSource(s)!.split('\n');
+          for (const m of (gl.getShaderInfoLog(s) ?? '').matchAll(/ERROR: \d+:(\d+):/g)) {
+            const n = Number(m[1]);
+            if (n <= lines.length) console.error(`${gl.getShaderParameter(s, 35663) == 35633 ? 'vertex' : 'fragment'} line ${n}: ${lines[n - 1]}`); // SHADER_TYPE
+          }
         }
       }
     }
   }
-  return p;
+  fn();
 }
 
 /** A buffer holding `data` on `kind` (34962 ARRAY_BUFFER, the default, or 34963

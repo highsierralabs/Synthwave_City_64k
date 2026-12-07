@@ -13,7 +13,7 @@
 // uploads F once. A layer's draw binds its program, calls state(), and draws.
 import blit from './engine.glsl';
 import { govFrame } from './gov';
-import { attr, bindTarget, bindTex, buf, COUNT, drawInst, FULL, floatTex, gl, glInit, mipmaps, OPAQUE, prog, resolve, state, target, tex, tri, type Target } from './gl';
+import { attr, bindTarget, bindTex, buf, COUNT, drawInst, FULL, floatTex, gl, glInit, mipmaps, OPAQUE, prog, ready, resolve, state, target, tex, tri, type Target } from './gl';
 import { buildPlan, cells } from './plan/index';
 import {
   BEATS_PER_LOOP, BPM0, CB_HEIGHT, CB_N, CELL, CELL_HEIGHT_UNIT, CELLS, F, FMT_MIRROR, FMT_SCENE, FORMATS, FOV, LOOP,
@@ -103,7 +103,8 @@ export function boot(c: HTMLCanvasElement): boolean {
  *  harness's default post and test cards. */
 export function devBlit(t: WebGLTexture): void {
   if (DEV) {
-    gl.useProgram(blitProg ||= prog(blit));
+    if (!blitProg) blitProg = prog(blit), ready(() => {});
+    gl.useProgram(blitProg);
     bindTex(0, t);
     state(FULL);
     tri();
@@ -215,12 +216,13 @@ export function beat(b: number, energy: number): void {
   F[U_BEAT + 2] = energy;
 }
 
-/** Starts the frame loop on requestAnimationFrame. Call once, after every init(). */
+/** Starts the frame loop on requestAnimationFrame once every program has linked (ready() in gl.ts;
+ *  the page stays live meanwhile). Call once, after every init(); nothing may draw before. */
 export function run(): void {
   addEventListener('visibilitychange', () => {
     lastTick = -1;
   });
-  requestAnimationFrame(loop);
+  ready(() => requestAnimationFrame(loop));
 }
 
 function loop(ts: number): void {
@@ -428,6 +430,8 @@ const setNames: string[] = [];
 // Per set: records, texels per record, near radius, reach, top, divisor, indexed, list count,
 // near count, attribute offset of the vertex array (entries), far count during the walk.
 const setNum: number[][] = [];
+// commitList's upload: a list as floats (ids are exact below 2^24).
+const LIST_UP = new Float32Array(65536);
 const N_RECORDS = 0, N_TPR = 1, N_NEAR_R = 2, N_REACH = 3, N_TOP = 4, N_DIV = 5, N_INDEXED = 6, N_COUNT = 7, N_NEAR = 8, N_OFFSET = 9;
 
 /** Registers an instance set (design 3.5) and returns its id.
@@ -458,8 +462,10 @@ export function addSet(records: Float32Array, texelsPerRecord: number, cellOf: U
   const vao = gl.createVertexArray()!;
   setVaos.push(vao);
   gl.bindVertexArray(vao);
-  setBufs.push(buf(setLists[s]!, 34962, 35048)); // ARRAY_BUFFER, DYNAMIC_DRAW
-  attr(0, 1, 5123, 0, 0, divisor); // the list entry, UNSIGNED_SHORT as float
+  // The list goes up as floats (commitList): ANGLE on D3D11 has no float view of 16-bit integers and
+  // compiled a second vertex shader for every program at its first draw (1.7 s on the RTX).
+  setBufs.push(buf(new Float32Array(cap), 34962, 35048)); // ARRAY_BUFFER, DYNAMIC_DRAW
+  attr(0, 1, 5126, 0, 0, divisor); // the list entry, FLOAT
   gl.bindVertexArray(null);
   if (cellOf) {
     maxReach = Math.max(maxReach, reach);
@@ -524,7 +530,7 @@ export function drawSet(s: number, verticesPerInstance: number, first: number, c
     v[N_OFFSET] = first;
     gl.bindVertexArray(setVaos[s]!);
     gl.bindBuffer(34962, setBufs[s]!);
-    gl.vertexAttribPointer(0, 1, 5123, false, 0, first * 2); // UNSIGNED_SHORT
+    gl.vertexAttribPointer(0, 1, 5126, false, 0, first * 4); // FLOAT
   }
   drawInst(setVaos[s]!, verticesPerInstance, count * v[N_DIV]!, v[N_INDEXED]);
 }
@@ -557,7 +563,9 @@ export function commitList(s: number, count: number, near = count): void {
   v[N_NEAR] = near;
   if (!count) return;
   gl.bindBuffer(34962, setBufs[s]!);
-  gl.bufferSubData(34962, 0, setLists[s]!, 0, count);
+  const list = setLists[s]!;
+  for (let i = 0; i < count; i++) LIST_UP[i] = list[i]!;
+  gl.bufferSubData(34962, 0, LIST_UP, 0, count);
 }
 
 // The spiral: cell offsets (dx, dz) in -20..20, nearest first (centre distance, then a fixed order).

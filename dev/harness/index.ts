@@ -19,7 +19,7 @@
 // the camera and draws at time t; info() describes the run; bench(n) times n walks of the visible
 // lists. window.__READY is set after the first requested frame.
 import { boot, cpuMs, frames, devLayer, devWalk, devWhole, frame, frameMs, run, sceneH, sceneW, setLayers, setMood, setPost, setTier, sets, tier } from '../../src/engine';
-import { bindTarget, bindTex, FULL, gl, prog, state, tri } from '../../src/gl';
+import { bindTarget, bindTex, FULL, gl, prog, ready, state, tri } from '../../src/gl';
 import blit from './blit.glsl';
 import { P, P_FOV, P_PITCH, P_ROLL, P_X, P_Y, P_YAW, P_Z, S, S_CAP, S_MOTION, S_SEED } from '../../src/contracts';
 import { boxCount, megaCount } from '../../src/plan/index';
@@ -165,11 +165,14 @@ export function harness(layers: [string, Init][], camera?: (el: HTMLElement, onA
       return (performance.now() - t0) / n;
     },
   };
-  if (p.t === undefined) run();
-  else {
-    draw(Number(p.t));
-    requestAnimationFrame(again);
-  }
-  console.log(`harness: ${names.join(', ') || 'no layers'} in ${(performance.now() - started).toFixed(0)} ms`);
-  window.__READY = true;
+  // Programs link in parallel; nothing draws until they have (gl.ts ready()).
+  ready(() => {
+    if (p.t === undefined) run();
+    else {
+      draw(Number(p.t));
+      requestAnimationFrame(again);
+    }
+    console.log(`harness: ${names.join(', ') || 'no layers'} in ${(performance.now() - started).toFixed(0)} ms`);
+    window.__READY = true;
+  });
 }

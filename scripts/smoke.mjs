@@ -6,7 +6,8 @@
 // Product run, per engine (Chromium on the GPU, Firefox, WebKit), opened from file:// with every
 // request logged: no console error, no page error, no shader log (window.__E), no request other
 // than the file itself; the canvas gets its first frame (time to first frame printed: the first
-// time the canvas is resized by the engine's first render); frames keep coming; a picture with
+// time the canvas is resized by the engine's first render, and "through the GPU": when a pixel
+// read back after that frame returns, which waits for the GPU); frames keep coming; a picture with
 // content once post and a layer are no longer stubs (dist/size.json lists the stubs; until then
 // the picture is reported, not required). In Chromium the 95th percentile of frame intervals must
 // be under --budget ms (vsync on; take it on an idle machine).
@@ -28,25 +29,32 @@ import { decodePng, formatStats, imageStats } from './lib/png.mjs';
 
 // Injected before any page script: counts ticks and ticks that drew, and keeps frame intervals.
 const COUNTER = `(() => {
-  const S = window.__SMOKE = { ticks: 0, drawn: 0, intervals: [], first: -1, t0: performance.now() };
-  let drew = false, last = -1;
+  const S = window.__SMOKE = { ticks: 0, drawn: 0, intervals: [], first: -1, done: -1, t0: performance.now() };
+  let drew = false, last = -1, ctx = null;
   const raf = window.requestAnimationFrame.bind(window);
   window.requestAnimationFrame = (cb) => raf((ts) => {
     S.ticks++;
     drew = false;
     cb(ts);
     if (drew) {
+      // The canvas was resized in this tick; the resize check below runs only after the tick, so
+      // the first frame's time is taken here, before the read-back can delay it.
+      if (S.first < 0) S.first = performance.now() - S.t0;
+      // After the first frame, one pixel is read back, which waits until the GPU has finished it:
+      // that includes work a driver defers to a program's first draw (ANGLE on D3D11 compiled a
+      // vertex shader per program there, 1.7 s that the canvas resize did not show).
+      if (S.done < 0) ctx.readPixels(0, 0, 1, 1, 6408, 5121, new Uint8Array(4)), S.done = performance.now() - S.t0;
       S.drawn++;
       if (last >= 0) S.intervals.push(ts - last);
       last = ts;
     }
   });
   const clear = WebGL2RenderingContext.prototype.clear;
-  WebGL2RenderingContext.prototype.clear = function (m) { drew = true; return clear.call(this, m); };
+  WebGL2RenderingContext.prototype.clear = function (m) { drew = true; ctx = this; return clear.call(this, m); };
   const mo = new MutationObserver(() => {
     const c = document.querySelector('canvas');
     if (c && S.first < 0) {
-      const check = () => { if (c.width !== 300 || c.height !== 150) S.first = performance.now() - S.t0; else if (S.first < 0) setTimeout(check, 2); };
+      const check = () => { if (c.width !== 300 || c.height !== 150) { if (S.first < 0) S.first = performance.now() - S.t0; } else if (S.first < 0) setTimeout(check, 2); };
       check();
     }
   });
@@ -63,6 +71,9 @@ async function openCounted(browser, url, opts, seconds) {
   const requests = [];
   page.on('request', (r) => requests.push(r.url()));
   await page.goto(url, { waitUntil: 'load', timeout: 60000 });
+  // The page stays live while its programs compile (the app boots asynchronously), so wait for the
+  // first frame before counting; a page that never draws fails the checks below after 60 s.
+  await page.waitForFunction(() => window.__SMOKE.done >= 0, null, { timeout: 60000, polling: 50 }).catch(() => {});
   await page.waitForTimeout(500);
   await page.evaluate(() => { const S = window.__SMOKE; S.ticks = S.drawn = 0; S.intervals = []; });
   await page.waitForTimeout(seconds * 1000);
@@ -74,7 +85,7 @@ async function openCounted(browser, url, opts, seconds) {
       const d = g && g.getExtension('WEBGL_debug_renderer_info');
       renderer = g ? String(g.getParameter(d ? d.UNMASKED_RENDERER_WEBGL : g.RENDERER)) : 'no WebGL2';
     }
-    return { ticks: S.ticks, drawn: S.drawn, intervals: S.intervals, first: S.first, canvas: c ? [c.width, c.height] : null, renderer, E: window.__E ?? [] };
+    return { ticks: S.ticks, drawn: S.drawn, intervals: S.intervals, first: S.first, done: S.done, canvas: c ? [c.width, c.height] : null, renderer, E: window.__E ?? [] };
   });
   const png = await page.screenshot();
   return { page, context, log, requests, s, png };
@@ -105,7 +116,7 @@ async function main() {
         const others = r.requests.filter((u) => u !== url);
         const p = p95(r.s.intervals);
         console.log(`${engine} ${browser.version()}: renderer ${r.s.renderer}`);
-        console.log(`  first frame ${r.s.first.toFixed(0)} ms; ${r.s.drawn} frames drawn in ${r.s.ticks} ticks over ${seconds} s; frame interval p95 ${p.toFixed(1)} ms; canvas ${r.s.canvas}; ${formatStats(st)}`);
+        console.log(`  first frame ${r.s.first.toFixed(0)} ms, through the GPU ${r.s.done.toFixed(0)} ms; ${r.s.drawn} frames drawn in ${r.s.ticks} ticks over ${seconds} s; frame interval p95 ${p.toFixed(1)} ms; canvas ${r.s.canvas}; ${formatStats(st)}`);
         if (engine === 'chromium' && !isHardware(r.s.renderer)) fail('chromium is not on the hardware GPU');
         if (r.s.first < 0) fail(`${engine}: no first frame (the canvas was never resized)`);
         if (r.s.drawn < 2) fail(`${engine}: frames are not coming`);
