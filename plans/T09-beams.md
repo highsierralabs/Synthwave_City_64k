@@ -313,6 +313,19 @@ what was seen; the others stand.
   page (all layers, siblings mid-edit); not attributed.
 - [x] 2026-12-07 Pictures and motion looked at (section 12). Acceptance run; status `done`,
   except the contract change request in section 11, which only the orchestrator can grant.
+- [x] 2026-12-06 (maintenance pass, T00's executor) Contract change request 1 done: `init()`
+  passes `siteData` (float64, `src/plan/index.ts`) to `packBeams` instead of `sites`. Measured with
+  this plan's own question (`.tmp/MAINT/seeds.mjs`, T09's `.tmp/T09/seeds.mjs` with this build's
+  arrays fed to the original's `packBeams` at 9e8f90c): all 2,287 sites equal the original's in
+  float64; identical lit beams (origin and all four look values) with `sites`: 3 of 140 at High,
+  2 of 99 at Medium, 2 of 69 at Low (beam counts 150, 107, 66 against 140, 99, 69); with
+  `siteData`: 140 of 140, 99 of 99, 69 of 69. `npm run compare -- --view away --layers
+  sky,buildings,beams,post` (there is no `skyline` view; `away` and `high` were used) shows the
+  searchlights leaning and the laser fans opening as the original's (`shots/compare/away--sky+
+  buildings+beams+post.png`, similarity 98.8; `high` 98.8). `tests/beams` 11 of 11. Bytes, the plan
+  and beams change together, everything else equal, back to back: minified 152,798 -> 152,807
+  characters, quick (zlib 9) 68,416 -> 68,424, packed file 65,548 -> 65,468 (the packed drop is
+  zopfli's luck, not the change).
 
 ## 9. Surprises and discoveries
 
@@ -465,6 +478,8 @@ plus fbm (20 hashes).
    `packBeams` already takes any `ArrayLike<number>`, and `tests/beams/pack.test.ts` already proves
    the packer equal to the original's on float64 sites. Not blocking: the layer works with
    `sites` meanwhile.
+
+   **Done** 2026-12-06 in the maintenance pass (section 8).
 
 ## 12. Outcomes and retrospective
 

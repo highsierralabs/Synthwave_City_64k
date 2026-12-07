@@ -9,7 +9,7 @@
 import { ADD, gl, prog, state } from '../gl';
 import { addLayer, addSet, commitList, discSeen, drawSet, frames, setList, tier } from '../engine';
 import { F, O_BEAMS, P, P_X, P_Z, S, S_SEED, U_FADE } from '../contracts';
-import { siteCount, sites } from '../plan/index';
+import { siteCount, siteData } from '../plan/index';
 import { hashInts } from '../rand';
 import dirSrc from './dir.glsl';
 import beamSrc from './beams.glsl';
@@ -25,7 +25,7 @@ let listedFrame = -1;
 /** Compiles the programs, registers the set and the layer. Called once by the app after boot(). */
 export function init(): void {
   // The original's layer seed: hashInts(seed, hashText('beams')), hashText('beams') = 93610660.
-  packBeams(sites, siteCount, hashInts(S[S_SEED]!, 93610660));
+  packBeams(siteData, siteCount, hashInts(S[S_SEED]!, 93610660));
   set = addSet(beamRecs, 7, null, 0);
   const src = dirSrc + beamSrc;
   mainProg = prog(src);
