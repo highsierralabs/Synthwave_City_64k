@@ -503,6 +503,84 @@ this folder is written.
     SMOKE OK in three engines; `--phone`: Medium at 672 x 1497, 60.0 frames/s capped, the
     harness's 30 and 60 caps held.
 
+- [x] 2026-12-07 Review round 2, T00's findings 4, 10, 14, 16 and T12's 11, 18 (`.tmp/review/r2-findings.md`;
+  one executor, T13 rewriting `src/app/**` and `src/main.ts` meanwhile, so bytes are measured on a
+  scratch tree, `.tmp/R2B/tree`: the committed tree with this round's files copied in one at a
+  time, built by `.tmp/R2B/bytes.mjs` at level max, back to back; "quick" is zlib 9). Committed
+  tree 65,356 (quick 68,384); the tree reproduces `npm run build` byte for byte (same SHA-256).
+  - **4 (engine `frames`) confirmed, fixed.** `frames++` ran first in `render()`, so a frame that
+    threw counted. `tests/engine/view-gpu.mjs` extended: a post that throws (test double) through
+    `frame()` and through the loop (four failing frames, then good ones): before, frames 3 -> 4 for
+    the failed `frame()` and +10 for 10 loop frames of which 4 failed (VIEW FAILED (3)); now the
+    increment is the last statement of `render()` (after post), and frames rises only for completed
+    frames (VIEW OK, GPU and SwiftShader). Readers of `frames` in `src/`: the app's four-frame check
+    (now four completed frames, as meant), the beams' list key (`listedFrame != frames`, initial -1:
+    still changes once between two frames; only a frame that threw after the beams drew leaves the
+    next frame on the same list), the harness's `info().frames` and the audio live test (both
+    differences). Bytes 65,324 (quick 68,392): -32 (+8).
+  - **10 (pack) confirmed, fixed.** `pack('void ' + JSON.stringify('a'.repeat(500000)))` threw
+    "utf16lFile: no padding gives blocks the shipped unpacker reads back exactly" at every level
+    (fast, normal, max): the stream is mostly zero bytes, every padding of every stream (zlib and
+    zopfli) has an interior block whose top word is zero, so no other deflate parameter set would
+    help. `pack` now tries every stream and skips one that throws or does not round-trip; with
+    `utf16l` it falls back to the `utf16` form (one number, no blocks) only when no stream fits
+    `utf16l`, and fails only when nothing is left, listing each form, compressor and error.
+    `tests/pack/fallback.test.mjs` (new): 2 of 4 failed first with that error; now 4 of 4 (the
+    case packs to a `utf16` file under 2,000 bytes that unpacks exactly, at fast and normal; an
+    ordinary program stays `utf16l`). The real program: the original and the changed packer on the
+    committed build's `dist/app.js` at level max both give 65,356 bytes, SHA-256
+    `1b08c428...4103511`, and `npm run build` before and after the change printed 65,356 with the
+    same SHA-256 (`.tmp/R2B/identity.mjs`). Not tested: the "nothing left" message (no natural
+    input found that fails both forms).
+  - **14 (gl.ts `target`) confirmed, fixed.** `tests/engine/target-gpu.mjs` part 3 (Medium, then
+    High, then Medium on one target): before, the single-sample depth renderbuffer survived the
+    step up at 1920 x 1080 (TARGET FAILED (1)); now a multisampled target deletes it and clears
+    `t[2]` before the attach (the attach of null releases it), and the step down makes a new one,
+    attached, 1920 x 1080. TARGET OK in Chromium GPU, SwiftShader, Firefox, WebKit. Bytes after 4:
+    65,340 (quick 68,384): +16 (-8); 4 and 14 together -16 (+0).
+  - **16 (engine size reads) measured, left as it is.** `.tmp/R2B/layout.mjs`: the packed file in
+    Chromium on the GPU, CPU slowed 6x, 3 s traces (about 495 animation frames each), desktop
+    1280 x 720 and phone emulation 448 x 998, title showing and flying (`?autostart=1`), 3 runs,
+    each against the same page with the canvas's two getters answered from a cache refreshed on
+    `resize` (the alternative). A pair of clean reads costs 5.9 to 7.9 us at 6x (one outlier 20.5
+    us in the first page of the first run; the cached getter 0.17 to 0.23 us): about 1 us a frame
+    at full speed. Title: no style or layout work at all. Flying: something restyles every frame
+    (about 495 recalcs in 3 s either way); the read forces that recalc inside the animation frame
+    (desktop 495 of 495, phone 174 to 181), the cached page runs it later in the frame, and the
+    totals match within the machine's spread (desktop 66, 99, 73 ms against 69, 75, 101; phone
+    107, 81, 48 against 72, 81, 57): the work moves, it is not added. No forced Layout in any run.
+    The alternative (read only after a `resize`, which also loses a devicePixelRatio change that
+    fires no resize) measured +48 (+0) with `addEventListener('resize', ...)` and +8 (+8) with
+    `onresize =`. Negligible cost and a larger file: not changed.
+  - **The two pads of round 1 (T07's and T08's literals, by the brief): street 12 -> 6 m, air
+    130 -> 120 m, landed.** `.tmp/R2B/pads.mjs` renders the harness with every layer from two
+    scratch trees that differ only in the two literals, at the same frames, and compares pixels and
+    the layer-filled lists. On the GPU the comparison cannot decide: the same tree rendered twice
+    differs as much (high: 5,112 pixels by up to 106 levels; mega: 816 by up to 143; 58 of 169
+    frames), the driver's known two states. On SwiftShader: 13 poses (desktop 1280 x 720 High:
+    street, plaza, roof, high, canyon, side, low, mega, foot; phone 448 x 998 Medium: street, high,
+    canyon, plaza), each a turn of 13 frames over 1.56 rad, at t 10 (169 frames) and with time
+    stepping 0.37 s a frame (117 frames, the six required views and three phone ones): 0 frames
+    differ, 0 pixels. Entries the smaller pads drop: street 77 to 211 of 1,898 to 7,684 a pose
+    (1 to 9%), air 20 to 152 of 1,680 to 7,673 (0.3 to 4%). Pictures `shots/R2B/pad-software-*.png`
+    (looked at: street and phone plaza show cars, people and craft at the edges).
+  - Bytes, the release's switches, in the order landed (level max, quick): committed 65,356
+    (68,384); 4: 65,324 (68,392); 14: 65,340 (68,384); 11 and 18 (camera): 65,340 (68,384), the
+    minified program byte-identical (FEAT_GAMEPAD off; `FEAT_VIEWS && x` folds to x); the pads:
+    65,332 (68,384). In all -24 (+0).
+  - **Stranger's report A (engine `setTier`) confirmed, fixed.** Low then High kept Low's render
+    scale (0.85), because the round-1 fix only clamped the scale into the new tier's range and
+    nothing raises it. `tests/engine/view-gpu.mjs`'s round-1 test now asks for the new rule (a
+    tier change starts the scale at the tier's `T_SCALE_MAX`) and checks the canvas: before, High
+    after Low 0.85, High again at 0.5 gave 0.7, Medium from 0.3 gave 0.6, and the canvas stayed at
+    223 x 167 through High, Low, High (VIEW FAILED (4)); now VIEW OK. `setTier` sets
+    `scale = TIERS[o + T_SCALE_MAX]` (one statement instead of the clamp). `.tmp/R2B/tiersize.mjs`
+    (engine alone, canvas `inset:0`): desktop 1280 x 720, High 1280x720, Low 1088x612, High
+    1088x612 before and 1280x720 after; phone emulation 448 x 998 dpr 3 (touch-first, with a
+    viewport meta): Medium 672x1497, High 896x1996, Medium 672x1497 before and after (Medium and
+    High both have scale maximum 1). Bytes after the pads: 65,324 (68,376), -8 (-8). Chromium only
+    (the rule is the engine's arithmetic; the tester saw the same in Firefox and WebKit).
+
 - [x] 2026-12-06 (orchestrator, at T13's landing) With switches off in `src/features.ts` eight
   unit tests failed (they test features the release has switched off, and one asserted that every
   switch is on). `vitest.config.mjs` now loads `src/features.ts` with every switch on for unit
@@ -838,6 +916,22 @@ set stays under 65,536 records; T07 and T08 encode their own 16-bit entries.
   updates, so lists filled in an update use this frame's frustum. The scene size moved before the
   updates, so the governor's scale or tier applies on the next frame. The 12 m and 130 m pads in
   the street and air layers include a frame of lag that is gone (their owners' call).
+- 2026-12-07 (review round 2) **`frames` counts completed frames.** The increment is the last
+  statement of `render()`; the loop still asks for the next animation frame first, so one frame
+  that throws does not stop the loop.
+- 2026-12-07 (review round 2) **`pack` skips a candidate it cannot carry.** Every deflate stream
+  is tried in `utf16l`; the `utf16` form is the fallback when none fits, so the shipped file is
+  unchanged for every program that packed before. Rejected: a different deflate parameter set as
+  the fallback (on the reviewer's input zlib and zopfli both give unencodable streams).
+- 2026-12-07 (review round 2) **A multisampled target has no single-sample depth buffer.**
+  Deleted on the step up, made again on the step down, mirroring the multisample buffers.
+- 2026-12-07 (stranger's report A) **A tier change starts the render scale at the tier's
+  maximum,** replacing round 1's clamp: only the governor lowers the scale, so a clamp could keep a
+  lower tier's resolution forever.
+- 2026-12-07 (review round 2) **The canvas size is still read every frame.** About 1 us a frame
+  (6 us with the CPU slowed 6x), and the style work the read forces is moved within the frame, not
+  added; reading only after `resize` cost +48 or +8 packed bytes and would miss a pixel-ratio
+  change without a resize (Progress, 2026-12-07).
 
 ## 11. Contract change requests
 

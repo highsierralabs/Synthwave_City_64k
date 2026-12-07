@@ -12,6 +12,9 @@
 // 2. A step down from High (samples 4 -> 0 on the same target) frees the multisampled framebuffer
 //    and both renderbuffers, and a step back up makes new ones: isRenderbuffer / isFramebuffer on
 //    the old handles, and the new renderbuffers' size and sample count.
+// 3. Review round 2, finding 14. A step up from Medium (samples 0 -> 4 on the same target) frees the
+//    single-sample depth renderbuffer, which High does not use (about 8 MB at 1080p, re-allocated on
+//    every resize before), and a step back down makes a new one, attached, at full size.
 import { rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { bundle, pageFor, scratchDir } from '../../scripts/lib/bundle.mjs';
@@ -81,6 +84,22 @@ else {
   if (!t[5] || t[6] === r6) out.push('the step back up did not make new multisample objects');
   else if (rb(t[6], 36162) !== 1920 || rb(t[6], 36011) < 4) out.push('after the step back up the colour renderbuffer is ' + rb(t[6], 36162) + ' wide with ' + rb(t[6], 36011) + ' samples');
   complete(t, 'High again');
+
+  // 3. Up from Medium and back (review round 2, finding 14): Medium's single-sample depth buffer is
+  //    freed when the target is multisampled (its depth is the multisample one), and made again,
+  //    attached and full size, on the way back down.
+  const depthOf = (fb: WebGLFramebuffer | null): unknown => (gl.bindFramebuffer(36160, fb), gl.getFramebufferAttachmentParameter(36160, 36096, 36049)); // DEPTH_ATTACHMENT, OBJECT_NAME
+  const m = target(1920, 1080, 1, undefined, 34842, 0);
+  const d2 = m[2];
+  if (!d2 || depthOf(m[0]) !== d2) out.push('Medium: no single-sample depth buffer attached');
+  target(1920, 1080, 1, m, 34842, 4);
+  if (m[2] || gl.isRenderbuffer(d2)) out.push('after the step up from Medium the single-sample depth buffer is kept: handle ' + !!m[2] + ', exists ' + gl.isRenderbuffer(d2) + (gl.isRenderbuffer(d2) ? ', ' + rb(d2, 36162) + ' x ' + rb(d2, 36163) : ''));
+  if (depthOf(m[5]) !== m[7]) out.push('High from Medium: the multisample depth buffer is not attached');
+  complete(m, 'High from Medium');
+  target(1920, 1080, 1, m, 34842, 0);
+  if (!m[2] || depthOf(m[0]) !== m[2]) out.push('back to Medium: no depth buffer attached');
+  else if (rb(m[2], 36162) !== 1920 || rb(m[2], 36163) !== 1080) out.push('back to Medium: depth buffer ' + rb(m[2], 36162) + ' x ' + rb(m[2], 36163));
+  complete(m, 'Medium again');
   const e = gl.getError();
   if (e) out.push('GL error ' + e);
 }

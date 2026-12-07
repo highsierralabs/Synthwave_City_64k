@@ -19,7 +19,7 @@ import { buildPlan, cells } from './plan/index';
 import {
   BEATS_PER_LOOP, BPM0, CB_HEIGHT, CB_N, CELL, CELL_HEIGHT_UNIT, CELLS, F, FMT_MIRROR, FMT_SCENE, FORMATS, FOV, LOOP,
   MAX_DT, MOOD_BASE, MOOD_N, MOODS, NEAR, P, P_FOV, P_PITCH, P_ROLL, P_X, P_Y, P_YAW, P_Z, REC_ROW, S, S_CAP, S_CRT,
-  S_MOOD, S_MOTION, S_SEED, S_STATION, S_TIER, T_DENSITY, T_MIRROR, T_MSAA, T_R0, T_R1, T_RATIO, T_SCALE_MAX, T_SCALE_MIN,
+  S_MOOD, S_MOTION, S_SEED, S_STATION, S_TIER, T_DENSITY, T_MIRROR, T_MSAA, T_R0, T_R1, T_RATIO, T_SCALE_MAX,
   TEX_CELLS, TEX_MIRROR, TEX_RECORDS, TIER_N, TIERS, TILE, U_BEAT, U_CAM, U_FADE, U_FWD, U_LOOK, U_MVP, U_RES,
   U_RIGHT, U_SUN, U_TIME, U_UP, U_VP,
 } from './contracts';
@@ -37,7 +37,9 @@ export let scale = 1;
 /** The last frame's interval (ms between drawn frames) and its main-thread CPU time (ms). */
 export let frameMs = 0;
 export let cpuMs = 0;
-/** Frames drawn since boot (the loop and frame() both count). */
+/** Frames drawn to the end (post included) since boot; the loop and frame() both count, a frame
+ *  that threw does not. During a frame it still holds the previous count, so it changes once
+ *  between two frames (the beams' list key). */
 export let frames = 0;
 /** 1 on a touch-first device (coarse pointer, no fine one), set by boot. */
 export let touch = 0;
@@ -184,7 +186,7 @@ export function setPost(fn: (scene: WebGLTexture) => void): void {
 
 /** Sets tier 0, 1 or 2 (design 5.2): S[S_TIER], F's tier, density and far fade, the pixel-ratio
  *  cap, MSAA and the mirror; targets are reallocated on the next frame (resize callbacks fire) and
- *  the render scale is clamped into the tier's range. Live, no reload. `setTier(1);` */
+ *  the render scale starts at the tier's maximum. Live, no reload. `setTier(1);` */
 export function setTier(q: number): void {
   tier = S[S_TIER] = q;
   const o = q * TIER_N;
@@ -192,7 +194,9 @@ export function setTier(q: number): void {
   F[U_RES + 3] = TIERS[o + T_DENSITY]!;
   F[U_FADE] = TIERS[o + T_R0]!;
   F[U_FADE + 1] = TIERS[o + T_R1]!;
-  scale = Math.min(Math.max(scale, TIERS[o + T_SCALE_MIN]!), TIERS[o + T_SCALE_MAX]!);
+  // The scale starts at the tier's top: only the governor lowers it (stranger's report A, round 2:
+  // clamped, Low then High stayed at Low's resolution until a reload).
+  scale = TIERS[o + T_SCALE_MAX]!;
   sizeDirty = 1;
   for (const f of tierFns) f(q);
 }
@@ -258,7 +262,6 @@ export function frame(seconds: number): void {
 
 function render(seconds: number, dt: number, live: number): void {
   time = seconds;
-  frames++;
 
   // Clock and the default beat (design 3.6). Double precision, then stored.
   const t = time % LOOP;
@@ -310,6 +313,9 @@ function render(seconds: number, dt: number, live: number): void {
   pass(0, scene!);
   resolve(scene!);
   post(scene![1]);
+  // Counted last, so a frame that threw is not counted (review round 2, finding 4: the app's start-up
+  // check waits for four drawn frames).
+  frames++;
   if (DEV) devCount(-2, 0);
 }
 

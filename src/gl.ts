@@ -234,11 +234,14 @@ export function target(w: number, h: number, depth = 0, old?: Target, format = 3
   t[1] = gl.createTexture()!;
   texParams(t[1], mips ? 9987 : 9729, 33071); // LINEAR_MIPMAP_LINEAR or LINEAR, CLAMP_TO_EDGE
   gl.texStorage2D(3553, mips ? Math.floor(Math.log2(Math.max(w, h))) + 1 : 1, format, w, h);
-  if (depth && !samples) t[2] ??= gl.createRenderbuffer()!;
+  // Multisampled, depth is the multisample framebuffer's: free the single-sample one (8 MB at 1080p,
+  // review round 2, finding 14; the attach of null below lets it go); without, make it if missing.
+  if (samples) gl.deleteRenderbuffer(t[2]), t[2] = null;
+  else if (depth) t[2] ??= gl.createRenderbuffer()!;
   if (t[2]) storage(t[2], 0, 33190, w, h); // DEPTH_COMPONENT24
   gl.bindFramebuffer(36160, t[0]); // FRAMEBUFFER
   gl.framebufferTexture2D(36160, 36064, 3553, t[1], 0); // COLOR_ATTACHMENT0
-  gl.framebufferRenderbuffer(36160, 36096, 36161, samples ? null : t[2]); // DEPTH_ATTACHMENT
+  gl.framebufferRenderbuffer(36160, 36096, 36161, t[2]); // DEPTH_ATTACHMENT
   if (samples) {
     t[5] ??= gl.createFramebuffer()!;
     t[6] ??= gl.createRenderbuffer()!;

@@ -26,21 +26,36 @@ export async function pack(js, options = {}) {
   const container = options.container ?? 'utf16l';
   if (container !== 'utf16' && container !== 'utf16l' && container !== 'ascii') throw new Error(`unknown container: ${container}`);
   const { streams } = await compress(js, options.level ?? 'normal');
+  const want = Buffer.from(js, 'utf8');
+  // Every stream is a candidate; one the container cannot carry is skipped, not fatal (review round 2,
+  // finding 10). utf16l falls back to the utf16 form (one number, no blocks: quadratic to decode, but
+  // it has no block whose top word can be lost) only when no stream fits utf16l, so a program that
+  // packed before packs to the same bytes. pack fails only when every form and stream failed.
+  const forms = container === 'utf16l' ? ['utf16l', 'utf16'] : [container];
+  const tried = [];
   let best;
-  for (const s of streams) {
-    // utf16l: the shortest padding whose blocks the shipped unpacker reads back exactly (utf16lFile).
-    const html = container === 'utf16l' ? utf16lFile(s.bytes, inflate)
-      : buildContainer(container === 'ascii' ? s.bytes : padStream(s.bytes, inflate), container);
-    if (!best || html.length < best.html.length) best = { html, deflated: s.bytes.length, compressor: s.compressor };
+  for (const form of forms) {
+    for (const s of streams) {
+      let html;
+      try {
+        // utf16l: the shortest padding whose blocks the shipped unpacker reads back exactly (utf16lFile).
+        html = form === 'utf16l' ? utf16lFile(s.bytes, inflate)
+          : buildContainer(form === 'ascii' ? s.bytes : padStream(s.bytes, inflate), form);
+        // The file must give the text back exactly: this catches any container fault at build time.
+        // For utf16l, extractStream decodes with the shipped unpacker's own loop (decodeUnitsBlocks).
+        if (Buffer.compare(inflate(extractStream(html).stream), want) !== 0) throw new Error('the packed file does not unpack to its input');
+      } catch (e) {
+        tried.push(`${form} with ${s.compressor} (${s.bytes.length} bytes): ${e.message}`);
+        continue;
+      }
+      if (!best || html.length < best.html.length) best = { html, container: form, deflated: s.bytes.length, compressor: s.compressor };
+    }
+    if (best) break;
   }
-  // The file must give the text back exactly; this is cheap and catches any container fault at build
-  // time. For utf16l, extractStream decodes with the shipped unpacker's own loop (decodeUnitsBlocks).
-  if (Buffer.compare(inflate(extractStream(best.html).stream), Buffer.from(js, 'utf8')) !== 0) {
-    throw new Error('pack: the packed file does not unpack to its input');
-  }
+  if (!best) throw new Error(`pack: no candidate gives a file that unpacks to the input; tried ${tried.length}: ${tried.join('; ')}`);
   return {
     html: new Uint8Array(best.html.buffer, best.html.byteOffset, best.html.byteLength),
-    container,
+    container: best.container,
     deflated: best.deflated,
     overhead: best.html.length - best.deflated,
     compressor: best.compressor,
