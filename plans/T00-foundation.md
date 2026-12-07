@@ -1,7 +1,7 @@
 ---
 id: T00-foundation
 title: Foundation: toolchain, contracts, engine, harness, gate
-status: draft
+status: ready
 depends_on: []
 owns: [package.json, package-lock.json, tsconfig.json, tsconfig.tests.json, vitest.config.mjs,
        src/contracts.ts, src/rand.ts, src/common.glsl, src/gl.ts, src/engine.ts, src/engine.glsl, src/glsl.d.ts,
@@ -239,7 +239,7 @@ If the walk costs more than about 0.3 ms at 6x, or cannot be made exact, stop an
 numbers: the fallback (whole sets, sorted once per camera cell) is a design-level change of D-05
 that the orchestrator decides.
 
-**M3. The contracts.** `src/contracts.ts` and `src/common.glsl` as §4 specifies, with the parity
+**M3. The contracts.** `src/contracts.ts`, `src/rand.ts`, `src/features.ts` and `src/common.glsl` as §4 and §4.1 specify, with the parity
 test (shown failing once). Port the original's hashes with a test that compares them against
 values computed from the original's GLSL semantics for a handful of inputs.
 
@@ -286,6 +286,7 @@ this folder is written.
 
 - [x] 2026-12-06 Design phase: `package.json`, the lockfile and `scripts/plans-check.mjs`
   committed by the orchestrator (`T00: Pin the stack and add the plan tooling`).
+- [x] 2026-12-06 Design 1 approved by the operator (tag `synthwave-city-64k-design-1`); plan set `ready` by the orchestrator.
 - [ ] M1 the toolchain, ported
 - [ ] M2 the instance store and visible lists, measured
 - [ ] M3 the contracts
