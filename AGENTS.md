@@ -30,24 +30,38 @@ node scripts/plans-check.mjs --unowned     # the same, and every file has exactl
 node scripts/plans-check.mjs --owner src/engine.ts    # who owns a path
 ```
 
-T00 creates these [I]; the orchestrator runs each when T00 is done and corrects this list:
+Built by T00 and run by the orchestrator on 2026-12-06 [O]:
 
 ```
 npm run build                  # dist/synthwave-city-64k.html; prints the size, the change, and the room under 65,536
+npm run build -- --off FEAT_X  # the same with a feature switch off (repeatable); size and shot take --off too
 npm run size                   # build, then the marginal packed bytes of every module against its plan's budget
 npm run size -- street         # the same for one module
-npm run verify                 # the packed build draws the same pixels as the unminified sources
-npm run smoke                  # the packed file boots from file://, no errors, frame-time budget
+npm run verify                 # packed against unminified, and culled lists against whole sets, pixel for pixel, 16 views
+npm run smoke                  # the packed file from file:// in Chromium (GPU), Firefox and WebKit: errors, requests, first frame
+npm run smoke -- --phone       # touch-first emulation: default tier and the frame cap, counted
+npm run input                  # runs tests/camera/*.input.mjs and tests/app/*.input.mjs with real mouse, key and touch events
 npm run typecheck              # tsc --noEmit (product and tests)
-npm test                       # vitest run
+npm test                       # vitest run (tests/** only; DEV is true there)
 npm run check                  # typecheck + tests + import boundaries + plans-check
 npm run check:task -- T06      # the same gates, counted only for the paths that plan owns
-npm run gate                   # check + build (fails over 65,536 bytes) + verify + plans-check --unowned
+npm run gate                   # check + build (fails over 65,536 bytes) + GPU hash check + verify + plans-check --unowned
 npm run dev -- --layers sky,buildings          # harness with rebuild on save; blocks; prints its URL
 
 node scripts/shot.mjs --layers sky,ground,buildings --view street --t 12 --out shots/T06/a.png
+node scripts/shot.mjs          # with no arguments: every flag (--cam, --q, --mood, --post, --size, --frames, --dt, --mode, --param k=v, --off, --cpu)
 npx vitest run tests/plan/plan.test.ts -t "deterministic"
 ```
+
+`shot.mjs` bundles the harness with the layers you name (`probe` is T00's test boxes), opens it
+from disk on the GPU, and prints the renderer string, console errors, shader logs, image
+statistics, and **draws, vertices and triangles per layer and per pass**, with how many records
+of each set were in the visible list. Harness parameters are the original's (`view`, `cam`, `t`,
+`q`, `mood`, `seed`, `post`), read from the URL query; `whole=1` (DEV) draws every set whole.
+`smoke` only reports the picture until `post` and one of sky, ground or buildings are real, then
+requires it not to be empty. `verify` shoots a differing pair a second time and fails only if the
+difference repeats (a one-level flicker of a few pixels between loads of the same page was seen
+about once in twenty comparisons; cause not found [O: T00]).
 
 T01 creates these [I]:
 
@@ -96,7 +110,9 @@ its plan; the orchestrator carries it here.
 - Windows 10. PowerShell 5.1 has no `&&`: write `A; if ($?) { B }`. In the Bash tool use forward
   slashes; backslashes in `C:\...` get mangled [N: city].
 - **Heredocs mangle backslashes and fail on quotes here** [O: a regular expression written through
-  one lost every backslash, 2026-12-06]. Write every script and long file with the file tools.
+  one lost every backslash, 2026-12-06], and a `node -e "..."` command line has its backticks run
+  by the shell [O: T00, where it silently emptied lines of a script]. Write every script and long
+  file with the file tools, and run it as a file.
 - Scratch work goes in `.tmp/T##/` and screenshots in `shots/T##/`, inside this folder; both are
   git-ignored. Do not use a shared temp folder: siblings have overwritten each other's files there
   [N: city].
@@ -192,6 +208,8 @@ parameters are named per function.
   Delete a shader you stop using: a stale file keeps the helpers it calls alive.
 - Reserved names the minifier will not touch are listed in §4. A uniform or sampler that
   JavaScript looks up must have a reserved name; nothing else crosses by name.
+- `#ifdef FEAT_X` is decided when the shader is bundled, in every build including the harness, so
+  no switch name ships. `prog` takes extra defines (`FAR`, `MIRROR`) for variants of one source.
 - Anything that looks like a declaration is renamed. Do not hide a type behind a macro, do not
   build a name inside a macro, and do not give your own things the names of built-ins.
 - A helper used by two shaders belongs in `common.glsl`: ask with a contract change request. Two
@@ -223,8 +241,16 @@ one way of doing a thing is smaller than two.
   `window.__E`, and the layer draws nothing.
 - **Never call `gl.getError`, `readPixels` or `finish` in a frame** [M]: each stalls the pipeline.
 - Geometry comes from `gl_VertexID` where it can. Per-instance data lives in the engine's instance
-  store and is read in the vertex shader (§3); layers do not make their own instance buffers
-  unless their plan says why.
+  store and is read in the vertex shader with `rec(n)` (§3); layers do not make their own instance
+  buffers unless their plan says why. **Attribute location 0 is the engine's list id** (the float
+  attribute `ID`, declared in `common.glsl`); a layer's own per-vertex attributes start at
+  location 1, where `setMesh` puts them [O: T00].
+- A `std140` uniform block is active in a program even when the shader does not use it, so a
+  standalone test page must bind a buffer at point 0 or the draw fails [O: T00].
+- The mirror pass is the main camera's view reflected in the road: the mirror image lines up with
+  the main view (sample it at `gl_FragCoord.xy / uRes.xy`), the camera height in `F` is negative
+  there, and winding flips; the engine handles the winding [O: T00].
+- The projection has near 1 m and no far plane (depth 1 at infinity) [O: T00].
 - **Draw only what the engine's visible lists give you** (§3). Do not draw a whole set every frame
   because it is simpler.
 - GL enums are written as numbers with the name in a comment (`gl.depthFunc(515); // LEQUAL`): a
@@ -342,6 +368,10 @@ per-frame CPU budget for the whole program is in §5; a layer's share of it is c
 - Headless `requestAnimationFrame` here follows the 144 Hz display (about 7 to 8 ms)
   [N: city, html].
 - `recordVideo` does not run here; for motion take a frame sequence [N: city].
+- **WebKit screenshots a WebGL canvas black when the frame was drawn once and not redrawn**; the
+  harness redraws a frozen frame on the next two ticks for that reason [O: T00].
+- Phone emulation lays a page out 980 px wide unless it has a viewport meta; the product writes
+  one itself [O: T00].
 - **Never judge smoothness with vsync off**, and take timings only on an idle machine [N: city].
 - Keep review screenshots at or under 1920 px wide so they are viewed unscaled.
 
