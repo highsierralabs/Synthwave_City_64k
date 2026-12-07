@@ -39,7 +39,9 @@ npm run size                   # build, then the marginal packed bytes of every 
 npm run size -- street         # the same for one module
 npm run verify                 # packed against unminified, and culled lists against whole sets, pixel for pixel, 16 views
 npm run smoke                  # the packed file from file:// in Chromium (GPU), Firefox and WebKit: errors, requests, first frame
-npm run smoke -- --phone       # touch-first emulation: default tier and the frame cap, counted
+npm run smoke -- --phone       # touch-first emulation: default tier, the frame cap counted, the governor under an injected load
+npm run lab                    # dist/lab.html (every picture switch on) and dist/lab-release.html: DEV, not capped, never shipped
+npm run serve -- --for 45      # dist/ on 127.0.0.1:5210 only; stops by itself after 45 minutes (no --for: until stopped)
 npm run input                  # runs tests/camera/*.input.mjs and tests/app/*.input.mjs with real mouse, key and touch events
 npm run typecheck              # tsc --noEmit (product and tests)
 npm test                       # vitest run (tests/** only; DEV is true there)
@@ -413,6 +415,18 @@ per-frame CPU budget for the whole program is in §5; a layer's share of it is c
   software rasteriser (`shot.mjs --mode software`), where a picture is repeatable [O: T00, review 2].
 - A tier change starts the render scale at the new tier's maximum (`setTier`); `frames` counts
   frames that completed [O: T00, review 2].
+- **GPU timer readings with vsync on measure the GPU's clock as much as the work.** Capped at 60
+  on this 165 Hz display the GPU idles and lowers its clock: the same frame reads 2.65 ms as
+  shipped and 0.227 ms with the GPU kept busy (uncapped, vsync off). Compare work with vsync off
+  and both builds uncapped; quote the as-shipped figure beside it (`docs/PERF.md`) [O: T14].
+- The governor (`src/gov.ts`, rule in `src/gov/rule.ts`): a frame is long over 1.4 times the
+  target interval; a leaky count of long frames steps the scale down 0.1, at the tier's floor the
+  tier; it waits 120 frames at the start and 30 after a step, steps up after 300 calm frames,
+  never steps a tier up. Its fence probe is built but off (`FEAT_PROBE`): at a 60% busy target it
+  walked this PC down to Low [O: T14].
+- Post is three programs since T14 (first down pass; the other downs and ups; the final pass),
+  split by the build's `MIRROR` and `FAR` defines: the final pass fell from 1.13 to 0.17 ms as
+  shipped at 0 bytes [O: T14].
 - **Unit tests load `src/features.ts` with every switch on** (`vitest.config.mjs`), whatever the
   release has switched off; the packed file as switched is checked by `npm run smoke` and
   `npm run input`, whose app scenarios read the switch state from `src/features.ts` and the
@@ -482,8 +496,11 @@ per-frame CPU budget for the whole program is in §5; a layer's share of it is c
 - GPU flags for Chromium: `--ignore-gpu-blocklist --use-angle=d3d11`. `--disable-gpu` gives
   SwiftShader, not "no WebGL" [N: city]. Scripts print the renderer string: check it names the
   NVIDIA GPU before believing a picture, and never believe a timing taken on SwiftShader.
-- Headless `requestAnimationFrame` here follows the 144 Hz display (about 7 to 8 ms)
-  [N: city, html].
+- Headless `requestAnimationFrame` here follows the display, which ticks at 165 Hz (about 6 ms)
+  [O: T14; the neighbours' notes say 144].
+- **Playwright's WebKit blanks a WebGL2 canvas that is resized mid-run** (a page that only clears
+  to red shows it; Chromium and Firefox are fine). Since the governor, WebKit's smoke picture can
+  be the menu over a blank canvas and still pass. Whether Safari does it is not known [O: T14].
 - `recordVideo` does not run here; for motion take a frame sequence [N: city].
 - **WebKit screenshots a WebGL canvas black when the frame was drawn once and not redrawn**; the
   harness redraws a frozen frame on the next two ticks for that reason [O: T00].

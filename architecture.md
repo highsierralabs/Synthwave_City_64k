@@ -515,7 +515,9 @@ gives R6's rows (c) and (d) their figures [O]:
   exactly this.
 - With vsync on, this GPU idles between frames and lowers its clock, so pass times read 20 to
   45% higher than with vsync off (2.22 against 1.52 ms for the phone view at Medium). R6 compares
-  the two builds with vsync on and quotes the vsync-off figures beside them.
+  the two builds with vsync on and quotes the vsync-off figures beside them. (2026-12-07: with
+  this build's frame cap the effect is a factor of ten, not 20 to 45%, and it runs against the
+  lighter build; see D-28 and `docs/PERF.md`.)
 
 **Budgets for this build** (starting values; Medium at the phone's viewport unless said):
 
@@ -648,7 +650,7 @@ files and `docs/original/**`.
 | T11 | `T11-audio` | `src/audio/**`, `tests/audio/**` | T00 |
 | T12 | `T12-camera` | `src/camera/**`, `tests/camera/**` | T00, T02 |
 | T13 | `T13-app-shell` | `src/main.ts`, `src/app/**`, `tests/app/**` | T03 to T12 |
-| T14 | `T14-performance` | `src/gov.ts`, `tests/gov/**`, `dev/lab/**`, `docs/PERF.md`; a serial window in which it may change anything to lower frame cost, logging each change | T13 |
+| T14 | `T14-performance` | `src/gov.ts`, `src/gov/**`, `tests/gov/**`, `dev/lab/**`, `docs/PERF.md`; a serial window in which it may change anything to lower frame cost, logging each change | T13 |
 | T15 | `T15-fidelity-pass` | `docs/compare/**`; a serial window in which it may retune numbers anywhere, logging each change | T13 |
 | T16 | `T16-squeeze` | `src/features.ts`, `docs/SIZE.md`; a serial window in which it may edit any path to save bytes and sets the feature switches, logging each change | T14, T15 |
 | T17 | `T17-release` | `README.md`, `THIRD-PARTY-NOTICES.md`, `docs/FIDELITY.md`, `docs/release/**` | T16 |
@@ -695,6 +697,8 @@ nothing else runs while one of them is editing.
 | D-24 | 2026-12-06: the camera closes at 8,056 bytes (budget 8,100, provisional) | Tested whole (36 unit tests, 20 real-event input checks). With the gamepad, photo mode and viewpoints off it is 7,318; those are the first rungs of the squeeze |
 | D-25 | 2026-12-06, the operator's instruction mid-run: at the phone checkpoint, if no answer comes shortly, the run comes to a graceful stop and the operator resumes it | Their words are in the run log. The checkpoint itself (A9) is unchanged; only what happens while waiting |
 | D-26 | 2026-12-06: the holograms close at 8,442 bytes (budget 8,450, provisional) with the wire solids on at 1,070 | The solids match the original in the plaza view and are a supporting feature named in §1.1; the stop line of 900 was a starting value. The cone and floor ring under them are not built. The squeeze finds the room among subtle rungs |
+| D-27 | 2026-12-07: the governor ships at 162 bytes without its GPU probe (`FEAT_PROBE` off), and `FEAT_HERO_DETAIL` (218 bytes: freighter containers and mast, airship fins, patrol wings) is off to pay for it, as a holding position | The file had 108 bytes of room. On this PC the probe read "busy" on about 8% of frames at a 60% target while the timer query read 2 ms, and walked Medium down to Low in 15 s: a GPU that lowers its clock when idle defeats a busy-fraction target. The lab page can switch the probe on, so the phone decides. Hero detail is the first `supporting` rung of §5.1; the squeeze tries to buy it back first |
+| D-28 | 2026-12-07, provisional until the operator answers DC-01: R6 (b) is judged with the GPU at full clock (both builds drawing every tick, vsync off): 0.227 ms against 1.507, 15%. The figures as shipped are quoted beside it: 2.650 against 2.035 ms with vsync on (130%), and GPU busy time per second 159 against 336 ms (47%) | D-14 chose vsync on when both builds drew every tick. This build draws 60 frames on a 165 Hz display, so its GPU idles, lowers its clock and reads the same light frame about 11.7 times slower; the reading measures the clock, not the work. R6's text names no vsync setting, but the plan said a miss is the operator's to decide, so it is put to them |
 | D-12 | Review rounds are done by Codex (`gpt-6.2-astra`); browser testing by a Claude agent that wrote none of the code | The operator's standing direction for these builds; Codex cannot drive a browser on this machine |
 
 ## 10. Open risks
