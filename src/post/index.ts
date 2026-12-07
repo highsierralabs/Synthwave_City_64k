@@ -41,8 +41,9 @@ export function init(): void {
     const f = q.get('fmt');
     if (f) for (let i = 0; i < 9; i++) FORMATS[i] = [34842, 35898, 32856]['abc'.indexOf(f[i % 3]!)]!;
     if (q.get('bloom') === '0') gain = 0;
-    // crt=0.7: the screen look on (the app's menu sets S[S_CRT] in the product).
-    S[S_CRT] = Number(q.get('crt'));
+    // crt=0.7: the screen look on (the app's menu sets S[S_CRT] in the product). Only when given: a
+    // CRT choice the app restored stays (review round 3, finding 10).
+    if (q.has('crt')) S[S_CRT] = Number(q.get('crt'));
     card(q.get('card') === '1');
     // raw=1: the card (or the scene) through the harness's plain blit, post left out.
     if (q.get('raw') === '1') return;

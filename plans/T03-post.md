@@ -6,7 +6,7 @@ depends_on: [T00]
 owns: [src/post/**, tests/post/**, plans/T03-post.md]
 reads: [architecture.md, AGENTS.md, src/contracts.ts, src/common.glsl, src/gl.ts, src/engine.ts, docs/original/picture.md]
 budget: 2400
-updated: 2026-12-06
+updated: 2026-12-07
 ---
 
 # T03: bloom, grade and the targets
@@ -289,6 +289,12 @@ outside `src/post/` and this plan is written.
   any other layer had queued a program. It is now looked up at the first frame (`x0 ||= ...`).
   Measured by the start-up executor: about 110 to 190 ms sooner to the first frame, +10 bytes.
   `npm run check:task -- T03` PASS.
+
+- [x] 2026-12-07 (review round 3, finding 10, DEV only) Post's DEV init wrote `Number(q.get('crt'))`
+  into `S[S_CRT]` with no `crt` parameter, overwriting a CRT choice the app had restored (seen in
+  `tests/app/e-review3.input.mjs`, a DEV app bundled with FEAT_CRT on: "S_CRT 0" after a stored
+  0.7). Now only when `?crt=` is present; the check passes (S_CRT 0.7). The shipped file is
+  byte-identical (same sha1 with and without the change).
 
 ## 9. Surprises and discoveries
 
