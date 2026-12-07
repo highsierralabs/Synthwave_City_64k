@@ -101,6 +101,44 @@ at beside the original and settle (fix, or enter in the ledger with the reason):
   does it, in this task's folder, by the orchestrator's grant), so describe each pair in a way
   that a re-render does not make false: what is there, not pixel counts.
 
+### More billboards, on the operator's word (orchestrator, 2026-12-07 08:55)
+
+After the phone test the operator wrote: "My only feedback so far, and this extends to the original Synthwave City as well, is we need a few more billboards in the city. The Billboards feel a little sparse. Whether that fits in with the hard cap I'll leave up to you."
+
+So this build is to have **more billboards than the original**, deliberately. It is this task's
+first change (M0, before the first full comparison, so every pair is taken with it in):
+
+- **Where they come from.** `buildSites` in `src/plan/index.ts` (T02's file: granted for this
+  serial window; note the work under Progress in `plans/T02-city-plan.md`). Roof billboards:
+  `rndChance(top <= 130 ? 0.08 : 0.2)` per building with a foot of 24 m or more. Banners across
+  streets and billboards over avenues, mid-block: `rndChance((avenue ? 0.09 : 0.04) * (1 + 2.5 *
+  field))` per cell edge. Two big panels beside each megatower. All are `K_HOLO_PANEL` sites
+  drawn by `src/holo`.
+- **Do not raise those probabilities in place.** Every site comes from one random stream, so one
+  more billboard moves every searchlight, laser, plaza hologram and billboard after it, and the
+  reference pairs against the original stop lining up. **Keep the original's sites bit for bit
+  and add the extra ones after them** from a stream of their own (a fork after the megatower
+  panels; the smallest form is probably the mid-block loop made a function of its probability and
+  called a second time). The plan's golden-digest test must still prove the original's sites: if
+  its digest covers the site list, hash the original's prefix against the golden and the extra
+  ones against a digest of this build's own.
+- **How many.** "A few more": start at about one and a half times the original's count of panels
+  in view on the tour's street and canyon views, look, and settle between 1.3 and 2 times. They
+  must not stack on each other or on the original's (`panelClear` tests buildings and lanes; check
+  whether it tests panels, and keep new ones apart from old ones if it does not), must keep clear
+  of the sky lanes as the original's do, and must not all show the same art (the holo layer picks
+  art from the site: check the extras spread over the motifs and stations as the originals do).
+  Roof billboards may get extras too if it costs little; the canyon ones matter most.
+- **Proof.** Pairs before and after in `docs/compare/` for the street, canyon and high views
+  (this build before, this build after, the original); the count of panels per view before and
+  after; bytes before and after (aim for 30 or fewer; the cap is hard, so if the file has no room
+  say what it costs and what it would displace, and the orchestrator decides); draws, instances
+  and the fill of the holo layer in the T14 views before and after; the instance store's capacity
+  for the larger set; `npm run verify` and the gate.
+- **The ledger.** One line for T17's `docs/FIDELITY.md`: billboards are denser than the
+  original's at the operator's request, by how much, and that the original's own are all present
+  in their places.
+
 ## 3. Scope
 
 Owned: `docs/compare/**`. This task is a **serial window**: while it runs nothing else does, and
