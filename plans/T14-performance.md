@@ -72,6 +72,20 @@ Open cost items found while building, for this task to measure and settle:
 - **The street lists' CPU cost** (T07): 5 to 12 percent over its 0.2 ms bound with the CPU slowed
   six times on a busy machine; measure it idle.
 
+- **WebKit draws half as many frames since the page went in** (the orchestrator's smoke runs):
+  with T00's stub page 280 frames in 3 s (p95 14 to 16 ms); with the real page 123 to 125 frames
+  (p95 30 ms), title and menu showing. Chromium and Firefox are unchanged. Something in the page's
+  CSS over the canvas (the dimming layer, shadows, the title's gradient text) costs this WebKit
+  build a compositing pass; an iPhone may pay the same. Find which rule, with the lab switches or
+  by removing rules in a scratch copy, and whether it still costs after ENTER (HUD only).
+- **`npm run smoke -- --phone` runs Chromium only** (T13's executor): a start-up fault that showed
+  only in WebKit with touch emulation passed every check and was caught by eye. Add a WebKit
+  phone run if it is cheap.
+- **The engine reads the canvas's client size twice a frame** (review 2, finding 16): measured at
+  6 to 8 microseconds with the CPU slowed six times and left; no forced layout was seen.
+- **`release()` in the camera** calls `document.exitPointerLock` where a browser may not have it
+  (T13's executor): harmless today because it is only reached after a lock.
+
 ### Reconciled with what was built (orchestrator, 2026-12-06)
 
 Where a line here disagrees with the sections below, this wins; the code wins over both.
