@@ -10,7 +10,7 @@ task branches are pushed.
 | Setting | Value |
 |---|---|
 | Branch cycle | Direct commits on `main` |
-| Who commits, and when | During the first build, up to tag `synthwave-city-64k-v1.0.0`: the orchestrating agent commits each finished unit on its own, at the operator's standing request (the go-claude-go run started 2026-12-06). During a parallel wave only the orchestrator commits. After the release: only when the operator asks |
+| Who commits, and when | Only when the operator asks. (The standing request of the go-claude-go run, under which the orchestrating agent committed each finished unit, ended with the release, tag `synthwave-city-64k-v1.0.0`, on 2026-12-07.) During parallel work only the committing agent runs git commands that write |
 | Commit unit | One finished plan milestone or task |
 | Id scheme | The subject opens with what the commit belongs to: `T05: ` or `T05 M2: ` for a plan's work, `RUN: ` for the run's own files (the design, the run log, the governance files; listed in `plans/README.md`). Enforced by `commit-msg` |
 | Attribution | Off |

@@ -221,6 +221,7 @@ fault of the change. Added when they happen.
 | I-04 | 2026-12-06, waves 1 and 2 | Twice (T03, T10) an executor's Bash command contained `python -`, which waited on standard input and was moved to the background until the executor stopped it | Minutes; no file was harmed | Closed. Later briefs forbid commands that read standard input |
 | I-05 | 2026-12-06, wave 2 | A browser launched by a T10 scratch script used Playwright's default profile in the system temporary folder instead of one under `.tmp/` | Nothing; the browser was closed and the profile is Playwright's own throwaway | Closed. Later briefs say to pass a profile or use `scripts/lib/browser.mjs` |
 | I-03 | 2026-12-06, design phase | The measuring run took 88 minutes, so the design was put to the operator with the CPU and audio baselines still open; the approval summary said so | R6 rows (c) and (d) had no baseline figure at approval | Closed at 17:25: figures filed, `architecture.md` §5.3 and D-14 |
+| I-10 | 2026-12-07, the squeeze (T16) | The squeeze's executor left two stray files (`10`, `11`) in the build root from a scratch import and deleted them; its `browser-test.mjs --dump` overwrote T02's scratch folder `.tmp/T02/assembled/`; its first per-switch cost run (4 terser sets by 8 packer settings by 80 jobs) was far too slow and was stopped and redone with the shipping set only | Minutes; no tracked file was harmed (the tree was clean at the orchestrator's commit) | Closed |
 
 ## Progress
 
@@ -271,6 +272,7 @@ Units of work as they were checked and committed by the orchestrator. Times are 
 | 2026-12-07 10:50 | **More billboards are in (D-31), and review round 7's four findings are fixed.** For seed 1984 the city has 1,594 billboards and banners where the original has 1,000 (1.5 to 1.6 times across six seeds); the original's are all where the original puts them (the golden digests of every stage pass unchanged). A visit with `?q=low` no longer overwrites the saved tier; an unrelated error no longer keeps the sound off; the governor retries a higher scale within 50 s at most. The file is 65,462 bytes, 74 under the cap | `01425e6`, `a261646`, `9dcd519`, `7c828c6`, this row's commit | The orchestrator ran `npm run gate` (GATE OK; 65,462 bytes), `npm run smoke` (SMOKE OK in three engines), `npm run smoke -- --phone` (under load the scale falls and recovers; a tier step survives a reload) and `npm run input` (INPUT OK with the new scenarios); pushed |
 | 2026-12-07 13:08 | **T16 (the squeeze) is done: 65,404 bytes, 132 under the cap, with 16 picture switches turned back on.** The lossless squeeze took 2,580 bytes out through the build tools alone (no module edited): shader declarations merged, frequent shader words through macros, shaders hoisted side by side, a fourth terser set, each set packed at full strength. The ladder spent 2,522 on ranks 1 to 10, 12 and 13: shop rooms and shapes, hull detail, rooms with glass and reveal, ring signs, clouds, lamp posts, horizon lights, glazing bars, helipads, car trim, crossings and stop bars, colour fringing. Off: hero detail, sway, lamp pools, every menu extra and radio rung. Phone views cost 2 more draws and 5,800 to 10,400 more triangles (the lamp posts). All 26 pairs re-rendered: similarity rose in 25 | `2cb53ed`, `057ea70`, `e90d84c`, `42149a1`, this row's commit | The orchestrator ran `npm run gate` (GATE OK; 65,404 bytes, room 132), `npm run smoke` (SMOKE OK; first frame Chromium 1,385 ms, Firefox 6,562, WebKit 6,997: about 15% up, the added shader text), `npm run smoke -- --phone` (SMOKE OK) and `npm run input` (INPUT OK); opened the re-rendered `street` and `canyon-phone` pairs: shop fronts show rooms and neon shapes, lamp posts stand, crossings are drawn, facades have glass; a puddle in the build's street view is larger than the original's (the known puddle difference) |
 | 2026-12-07 14:10 | **Review round 8 is closed and the second stranger's pass is in.** Round 8: eight findings fixed, one left as the original's look, three not fixed (the Reviews table). The file is 65,412 bytes, 124 under the cap. Stranger's pass 2 (one opus agent that read no source, its own copy of the file at `e297157`; Chromium on the GPU at two sizes, phone emulation portrait and landscape, Firefox, WebKit): 14 findings, no page error and no network request in any engine. Checked by the orchestrator one by one: "flies through buildings" is the camera at its 1.8 m stand-off looking into the lit rooms now switched on (its pictures show the room behind the mullions; the same as the earlier pass, `plans/T12-camera.md`); "the city ends when you climb" matches the original in the `far` pair (1,500 m); "Q, E and the arrow keys do nothing" is false (held 1.5 s each in the packed file, 63 to 82% of the picture changed against 5.7% with no key: `.tmp/R8b/keys.mjs`); the first Escape after a mouse drag in free flight not opening the menu was seen in headless Chromium only, where Escape under pointer lock is known not to behave as in a browser (the handler is the original's): it stays a human check. The rest are known or cosmetic (Decisions) | `47a2cd7`, `5bbc5d2`, `08bada9`, this row's commit | The orchestrator ran `npm run gate` (GATE OK; 65,412 bytes; `verify` now with the release's terser set), `npm run smoke` (SMOKE OK; first frame Chromium 1,428 ms, Firefox 6,372, WebKit 6,727), `npm run smoke -- --phone` (SMOKE OK) and `npm run input` (INPUT OK); read the three shipped-source diffs; checked that `shop()` takes no derivative and samples no texture |
+| 2026-12-07 14:26 | **T17 (the release) is done and the run is closed.** `docs/release/synthwave-city-64k.html` is the gated build byte for byte: 65,412 bytes, 124 under the cap, sha256 `b14ed43e97fd3983c0ef27a64bcb2e1375e4accd488de79db9c457c9c6f5d59e` (three builds alike: the fix executor's, the orchestrator's, the release executor's two). `README.md`, `docs/FIDELITY.md` (159 features: 100 kept, 41 simplified, 18 cut; no `signature` or `supporting` feature cut) and `THIRD-PARTY-NOTICES.md` are written. The release executor found two claims that went past their checks, both corrected: the shader proof is pixel for pixel in Chromium only, and the camera's input scenarios drive a development harness (the page's drive the packed file). Every plan is `done` | `36f9f3a`, `ad53ca3`, `ee2919b`, `21e2aa3`, this row's commit | The orchestrator read the README; compared the release copy's hash with `dist/`; read `scripts/input.mjs` and `tests/app/lib.mjs` to settle which scenarios drive the packed file; then ran the gate over the committed tree (the Closeout table) |
 
 ## Resumptions
 
@@ -283,19 +285,54 @@ Units of work as they were checked and committed by the orchestrator. Times are 
 
 | | |
 |---|---|
-| Finished | |
+| Finished | 2026-12-07 14:26 (Pacific). Started 2026-12-06 15:47; stopped for the operator from 06:35 to 08:08 on 2026-12-07 |
 | Release tag | `synthwave-city-64k-v1.0.0` |
-| Gate | |
-| Usage at finish | |
-| Tools installed on the machine | |
+| Gate | `npm run gate` over the committed tree, run by the orchestrator at the release commit: GATE OK; 65,412 bytes, room 124 |
+| Usage at finish | 7-day meter 27% (this session's own file, `usage-log/latest-<session id>.json`, read 14:26; 2% at the start); that file gives the session's metered cost as 582.80 USD. The statusline cache was stale (its last write was 2026-12-06 15:44), so there is no second reading. Whether the figure includes the subagents and Codex is not known |
+| Tools installed on the machine | None. `npm ci` inside the build folder only (development packages in `node_modules/`); browsers came from Playwright's existing cache; nothing was added to it |
 
-**Design drift** (`git diff synthwave-city-64k-design-1 -- architecture.md`): the approved
-changes by their DC id, and the starting values that moved.
+**Design drift** (`git diff synthwave-city-64k-design-1 -- architecture.md`: 60 lines added, 16 removed).
 
-**Verified, and how.**
+- **No row under "What is agreed" changed** (A1 to A10 and R1 to R10 are word for word as approved; the diff touches none of them).
+- **DC-01** (the one design change request): how R6 (b) is measured. The operator chose "Full clock (Recommended)"; R6's text is unchanged; recorded as D-28.
+- **On the operator's word during the run:** D-25 (at the phone checkpoint the run stops if no answer comes shortly) and D-31 (more billboards than the original).
+- **Starting values that moved, decided by the orchestrator and logged (D-14 to D-32):** module budgets (the plan 4,200 to 4,500; audio 5,500 to 6,500; holograms 7,000, 8,200, then 8,450; the camera 7,600 then 8,100; air traffic 9,000; street life 7,400), so the table no longer sums under the cap and the measured file decides; the baseline's CPU, audio and overdraw figures, which arrived after approval and gave R6 (c) and (d) their numbers; post passes 14 (was "at most 13"); scene and bloom targets stay half float and bloom keeps seven levels; the governor has no GPU probe and aims at 30 when uncapped; switched-off picture features come back in the order the pictures rank them, not by class; the squeeze's room 128 (the plan said 256).
+- **Facts corrected from observation:** the site count for seed 1984 (2,287, was "2,094"), with the plan proven equal to the original stage by stage.
+
+**Verified, and how.** (`README.md`, "What was checked, and what was not", has the same list for a reader.)
+
+- R1: the gate fails above 65,536 bytes; the release copy is 65,412 bytes and equals the gated build (sha256); it opens from `file://` in Chromium on the GPU, Firefox and WebKit with no error and no request (`npm run smoke -- --file`), and so did the second stranger's copy.
+- R2: golden digests of every stage of the plan for six seeds, in Node and three engines (T02); unchanged by the extra billboards.
+- R3: `docs/FIDELITY.md` (159 features; all 29 `signature` features present, seven of them simplified) and 26 pairs beside the original, each looked at (`docs/compare/`).
+- R4: every menu extra and radio rung is off before any picture feature; `docs/SIZE.md`.
+- R5: touch-first emulation starts at Medium with a 60 cap, the resolution falls under load and returns, the saver gives 30 (`npm run smoke -- --phone`); on the operator's phone 60.0 frames a second at full size (before the squeeze).
+- R6: triangles 1.8% of the original's; GPU time 15% at full clock (DC-01), 47% as busy time a second; main thread 96%; audio nodes 1.4 to 4 a second against 42 to 178 (`docs/PERF.md`, measured before the squeeze).
+- R7: 95% of frame intervals at or under 6.2 ms at 2560 x 1440, High (the development page, before the squeeze).
+- R8: the packed file equals the unminified sources pixel for pixel at 16 views, now built with the release's own minifier set (`npm run verify`).
+- R9, R10: 94 input checks (the page's on the packed file, the camera's on a development harness); the messages, a lost context, a hidden page and reduced motion by scenario.
+- Review: Codex (`gpt-6.2-astra`, read back from every round's header), 8 rounds, 106 findings; two stranger's-eyes passes by a Claude agent that read no source, 14 findings each.
 
 **Not verified, and why.**
 
+- **The release file on the operator's phone.** The phone ran the candidate of 08:09 (65,388 bytes) and a lab build with every picture switch on. Since then: the governor's rule changed (reviews 6 and 7), 16 picture switches came on, the shaders are written through `#define` macros, and review 8 changed two shaders. Emulation and three desktop engines are the evidence; the Mali compiler has not seen these shaders.
+- Safari and an iPhone (none available; Playwright's WebKit has no Web Audio): the Silent-switch condition of the approval is declared in the page and unverified.
+- The sound by ear (measurements only; the operator reported no audio issue on the phone).
+- Heat beyond one ten-minute run; R6 and R7 after the squeeze (the tables predate it; the phone views gained 2 draws and 5,800 to 10,400 triangles).
+- Controls by hand on a desktop or a phone, in particular Escape under pointer lock in a real browser.
+- Pixel equality of the shaders in Firefox and WebKit (they compile, link and draw; not compared).
+- The first frame within 1 s on this desktop: about 1.4 s in Chromium (not met), 6.3 to 6.7 s in Firefox and WebKit.
+
 **Unfinished or uncertain.**
 
+- Off for the cap: the hero ships' detail (250 to 298 bytes), craft sway (104), lamp pools (144), eleven unranked details, two of five stations and the per-station instruments, every menu extra. 124 bytes are free.
+- One searchlight in the `sun` view stands at another angle than the original's; cause not found.
+- Known limits left: a 30 Hz tick under the 60 cap ends at Low; a rotation on the exact frame of a tier step stores one tier lower; a few added billboards overlap another panel (one on the default tour at about 11 s); the sideways phone menu scrolls with no cue.
+- Differences that need code, listed in `docs/compare/README.md`: puddle shapes, the straight lamp post, two-sided car bodies, adverts repacked per tier, the ring and cone under the plaza solids.
+
 **Waiting on the operator.**
+
+- A second look on the phone at the release file (`docs/release/synthwave-city-64k.html`): it has not run there. The orchestrator adds no tailnet mapping by itself; the one of this morning was at the operator's request and was removed.
+- Whether the added billboards are the right amount, and whether the one overlap on the tour bothers.
+- The matching "more billboards" change in the original Synthwave City (public; a push there redeploys its page): proposed, not done. This run wrote nothing outside its own folder.
+- A row for this build in the workspace's `CLAUDE.md`: proposed in the closeout report, not written.
+- A licence, and whether the repository ever goes public: the operator's decisions. None was made.
