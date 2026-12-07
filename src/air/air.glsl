@@ -290,8 +290,13 @@ void main() {
 // Trail segments a craft: 4 cross-sections curving with the past weave near, 2 (straight) in the FAR
 // program and without FEAT_SWAY; and the smallest a light is drawn, pixels.
 
-#if defined(FEAT_SWAY) && !defined(FAR)
+// Plain #ifdef only: the build decides FEAT_ lines alone, and `#if defined(FEAT_X)` is never true.
+#ifdef FEAT_SWAY
+#ifdef FAR
+#define TRAIL 1
+#else
 #define TRAIL 3
+#endif
 #else
 #define TRAIL 1
 #endif
@@ -464,7 +469,9 @@ void main() {
     float level = 2.6, streak = 0.5, aspect = 1.0;
     float ph = fract(uTime.x * 1.5 + seed + step(3.5, mode) * 0.5);
     float flash = step(ph, 0.07) + step(0.15, ph) * step(ph, 0.22);
-    if (mode > 0.5 && mode < 1.5) {
+    if (mode < 0.5) {
+      // Steady: level 2.6.
+    } else if (mode < 1.5) {
       ph = fract(uTime.x * 0.8 + m.z + seed);
       level = mix(1.5, 0.1 + 8.0 * (step(ph, 0.07) + step(0.15, ph) * step(ph, 0.22)), uLook.z);
       streak = 1.0; aspect = 2.0;

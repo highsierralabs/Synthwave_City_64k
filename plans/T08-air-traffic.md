@@ -325,6 +325,27 @@ Evidence (2026-12-07, Chromium 156 on the RTX 4070 SUPER unless said):
   0.023, top 0.035 / 0.027 / 0.026; 6x canyon 0.263 / 0.209 / 0.189, high 0.225 / 0.177 / 0.177,
   top 0.218 / 0.178 / 0.182. The bounds (0.03 and 0.2 ms) are met by the later runs and not by the
   first; most of the time is the engine's `laneSpan` (four planes and a `hypot` per lane, 160 lanes).
+- [x] 2026-12-07 review round 1, findings 3 and 14 (`.tmp/review/r1-findings.md`), both confirmed
+  and fixed in `src/air/air.glsl`:
+  - 3: `#if defined(FEAT_SWAY) && !defined(FAR)` is not resolved by the build (only plain
+    `#ifdef FEAT_X` lines are), so `TRAIL` was 1 in every program: near craft drew one straight
+    trail segment, the headlamp in part 2 and the strobe three times (parts 3 to 5); the mirror drew
+    a headlamp and a strobe in two trail slots. Now nested `#ifdef FEAT_SWAY` / `#ifdef FAR`.
+    Pictures `shots/R1/air-near-{orig,before,after}.png` (cam 4483,110,6200,0.3,0.45, t 12) and the
+    crop `shots/R1/air-near-stack.png`: after, the near craft's trails curve with the weave as the
+    original's do; vertices unchanged (95,124 main, 5,376 mirror: the same submission).
+  - 14: hero light mode 0 (steady: freighter flank, side and mast lights, airship belly, patrol
+    wing lights) fell into the mode-2 pulse branch (0.5 to 3.7). The chain now starts with an
+    empty `mode < 0.5` branch, as the original's `if (mode < 0.5) level = 2.6`. Freighter sequence
+    `node tests/air/herocam.mjs --type 0 --frames 4 --dt 0.555 --layers air`, crops in
+    `shots/R1/f14/hull-after.png`: the flank dots steady in all four frames, as the original's.
+  - New `tests/air/glsl.test.ts`: no `FEAT_` name survives `resolveGlsl` (failed on the old guard),
+    and the light-mode chain evaluated per mode: mode 0 changes no level (failed on the old chain,
+    and on a first wrong fix, `mode > 1.5 && mode < 2.5`, which sent mode 0 to the police strobe).
+  - Bytes (`npm run size -- air`, back to back): finding 3 -22 marginal / -24 file; finding 14
+    0 to -6 marginal, file unchanged. Every `.glsl` in `src/` searched: the only other `#if` that is
+    not a plain `#ifdef`/`#ifndef` is `#if TRAIL > 1` (air.glsl), on a local macro, decided by the
+    GLSL compiler as intended.
 
 ## 9. Surprises and discoveries
 
@@ -401,6 +422,9 @@ Evidence (2026-12-07, Chromium 156 on the RTX 4070 SUPER unless said):
   not written. What stands in its place: craft records equal the original's packer for three
   seeds and three densities (14 unit tests), and craft and ships sit where the original's do in
   every compared view. The fidelity pass (T15) checks motion with sequences.
+- 2026-12-07 (review round 1): finding 14 fixed by an empty first branch rather than a guard on
+  the pulse branch: the chain's later `mode < 4.5` would otherwise catch mode 0 (the police
+  strobe). Matches the original's chain branch for branch.
 
 ## 11. Contract change requests
 
