@@ -119,6 +119,7 @@ baseline figure yet.
 | When | The operator's words | What it changes |
 |---|---|---|
 | 2026-12-06 20:15 | "It's getting late for me. When my phone test is called for I may not be available immediately. When the time comes if I don't reply shortly let the work come to a graceful stop and I will pick this back up when I can." | The phone checkpoint (`architecture.md` §6.3, decision D-25): the question is asked once; with no answer shortly, the run stops cleanly instead of carrying on with other work. "Cleanly" means: no agent left running, every finished unit committed, the gate run, the tree pushed to the private remote, the servers stopped, and a row under Resumptions saying where to pick up. The local server for the phone is not left running overnight; it is started again on resumption |
+| 2026-12-07 08:11 | "Resume", then, given the phone steps and told to add their own mapping: "Can you set this up on Tailnet? I am not on my local network currently." | The orchestrator added the mapping itself, for this test, on the operator's word: `tailscale serve --bg --http=5210 http://127.0.0.1:5210` (tailnet only; no funnel exists or was added). Checked: the lab page answers 200 over the PC's tailnet name. It is taken off again (`tailscale serve --http=5210 off`) when the test is over. The standing rule (the operator adds mappings; a run adds none) is unchanged for everything else |
 
 ## Design changes
 
