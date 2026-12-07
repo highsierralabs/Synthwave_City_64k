@@ -169,9 +169,10 @@ function recent(sec: number): [number[], number[]] {
   return [ms, cpu];
 }
 
-/** Percent of fence readings past 60% of the target interval (the retired governor probe's test). */
+/** Percent of fence readings past 60% of the target interval (the retired governor probe's test).
+ *  The target is the governor's: the cap, or 30 a second uncapped (review round 7, finding 8). */
 function share(a: number[]): string {
-  return a.length ? f1(100 * a.filter((x) => x > 600 / (S[S_CAP] || 60)).length / a.length) : 'n/a';
+  return a.length ? f1(100 * a.filter((x) => x > 600 / (S[S_CAP] || 30)).length / a.length) : 'n/a';
 }
 
 function renderer(): string {
@@ -414,7 +415,8 @@ function finishBench(): void {
   bench = null;
   const now = performance.now(), sec = (now - b.t0 - b.hid) / 1000;
   const tm = b.timer, fm = b.fence;
-  const long = b.ms.filter((x) => x > 1400 / (S[S_CAP] || 60)).length;
+  // Long against the governor's target: the cap, or 30 a second uncapped (review round 7, finding 8).
+  const long = b.ms.filter((x) => x > 1400 / (S[S_CAP] || 30)).length;
   lastSummary = [
     `SC64K LAB BENCH (${window.LABSET == 'release' ? 'release switches' : 'all picture switches'}) ${new Date().toISOString().slice(0, 16)}Z`,
     ...(b.hid > 0 ? [`INTERRUPTED: page was hidden for ${f1(b.hid / 1000)} s (hidden ${b.hides}x); that time is left out and the bench ran that much longer`] : []),

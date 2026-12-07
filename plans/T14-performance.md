@@ -290,6 +290,26 @@ these wait for M5. Each is to be confirmed by a failing test before it is fixed.
   (a `#` in a file name breaks the server's index link): a local tool serving three files the
   build wrote.
 
+### Review round 7: not fixed
+
+Review round 7 (`.tmp/review/r7-findings.md`, the reviewer's text in `.tmp/review/r7-out.txt`)
+found eight; 1 and 4 are fixed in T13, 5 and 8 here (Progress). The orchestrator left these four,
+for the reasons given in the findings file:
+
+- **2.** A display or power mode that ticks at 30 while the cap is 60 (the touch default) reads as
+  load: Low in 5.3 s, stored. True, and not new (every rule so far aimed at the cap). The page
+  cannot tell a 30 Hz tick from a device drawing 30 on a 60 Hz display by intervals alone; a guard
+  ("the scale steps did not help") costs code the file has no room for. A known limit, for the
+  README and the decisions list. The 30 fps saver in the menu makes the target 30.
+- **3.** Nineteen good frames and one 650 ms stall, again and again (20.7 a second uncapped): the
+  scale steps up. Any clip has such a pattern; a stall of 650 ms every second is not render load
+  the scale could cure, and stepping up there does no harm.
+- **6.** A resize after a successful step up restarts the age, so a later step down counts as a
+  failed step up: one doubling (10 s instead of 5 s) once. With finding 5's ceiling the cost is
+  bounded.
+- **7.** One-second frames: first cut after 25 s, tier after 53 s. At 250 ms a frame it is 6 s and
+  15 s; a device drawing one frame a second is past what the governor can help.
+
 ## 6. Validation and acceptance
 
 - `npm run check:task -- T14` exits 0; the governor's unit tests pass and were seen failing.
@@ -525,6 +545,33 @@ another task's path is one logged step that can be reverted alone.
   - M2 re-run, main thread (`npm run measure ... --only frame,cpu`): 0.443 ms a frame at 1x (96% of
     the original's), 2.252 at 6x (72%); 41 draws, 37,512 triangles. GPU time, audio and start-up
     not re-run (the governor does not change the frame drawn on an unloaded tour).
+- [x] 2026-12-07 10:30 **Review round 7, finding 5** (`.tmp/review/r7-findings.md`), by the
+  orchestrator's executor: the calm spell has a ceiling. New test in `tests/gov/rule.test.ts`
+  ("governor rule, review round 7", 5: the reviewer's case, 33.33 ms at 1.0 and 16.67 ms at 0.9 at
+  a 60 cap, eight failed retries, then the load clears), seen failing on the rule as round 6 left
+  it: `AssertionError: expected 1279.9833333333333 to be less than or equal to 61` (seconds back to
+  1.0: the reviewer's 1,280 s). Fix in `src/gov/rule.ts`: `calm = wentUp && n < 300 ? Math.min(3e3,
+  calm * 2) : 300`, so the spell runs 300, 600, 1,200, 2,400, then 3,000 intervals (50 s at a 60
+  cap) however many retries fail. After: back to 1.0 in 3,000 frames, 50.0 s (`.tmp/R7/back.ts`);
+  round 6's test 4 now sees 15 retries in 40,000 frames with gaps 624, 1,224, 2,424, then 3,024
+  each (it asserted fewer than 8 retries, which only an unbounded doubling gives: restated,
+  Decision log). `npx vitest run tests/gov`: 24 passed. Bytes, back to back from 65,462: `Math.min(3e3,
+  calm * 2)` **0** (65,462); `Math.min(3600, ...)` +8; `Math.min(2400, ...)` +8 (65,470 each);
+  `calm < 2e3 ? calm * 2 : calm` (ceiling 2,400) +6. The smallest kept.
+- [x] 2026-12-07 10:30 **Review round 7, finding 8** (DEV only, `dev/lab/index.ts`): the uncapped
+  bench judges "long" (`1400 / (S[S_CAP] || 30)`) and the fence cutoff (`600 / (S[S_CAP] || 30)`)
+  against the governor's uncapped target of 30 a second, not 60. No test (as asked); `npm run lab`
+  built both lab files and `node tests/gov/lab-review5.mjs` said LAB OK (15, 14, M5 both files, 13).
+  No shipped bytes (the lab is not the product).
+- [x] 2026-12-07 10:40 **Acceptance for review round 7 (with T02's extra billboards, D-31, and
+  T13's findings 1 and 4), run on the final tree, 65,462 bytes, room 74:** `npm run gate` **GATE
+  OK** (`.tmp/R7/gate2.txt`; the first run failed in T10's `tests/holo/pack.test.ts`, the panel
+  count pinned before D-31: `plans/T02-city-plan.md` Progress); `npm run smoke` **SMOKE OK**
+  (Chromium p95 6.2 ms, Firefox 6.1, WebKit 30.0, 128 frames); `npm run smoke -- --phone` **SMOKE
+  OK** (60.0 frames a second at 672 x 1497; load 50,625 to 604 px and back in 0.5 s; load 202,500:
+  380 px in 3.5 s, stored tier 0, 380 x 848 after a reload); `npm run input` **INPUT OK** (94
+  checks, e-review6 and e-review7 included); `npm run lab` then `node tests/gov/lab-review5.mjs`
+  **LAB OK**. Nothing left listening on ports 5210 to 5239.
 
 ## 9. Surprises and discoveries
 
@@ -798,6 +845,13 @@ here, 2026-12-07):
   not the number of intervals, so the first frame after each return (interval 0, rightly left out
   of the interval statistics) is counted (14). Not checked by a script (the summary prints neither
   the fence's maximum nor the interval count); the lab review script's remaining checks pass.
+- 2026-12-07 (review round 7, finding 5; the orchestrator's executor) **The calm spell's ceiling is
+  3,000 intervals,** inside the orchestrator's 2,400 to 3,600 and the smallest form measured
+  (`Math.min(3e3, calm * 2)`, 0 bytes). **Round 6's test 4 restated, not loosened in intent:** it
+  asserted fewer than 8 retries in 40,000 frames and every gap above 1.8 times the last, which
+  holds only for an unbounded doubling, the defect round 7 found. It now asserts the doubling up to
+  the ceiling, gaps of at least 3,000 from there (more than five of them), none above 3,100, and
+  fewer than 16 retries (15 seen).
 
 ## 11. Contract change requests
 

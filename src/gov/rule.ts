@@ -19,7 +19,9 @@
 // step or resize: the scale steps up 0.1, never above the top, and not at all when it is at the
 // top (finding 8: the step that changed nothing restarted the wait). The calm spell is 300
 // intervals, doubled each time a step up fails, so a scale that is too much under an unchanged
-// load is retried ever more rarely (finding 4: every 334 frames). The tier is never stepped up.
+// load is retried ever more rarely (finding 4: every 334 frames), up to 3,000 intervals (50 s at a
+// 60 cap), so that once the load clears the scale comes back within a minute however often it
+// failed (review round 7, finding 5: 1,280 s after eight failures). The tier is never stepped up.
 //
 // Waiting: nothing moves before the app says the city is being flown (govWait), nor in the first
 // 120 intervals of the cap after it, nor in the 30 after a step or a resize (govSized); while
@@ -37,7 +39,8 @@ let n = -1 / 0;
 /** The smoothed frame interval over the target; 1 while waiting. */
 let a = 1;
 /** The calm spell a step up waits for: 300 intervals, doubled each time a step up fails (a step
- *  down within 300 intervals of it), back to 300 at any other step down (review round 6, 4). */
+ *  down within 300 intervals of it) up to 3,000, back to 300 at any other step down (review round
+ *  6, finding 4; the ceiling round 7, finding 5). */
 let calm = 300;
 /** 1 when the last step was up. */
 let wentUp = 0;
@@ -62,6 +65,6 @@ export function govRule(ms: number, cap: number, s: number, lo: number, hi: numb
   const x = Math.min(5, ms * (cap || 30) / 1e3);
   a = (n += x) < 30 ? 1 : a + (x - a) / 30;
   return a > 1.25
-    ? (calm = wentUp && n < 300 ? calm * 2 : 300, wentUp = n = 0, s > lo ? Math.max(lo, s - 0.1) : 0)
+    ? (calm = wentUp && n < 300 ? Math.min(3e3, calm * 2) : 300, wentUp = n = 0, s > lo ? Math.max(lo, s - 0.1) : 0)
     : n > calm && a < 1.05 && s < hi ? (n = 0, wentUp = 1, Math.min(hi, s + 0.1)) : s;
 }

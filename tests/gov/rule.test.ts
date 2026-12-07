@@ -341,10 +341,14 @@ describe('governor rule, review round 6', () => {
       if (r) s = r;
     }
     // Round 5's rule went back to 1.0 every 334 frames (119 times here). Each retry now waits at
-    // least twice as long as the one before.
+    // least twice as long as the one before, up to the ceiling of 3,000 intervals that review round
+    // 7 (finding 5) put on the calm spell; from there every gap is that long (round 6 asserted
+    // fewer than 8 retries in 40,000 frames, which only an unbounded doubling gives; now 15).
     const gaps = retries.slice(1).map((x, k) => x - retries[k]!);
-    expect(retries.length).toBeLessThan(8);
-    expect(gaps.every((g, k) => k == 0 || g > gaps[k - 1]! * 1.8)).toBe(true);
+    expect(retries.length).toBeLessThan(16);
+    expect(gaps.every((g, k) => k == 0 || g > gaps[k - 1]! * 1.8 || g >= 3000)).toBe(true);
+    expect(gaps.filter((g) => g >= 3000).length).toBeGreaterThan(5);
+    expect(Math.max(...gaps)).toBeLessThan(3100);
     // The load goes: the next retry succeeds and the scale stays at the top.
     const after = feed(Array(40000).fill(16.67), 60, s, 0.6, 1);
     expect(after[after.length - 1]).toBe(1);
@@ -394,5 +398,39 @@ describe('governor rule, review round 6', () => {
       sized();
       expect(rule(100 / 3, 60, 0.6, 0.6, 1)).toBe(0.6);
     }
+  });
+});
+
+// Review round 7 (plans/T14-performance.md, Progress): seen failing on the rule as round 6 left it.
+
+describe('governor rule, review round 7', () => {
+  it('5: after any number of failed retries the calm spell has a ceiling: once the load clears, the scale is back within about a minute at a 60 cap', () => {
+    // The reviewer's case: 33.33 ms at 1.0 and 16.67 ms at 0.9 (cap 60), as on a real device the
+    // interval depending on the scale the frame was drawn at; eight failed retries, then the load goes.
+    let s = 1, changed = false, i = 0;
+    const retries: number[] = [];
+    for (; retries.length < 8 && i < 2e6; i++) {
+      if (changed) sized();
+      const r = rule(s > 0.95 ? 33.33 : 16.67, 60, s, 0.6, 1);
+      changed = r != s;
+      if (r > 0.95 && s < 0.95) retries.push(i);
+      if (r) s = r;
+    }
+    expect(retries.length).toBe(8);
+    // Each failed retry falls back to 0.9 within a few frames; wait for that.
+    for (let k = 0; k < 100 && s > 0.95; k++, i++) {
+      if (changed) sized();
+      const r = rule(33.33, 60, s, 0.6, 1);
+      changed = r != s;
+      if (r) s = r;
+    }
+    expect(s).toBeCloseTo(0.9, 9);
+    // The load clears: both scales now draw at 60. Round 6's rule waited 300 * 2^8 intervals
+    // (1,280 s); now at most the ceiling, which is 3,600 intervals or less (60 s at 60).
+    if (changed) sized();
+    const after = feed(Array(100000).fill(1000 / 60), 60, s, 0.6, 1);
+    const back = after.findIndex((x) => x > 0.95);
+    expect(back).toBeGreaterThan(0);
+    expect(back / 60).toBeLessThanOrEqual(61);
   });
 });
