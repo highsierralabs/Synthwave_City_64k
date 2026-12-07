@@ -431,6 +431,8 @@ packed bytes as `npm run size` measures them (the build repeated with that modul
 | T05 ground | 5,000 | 9,090 | | T12 camera | 4,300 | 11,390 |
 | T06 buildings | 8,500 | 13,726 | | T13 app | 2,900 | 4,461 plus 5,300 of page |
 | T07 street | 6,800 | 16,241 | | T14 governor | 500 | n/a |
+
+T10 was raised to 7,000 on 2026-12-06 (D-19); the table shows the starting values.
 | | | | | **Sum** | **64,000** | reserve about 600 on paper; see D-16 |
 
 The picture's budgets are 40 to 60% of the original's packed size, which comment stripping,
@@ -680,6 +682,7 @@ nothing else runs while one of them is editing.
 | D-16 | 2026-12-06: the audio budget is 6,500, provisionally | T11 measured 6,482 (5,840 with its four switches off). After wave 1 the file is 16,010 bytes with the core 1,360 and post 550 under their budgets, so the paper reserve understates the room. R4 decides at the squeeze: the radio's switches go before any picture feature |
 | D-17 | 2026-12-06: scene and bloom targets stay half float on every tier; the mirror is the 32-bit float format | T03 measured it: the 32-bit format steps by more than a level in the blue of every mood's sky ramp, and both renderers truncate when writing it, which darkened the bloom by 1.6 levels on average; on the mirror the difference was 0.15 levels |
 | D-18 | 2026-12-06: bloom keeps the original's seven levels on every tier, and its first step reads 36 scene texels per half-size pixel | T03: six levels differed from seven by 4.5 levels where the rule allowed 1.5; keying each bilinear tap lost the bloom of thin lines, the exact 36-texel form matches the original's sums. T14 weighs the fill cost on a phone |
+| D-19 | 2026-12-06: the holograms' budget is 7,000, provisionally, with every motif, the copy's sublines, tickers and wire solids behind switches | The advert generator alone measured 4,802 (the plan had guessed 2,640) and shows the original's advert in the original's cell; panels with their art are a signature feature. Mid-wave the whole build is a few thousand bytes over the cap before cuts, so the squeeze will choose among finely switchable features in R4's order instead of this task cutting blind |
 | D-12 | Review rounds are done by Codex (`gpt-6.2-astra`); browser testing by a Claude agent that wrote none of the code | The operator's standing direction for these builds; Codex cannot drive a browser on this machine |
 
 ## 10. Open risks
