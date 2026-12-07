@@ -110,7 +110,7 @@ export function cameraInit(el: HTMLElement, onAction: (action: number) => void):
     }
     camStep(dt, time);
     cameraSpeed = speed;
-  });
+  }, 1); // the camera's update: first, and the view is computed right after it (engine addUpdate)
   el.style.touchAction = 'none';
   addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;

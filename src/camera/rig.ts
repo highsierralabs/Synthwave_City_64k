@@ -13,7 +13,7 @@ import {
   ACT_FREE, ACT_MUTE, ACT_TOUR, ACT_VIEW, CB_HEIGHT, CB_N, CELL, CELL_HEIGHT_UNIT, CELLS, FOV, LM_CX, LM_CZ,
   LM_HEIGHT, LM_N, LM_X, LM_Z, P, P_FOV, P_PITCH, P_ROLL, P_X, P_Y, P_YAW, P_Z, S, S_MODE, S_MOTION, S_SEED, TILE,
 } from '../contracts';
-import { FEAT_GAMEPAD, FEAT_PHOTO, FEAT_VIEWS } from '../features';
+import { FEAT_GAMEPAD, FEAT_PHOTO, FEAT_STATS, FEAT_VIEWS } from '../features';
 import { cells, collide, heightAt, landmarks, megaCount, plazaCount } from '../plan/index';
 import { hashInts } from '../rand';
 import { angle, clamp, smoothstep, tileDelta, TOUR, tourSample, tourStart } from './tour';
@@ -30,8 +30,9 @@ const DEG = Math.PI / 180;
 // ---- input: written by the listeners (index.ts) through the functions below -------------------
 /** Held keys, bit i for KEYS[i] (i under 12). */
 let keys = 0;
-// Without FEAT_PHOTO the P key is left to the browser: '-' matches no key code.
-const KEYS = ('KeyW KeyS ArrowUp ArrowDown KeyD KeyA KeyE KeyQ ArrowLeft ArrowRight ShiftLeft ShiftRight KeyM KeyH KeyT ' + (FEAT_PHOTO ? 'KeyP' : '-') + ' KeyR').split(' ');
+// Without FEAT_PHOTO the P key is left to the browser, and without FEAT_STATS the H key: '-' matches
+// no key code.
+const KEYS = ('KeyW KeyS ArrowUp ArrowDown KeyD KeyA KeyE KeyQ ArrowLeft ArrowRight ShiftLeft ShiftRight KeyM ' + (FEAT_STATS ? 'KeyH' : '-') + ' KeyT ' + (FEAT_PHOTO ? 'KeyP' : '-') + ' KeyR').split(' ');
 /** Action keys, ACT_MUTE + index. */
 
 /** Fingers down, oldest first (the first one steers), and where each was last seen. */

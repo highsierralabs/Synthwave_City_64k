@@ -436,6 +436,15 @@ browser process is left before reporting. Nothing outside this folder is written
     pose it left to the viewpoint with no collision, exactly as the original's `updateEase`
     (`src/camera/rig.ts` at 9e8f90c, lines 596-616: no `collide` call), which only checks the
     viewpoint itself (`viewpoints.ts`). No requirement is broken; no change.
+- [x] 2026-12-07 (T00's review-fix executor, round 1, finding 2, by the orchestrator's brief): the
+  camera's update is registered with `addUpdate(fn, 1)` (`src/camera/index.ts`, one line), so the
+  engine runs it before every other update and computes the view right after it; the street and
+  air lists are then filled against the frame being drawn instead of the previous one. Evidence and
+  bytes in `plans/T00-foundation.md` Progress, 2026-12-07.
+
+- [x] 2026-12-06 (orchestrator, a defect reported by T13) With `FEAT_STATS` off the H key was
+  still taken and did nothing. `KEYS` in `rig.ts` now holds `KeyH` only with `FEAT_STATS`, the way
+  `KeyP` follows `FEAT_PHOTO`. `npm run check` and `npm run input` pass.
 
 ## 9. Surprises and discoveries
 
