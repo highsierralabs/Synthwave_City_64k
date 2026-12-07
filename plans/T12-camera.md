@@ -485,6 +485,15 @@ browser process is left before reporting. Nothing outside this folder is written
   still taken and did nothing. `KEYS` in `rig.ts` now holds `KeyH` only with `FEAT_STATS`, the way
   `KeyP` follows `FEAT_PHOTO`. `npm run check` and `npm run input` pass.
 
+- [x] 2026-12-07 (review round 3, finding 9, executor for the orchestrator; FEAT_GAMEPAD is off in the
+  release, so the shipped file is unchanged) A pad the page saw before `cameraInit` installed its
+  `gamepadconnected` listener was never polled, because `pads` counted events. New unit test in
+  `tests/camera/index.test.ts` (getGamepads lists a pad, no event): failed first (phase 0, not 3),
+  passes now. `pads` is now 1 once a pad has been seen: from `getGamepads()` at init (optional
+  call: Firefox has no getGamepads in an insecure context) or a connection event; the disconnect
+  listener is gone, because every poll zeroes the pad first (round 2, finding 11; that test still
+  passes, its disconnect now dispatched to no listener).
+
 ## 9. Surprises and discoveries
 
 - **The camera is about twice its budget as the original is built.** The original's camera is

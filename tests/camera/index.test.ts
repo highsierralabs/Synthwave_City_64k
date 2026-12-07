@@ -43,6 +43,38 @@ describe('gamepad and the menu', () => {
     }
   });
 
+  // Review round 3, finding 9: a pad that connected before cameraInit installed its listener (its
+  // gamepadconnected event went unheard) is still polled: getGamepads already lists it.
+  it('a pad connected before cameraInit flies the camera without a connection event', async () => {
+    vi.resetModules();
+    const updates: ((dt: number, time: number) => void)[] = [];
+    vi.doMock('../../src/engine', () => ({ addUpdate: (fn: (dt: number, time: number) => void) => updates.push(fn) }));
+    const button = { value: 0, pressed: false };
+    const stick = { axes: [0, -1, 0, 0], buttons: Array.from({ length: 8 }, () => button) };
+    vi.stubGlobal('matchMedia', () => ({ matches: false }));
+    vi.stubGlobal('addEventListener', () => {});
+    vi.stubGlobal('window', globalThis);
+    vi.stubGlobal('document', { addEventListener: () => {}, pointerLockElement: null });
+    // Chromium lists four slots, empty ones null.
+    vi.stubGlobal('navigator', { getGamepads: () => [null, stick, null, null] });
+    try {
+      const c = await import('../../src/contracts');
+      const plan = await import('../../src/plan/index');
+      c.S[c.S_SEED] = 1984;
+      plan.buildPlan(1984);
+      const rig = await import('../../src/camera/rig');
+      const cam = await import('../../src/camera/index');
+      const el = { style: {}, addEventListener: () => {} } as unknown as HTMLElement;
+      cam.cameraInit(el, () => {});
+      cam.cameraInput(true);
+      for (let i = 1; i <= 30; i++) updates[0]!(1 / 60, i / 60);
+      expect(rig.phase).toBe(3);
+    } finally {
+      vi.unstubAllGlobals();
+      vi.doUnmock('../../src/engine');
+    }
+  });
+
   // Review round 2, finding 11: with two pads connected, one usable and one with fewer than four
   // axes, disconnecting the usable one must not leave its last stick values applied (the count of
   // connected pads stays above zero, so the disconnect handler alone did not clear them).
@@ -83,7 +115,7 @@ describe('gamepad and the menu', () => {
       expect(rig.phase).toBe(3); // the stick took the camera into free flight
       // The usable pad goes; the small one stays (getGamepads keeps a null in its slot).
       connected = [null, small];
-      listeners.gamepaddisconnected!();
+      listeners.gamepaddisconnected?.(); // the browser fires it; the camera need not listen (round 3)
       step(300); // let the flight's speed settle (it eases)
       const x = c.P[c.P_X]!, z = c.P[c.P_Z]!, yaw = c.P[c.P_YAW]!;
       step(60);

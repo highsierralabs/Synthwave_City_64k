@@ -24,6 +24,7 @@ let inputOn = 1;
 let lastMenu = -1e9;
 let locked = 0;
 let releasing = 0;
+/** 1 once a gamepad has been seen; from then on the update polls getGamepads. */
 let pads = 0;
 
 /** The menu, once per Escape: the browser may report one press twice (the key, and the pointer
@@ -141,8 +142,12 @@ export function cameraInit(el: HTMLElement, onAction: (action: number) => void):
     if (inputOn && wheel(e.deltaY * (e.deltaMode == 1 ? 16 : e.deltaMode == 2 ? 400 : 1), e.ctrlKey)) e.preventDefault();
   }, { passive: false });
   if (FEAT_GAMEPAD) {
-    addEventListener('gamepadconnected', () => pads++);
-    addEventListener('gamepaddisconnected', () => --pads || pad(0, 0, 0, 0, 0, 0, 0));
+    // Polled once a pad has been seen: one the page saw before this listener (its event went
+    // unheard; review round 3, finding 9) or one that connects later. A disconnect needs nothing:
+    // each poll zeroes the pad first. getGamepads may be missing (an insecure context in Firefox,
+    // where no connection event comes either): the chain then stops at undefined.
+    pads = navigator.getGamepads?.().some((g) => g) ? 1 : 0;
+    addEventListener('gamepadconnected', () => (pads = 1));
   }
 }
 
