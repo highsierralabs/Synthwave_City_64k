@@ -242,8 +242,17 @@ one way of doing a thing is smaller than two.
   `precision`.
 - The uniform block needs no binding call: every block starts at binding point 0, where the
   engine keeps it [N: html]. A program never looks up a uniform by name at draw time.
-- Compile everything in `init`, before the first frame. A failure goes to `console.error` and
-  `window.__E`, and the layer draws nothing.
+- Compile everything in `init`, before the first frame. **`prog()` returns at once and the
+  programs link in the background; `run()` starts the loop when all are ready** (`ready(fn)` in
+  `gl.ts`). So an `init` must not ask anything of a program that waits for its link
+  (`getUniformLocation`, `getProgramParameter`, a draw): one such call made the other 26 programs
+  queue behind it and cost seconds. Look a uniform up at the first frame (`x0 ||= ...`). Boot
+  order: `boot`, every `init` back to back, `govInit`, `cameraInit`, `run`; nothing draws before
+  the loop starts. A failure goes to `console.error` and `window.__E` [O: T00 start-up work].
+- First frame from a fresh profile on this desktop: Chromium about 1.6 s, Firefox and WebKit about
+  7.5 s (neither compiles in parallel here), the original 1.9 s. Linking is nearly all of it: the
+  towers (765 ms alone), the air hulls and the ground disc are the heavy programs. `npm run smoke`
+  prints the time to the first frame and to its completion on the GPU [O: T00 start-up work].
 - **Never call `gl.getError`, `readPixels` or `finish` in a frame** [M]: each stalls the pipeline.
 - Geometry comes from `gl_VertexID` where it can. Per-instance data lives in the engine's instance
   store and is read in the vertex shader with `rec(n)` (§3); layers do not make their own instance
