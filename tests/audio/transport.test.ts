@@ -80,6 +80,38 @@ describe('transport', () => {
     expect(EMITTED.filter((v, i) => i % 3 === 1 && v === V_PAD).length).toBe(4);
   });
 
+  it('a switch brings in every pad chord still ringing with a beat left, a two-bar chord included', () => {
+    // Review round 1, finding 6: the quiet time in the second bar of a two-bar chord.
+    select(0, 1984);
+    begin(0.15);
+    run(0, 140);
+    const spb = 60 / bpm;
+    const heard = EMITTED.slice();
+    let checked = 0, twoBar = 0;
+    for (let q = 0; q < 64; q++) {
+      // Quiet times a quarter of a bar into bars 24 to 39 (and the other quarters).
+      const quiet = 0.15 + (24 + q / 4 + 0.03) * 4 * spb, t = quiet - 0.45;
+      let due = 0;
+      for (let i = 0; i < heard.length; i += 3) {
+        if (heard[i + 1] === V_PAD && heard[i]! < quiet && heard[i]! + heard[i + 2]! >= quiet + spb) {
+          due++;
+          if (heard[i + 2]! > 4 * spb) twoBar++;
+        }
+      }
+      select(0, 1984);
+      begin(0.15);
+      run(0, t);
+      EMITTED.length = 0;
+      station(0, 1984, t);
+      run(t, t + 1);
+      const came = EMITTED.filter((v, i) => i % 3 === 1 && v === V_PAD && Math.abs(EMITTED[i - 1]! - quiet) < 1e-9).length;
+      expect(came, `quiet ${quiet.toFixed(3)} s`).toBe(due);
+      checked += due;
+    }
+    expect(checked).toBeGreaterThan(0);
+    expect(twoBar).toBeGreaterThan(0);
+  });
+
   it('the clock smoother carries at most 50 ms and never runs backwards', () => {
     let last = -1;
     const samples: number[][] = [[1, 10], [1, 10.02], [1, 10.09], [1.06, 10.1], [1.05, 10.11], [1.05, 10.3], [1.2, 10.31]];

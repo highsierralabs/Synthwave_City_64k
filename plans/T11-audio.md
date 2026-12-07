@@ -449,6 +449,18 @@ per voice.
   import violations, plan 0 problems). Fidelity table filled. **Open: bytes 6,482 against 5,500
   and the render-time target** (Outcomes); status stays `in-progress` until the orchestrator
   decides.
+- [x] 2026-12-07 review round 1, finding 6 (`.tmp/review/r1-findings.md`), confirmed and fixed:
+  a station change sought to the bar in progress, so in the second bar of a two-bar pad chord
+  (started on the even bar) no chord came in until the next change of chord. The original does
+  the same (`player.ts` tune(): `createScheduler(song, bar in progress)`; its scheduler never
+  looks back a bar), although its own comment there and AUD-13 say the late-pad rule supplies
+  the chord at once. `seek()` (`src/audio/synth.ts`) now goes to the even bar at or before the
+  time (`& -2`); everything else of that bar is past and dropped as before, and the two-bar
+  chord comes in shortened. New test in `tests/audio/transport.test.ts` (64 quiet times in bars
+  24 to 39, station 0, seed 1984: every pad with a beat left still to ring is emitted at the
+  quiet time): failed before (quiet 75.647 s: 0 of 4), passes. Bytes (`npm run size -- audio`,
+  back to back): file 70,930 before and after; marginal +2 to +10 (noise of the shared context;
+  the `/ 8) * 32` form cost +16 in the file and was not kept).
 
 ## 9. Surprises and discoveries
 
@@ -549,6 +561,10 @@ per voice.
 - 2026-12-06 (orchestrator): plan set `done` with those two items open and recorded; the work
   itself passed its checks (the orchestrator re-ran `check:task` and `tests/audio/browser/live.mjs`:
   ALL PASS).
+- 2026-12-07 (review round 1, finding 6): deviate from the original's station-change seek and
+  start from the even bar. The original misses its own stated intent there (a chord "that still
+  has a beat to ring" is started at once, `player.ts` comment, AUD-13); the fix costs nothing in
+  the file, and the music is not compared note for note (§1.3).
 
 ## 11. Contract change requests
 

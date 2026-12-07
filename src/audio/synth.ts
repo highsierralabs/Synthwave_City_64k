@@ -429,9 +429,12 @@ export function hush(t: number): void {
   lastDuck = -1;
 }
 
-/** Moves the cursor to the start of the current station's bar in progress at time t. */
+/** Moves the cursor to the start of the current station's even bar at or before time t: a pad chord
+ *  of two bars starts on the even bar, so from there pump()'s late-pad rule brings it in (AUD-13's
+ *  "the late-pad rule supplies the chord at once"; the original starts at the bar in progress and
+ *  misses that chord in an odd bar). Everything else of the even bar is past and dropped. */
 export function seek(t: number): void {
-  pos = Math.floor(Math.max(0, t - startTime) / spb / 4) * 16;
+  pos = (Math.floor(Math.max(0, t - startTime) / spb / 4) & -2) * 16;
   made = -1;
   padIndex = 0;
 }
