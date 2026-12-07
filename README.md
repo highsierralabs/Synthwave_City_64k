@@ -6,8 +6,10 @@ to the original that fits in that size, and at much less work per frame, so that
 phone.
 
 **The file:** [`docs/release/synthwave-city-64k.html`](docs/release/synthwave-city-64k.html),
-**65,404 bytes, 132 under the cap** (`docs/SIZE.md`). No install, no server, no network request, no
-library, no asset file: the program is packed inside the page and unpacked by the browser.
+**65,412 bytes, 124 under the cap** (`docs/SIZE.md`). No install, no server, no network request, no
+library, no asset file: the program is packed inside the page and unpacked by the browser. The
+124 bytes left were not spent on another feature: the release file's shaders have not yet been
+compiled on a phone, and a fix there would need bytes.
 
 This repository is private, and no licence has been chosen for it.
 
@@ -101,13 +103,20 @@ comparison tool's guide, not a verdict):
   The billboards of the two missing stations show stand-in adverts.
 - Code differences: puddles lie in other places; on a phone at Medium they read as dark purple
   patches where the original's mirror the lit facades; the lamp post is straight where the
-  original's bends over the road; a few advert motifs differ.
+  original's bends over the road; a few advert motifs differ; one searchlight in the `sun` view
+  points at another angle (all 140 lit beams were measured equal to the original's; the cause of
+  this one was not found).
+- Shared with the original: from the 1,500 m ceiling the city's edge shows against the grid plain;
+  New reloads the page to the title.
+- In free flight, pressed against a tower, the camera stops 1.8 m off the wall and looks into the
+  lit rooms behind the glass, which can read as being inside the building.
 
 **One difference is on purpose.** There are more billboards than in the original: for seed 1984,
 1,594 billboards and banners where the original has 1,000 (1.5 to 1.6 times across six seeds), at
 the operator's request after the phone test, when the billboards felt sparse. The original's
 own are all in their places; the new ones are added after them. A few may cut through a roof
-billboard at a corner, as some of the original's own do.
+billboard at a corner, as some of the original's own do, and on the default tour, at about 11 s,
+one overlaps a large panel.
 
 **Cost per frame** (`docs/PERF.md`; measured on the build machine at the phone's viewport, Medium,
 on the tour, against the original measured the same way the same day; the file then was 65,356
@@ -154,10 +163,11 @@ alone and spent them on 16 picture features (`docs/SIZE.md`).
 was then run by an orchestrating agent with the `go-claude-go` skill, as 18 tasks (`plans/T00` to
 `plans/T17`), each with a plan that owns its paths and records its fidelity table, bytes, frame
 cost and what it did not verify. Claude agents wrote the code. Codex (`gpt-6.2-astra`), a different
-model family, reviewed it: 7 rounds, 94 findings. Most were confirmed by a test that failed
-first and then fixed; the rest were dismissed or left, each with its reason in the run log. A Claude agent that wrote none of the code used the
-page as a stranger would (one pass, 14 findings). The operator ran it on the phone once, mid-build.
-The record of the run is `docs/RUN_LOG.md`.
+model family, reviewed it: 8 rounds, 106 findings. Most were confirmed by a test that failed
+first and then fixed; the rest were dismissed or left, each with its reason in the run log.
+Twice, a Claude agent that wrote none of the code and read none of it used the page as a stranger
+would (14 findings each time; the second pass asked for no code change). The operator ran it on
+the phone once, mid-build. The record of the run is `docs/RUN_LOG.md`.
 
 **Commands** (Node 24; `AGENTS.md` has the full list):
 
@@ -173,28 +183,37 @@ npm run input      # every control with real mouse, key and touch events
 
 **Checked**, each by a command or a person, as recorded:
 
-- The size: the build fails above 65,536 bytes; two builds of the final tree give the same bytes
-  (`docs/SIZE.md`).
-- The file opens from disk in Chromium on the GPU, Firefox and WebKit, with no error and no network
-  request (`npm run smoke`, run log).
+- The size: the build fails above 65,536 bytes; two builds of the final tree give the same bytes,
+  and the release copy is byte for byte the gated build (sha256 `b14ed43e...c6f5d59e`,
+  `plans/T17-release.md`).
+- The release copy opens from disk in Chromium on the GPU, Firefox and WebKit, with no error and
+  no network request (`npm run smoke -- --file docs/release/synthwave-city-64k.html`).
 - The same seed gives the same city as the original, every stage hashed, for six seeds, in Node and
   in all three engines (`plans/T02-city-plan.md`).
 - The packed file draws the same pixels as the unminified sources at 16 fixed views (`npm run
   verify`, inside the gate).
-- Every shader compiles, links and draws the same in Chromium on Direct3D 11, Firefox and WebKit
-  with the macros the squeeze added (`docs/SIZE.md`).
-- Phone behaviour in emulation: Medium, 60 frames a second, the 30 saver, the resolution falling
-  under load and coming back (`npm run smoke -- --phone`, `docs/PERF.md`).
-- Every control with real events in Chromium (`npm run input`).
+- The shaders as shipped, with the macros the squeeze added: in Chromium on Direct3D 11 the
+  minified programs compile, link and draw the same pixels as their sources
+  (`node tools/glslmin/browser-test.mjs`, 28 programs, on the final tree); in Firefox and WebKit
+  the release file's shaders compile and link with no shader log (`npm run smoke`). Those two
+  engines were not compared pixel for pixel.
+- Phone behaviour in Chromium's phone emulation, on the final file: Medium, 60.3 frames a second
+  drawn while the display ticked 165 times; the resolution falling under load and coming back.
+  The 30 saver gave 30.0 a second on the development page (`npm run smoke -- --phone`).
+- The controls with real mouse, key and touch events in Chromium (`npm run input`, 94 checks): the
+  page's scenarios (title, menu, settings, touch buttons, sound, the review cases) drive the packed
+  file; the camera's (look and zoom on the tour, free flight, touch steering) drive a development
+  harness of the same sources. Each movement key was also held in the packed file and moved the
+  picture.
 - On the operator's phone: smooth, cool, no audio or visual issues (above).
 
 **Not checked, or known limits:**
 
 - **The release file has not run on the phone.** The phone ran the build of that morning, before
   the squeeze, and the lab build with every picture feature on. Since the squeeze the shaders are
-  written through `#define` macros; they were proven in three desktop engines, but the phone's
+  written through `#define` macros; they run in three desktop engines (above), but the phone's
   Mali shader compiler has not seen them. The governor's rule as changed after the phone test
-  (review rounds 6 and 7) has not run on the phone either.
+  (review rounds 6 and 7) and review round 8's two shader fixes have not run on the phone either.
 - **Heat** was measured once, for ten minutes, on one phone. The "before" figure is the operator's
   own earlier reading; the record does not say which build it came from.
 - **Safari and the iPhone** were never run: only Playwright's WebKit on Windows, which has no Web
@@ -202,11 +221,16 @@ npm run input      # every control with real mouse, key and touch events
   that it works on an iPhone is not verified.
 - **The sound** was checked by measurements (levels, clicks, timing, node counts); only the
   operator has listened.
-- **Start-up** on the build machine: first frame in 1.4 s in Chromium, against the design's
-  starting value of 1 s; 6.6 s in Firefox and 7.0 s in WebKit, which do not compile shaders in
-  parallel here. On the phone 2.5 s, measured before the squeeze.
+- **Start-up** on the build machine: first frame in about 1.4 s in Chromium, against the design's
+  starting value of 1 s; about 6.3 to 6.4 s in Firefox and 6.7 s in WebKit, which do not compile
+  shaders in parallel here (two smoke runs on the final file; not a timing taken on an idle
+  machine). On the phone 2.5 s, measured before the squeeze.
 - Controls were driven by script in Chromium only. No hand check of them on a phone or a desktop
-  is recorded (the camera plan's human checks are still open).
+  is recorded (the camera plan's human checks are still open). In particular, whether the first
+  Escape after a mouse drag in free flight opens the menu in a real desktop browser: in headless
+  Chromium it did not, but Escape under pointer lock does not behave there as in a browser.
+- On a phone held sideways the menu is taller than the screen and scrolls, with nothing to show
+  that it does.
 - Fill cost (beams, holograms, the mirror) was not measured: the tool could not read it for this
   build.
 - Known and left: a display or power-saving mode that runs at 30 while the cap is 60 reads as load,

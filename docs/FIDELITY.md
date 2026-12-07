@@ -30,7 +30,9 @@ name the check that ran.
 **The deliberate difference.** This build has more billboards than the original: for seed 1984,
 1,594 billboards and banners where the original has 1,000 (1.5 to 1.6 times across six seeds), at
 the operator's request after the phone test (design D-31, D-32). The original's own billboards are
-all in the original's places; the extra ones are added after them. It is not a defect and it is not
+all in the original's places; the extra ones are added after them. One of them overlaps a large
+panel on the default tour at about 11 s (the second stranger's pass; left, as the original's own
+panels overlap too). It is not a defect and it is not
 counted as a difference below; it is in `HOLO-01`'s row.
 
 ## Totals
@@ -197,7 +199,7 @@ and the browser scales it to the screen, instead of a final full-size pass.
 |---|---|---|---|---|---|
 | BEAM-01 | Megatower pillars | signature | simplified | Pillars, colour, thread and beat pulse as the original (half-width 5 radii instead of 8, the glow refitted to the same total); the shimmer is simplified (haze from one value noise instead of three, rays from two sines). The glow is a little narrower past about 3 radii | `high`, `away`, `mega` |
 | BEAM-02 | Plaza pillars | supporting | kept | As BEAM-01 | `plaza`, `sun` |
-| BEAM-03 | Roof searchlights | signature | kept | Since the maintenance pass the beams are seeded from the sites' 64-bit values, and 140 of 140 lit beams equal the original's at High (`plans/T09-beams.md`, Progress). T15 still saw one searchlight in `sun` at another angle; the cause is not settled in the record | `away`, `sun` |
+| BEAM-03 | Roof searchlights | signature | kept | Since the maintenance pass the beams are seeded from the sites' 64-bit values (T09's contract change request 1), and 140 of 140 lit beams equal the original's origin and look values at High (`plans/T09-beams.md`). One searchlight in the `sun` pair still stands at another angle; the cause was not found | `away`, `sun` |
 | BEAM-04 | Plaza searchlight rings | signature | kept | `FEAT_BEAM_RINGS` on | `plaza` |
 | BEAM-05 | Laser fans | supporting | kept | Flicker per beam in the vertex shader | `away`, `high` |
 | BEAM-06 | Emitter flares | supporting | kept | The streak 25% shorter, behind `FEAT_BEAM_STREAK`, on | `high`, `mega` |

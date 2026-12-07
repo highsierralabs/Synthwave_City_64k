@@ -1,7 +1,7 @@
 ---
 id: T17-release
 title: Release
-status: in-progress
+status: done
 depends_on: [T16]
 owns: [README.md, THIRD-PARTY-NOTICES.md, docs/FIDELITY.md, docs/release/**, plans/T17-release.md]
 reads: [architecture.md, AGENTS.md, docs/**, plans/**]
@@ -158,29 +158,105 @@ into the documents):
   12 MPL-2.0, 6 Apache-2.0, 2 BSD-3-Clause, 1 ISC, 1 BSD-2-Clause).
 - [x] 2026-12-07 (phase 1) `node scripts/plans-check.mjs --unowned`: OK. The four written files
   scanned for this machine's name, its account name, user-home paths and tailnet names: none.
-- [ ] Phase 2: refresh the numbers below that moved; M1 (the copy and its hashes); the acceptance;
-  Outcomes; `status: done`.
+- [x] 2026-12-07 (phase 2) The orchestrator declared the tree final at `44ff745` (review round 8
+  closed: 12 findings, 8 fixed, 1 left as the original's look, 3 not fixed; the second stranger's
+  pass: 14 findings, no code change; 65,412 bytes, 124 room; no switch changed). This task had the
+  serial window. Numbers refreshed in `README.md` and `docs/FIDELITY.md` (table below, "Phase 2"
+  column); BEAM-03's row and the README now say CCR 1 landed and the one `sun` searchlight's cause
+  was not found; the second stranger's findings are in the README's known limits and "what a
+  viewer can find"; HOLO-01's note has the overlap at about 11 s.
+- [x] 2026-12-07 (phase 2) M1. `npm run gate` over the committed tree (`git status` clean before
+  it): `dist/synthwave-city-64k.html  65,412 bytes   change 0   room under 65,536: 124`, every step
+  ok, `GATE OK` (`.tmp/T17/gate.txt`). Copied to `docs/release/synthwave-city-64k.html`.
+  `node .tmp/T17/hash.mjs`: both 65,412 bytes, sha256
+  `b14ed43e97fd3983c0ef27a64bcb2e1375e4accd488de79db9c457c9c6f5d59e`, the orchestrator's hash.
+  A second `npm run build` (EXIT 0, `change 0`; deflate 64,582 + overhead 830, terser D, minified
+  144,653): the gated build kept aside, the new `dist/` file and the release copy all three the
+  same hash, `SAME: every file has the same bytes`. `git check-attr -a
+  docs/release/synthwave-city-64k.html`: `binary: set`, `diff: unset`, `merge: unset`,
+  `text: unset` (`eol: lf` is listed but has no effect with `text` unset), so git does not touch
+  its line endings.
+- [x] 2026-12-07 (phase 2) Acceptance, each run by this task:
+  - `npm run smoke -- --file docs/release/synthwave-city-64k.html` (smoke takes `--file`, and does
+    not build then): 65,412 bytes; Chromium 156 on the RTX 4070 SUPER (D3D11) first frame 1,421 ms,
+    496 frames in 3 s, p95 6.2 ms; Firefox 157 first frame 6,317 ms, 496 frames, p95 6.1 ms;
+    WebKit 27.2 first frame 6,746 ms, 125 frames, p95 30.0 ms; every canvas 1280 x 720 with a
+    picture (mean 55.3, 55.7, 54.9 of 255); `SMOKE OK` (no console error, page error, shader log or
+    request other than the file).
+  - `node tools/glslmin/browser-test.mjs`: `PASS: 28 programs, every variant compiled, linked and
+    matched` (Chromium on the GPU only; seven corpus entries print "skipped (original does not
+    build)": their original text does not compile alone).
+  - `npm run smoke -- --phone --no-build` on the same `dist/` file: product 60.3 frames a second at
+    165.7 ticks, canvas 672 x 1497; saver 30.0 on the harness; the governor down to 0.90 and back in
+    0.5 s, Low in 3.5 s under the heavy load, Low kept after a reload; WebKit with touch first frame
+    6,739 ms; `SMOKE OK`.
+  - `npm run input`: 94 `ok` lines, none failing, `INPUT OK` (a DEV bundle of the sources, not the
+    packed file).
+  - `node .tmp/T17/ids.mjs`: 159 ids, 159 rows, no difference, totals agree, 53 switch states agree
+    with `src/features.ts`, `IDS OK: no difference`.
+  - `node scripts/plans-check.mjs --unowned`: OK (also inside the gate).
+  - The four written files and the plan scanned for this machine's name, its account name,
+    user-home paths and tailnet names: none (below).
+  - Every number in the README traced to its source (the next table).
 
-**Numbers to refresh in phase 2**, where each is written and where it comes from:
+**Numbers refreshed in phase 2**, where each is written and where it comes from:
 
-| Number (as written in phase 1) | Where it is written | Source |
-|---|---|---|
-| 65,404 bytes, 132 under the cap | `README.md` opening ("The file") | `npm run build` on the final tree; `docs/SIZE.md` "The answer" |
-| Two builds give the same bytes | `README.md` "Checked" | M1's own second build and hashes; `docs/SIZE.md` Reproducibility |
-| 16 picture switches turned on by the squeeze | `README.md` "Cost per frame" cautions and "How it was built" | `docs/SIZE.md` |
-| Which switches are off: hero detail, sway, lamp pools and eleven unranked; H, P, gamepad, typed city number, keys table; Starport, Plaza and the per-station instruments | `README.md` "Controls" (the "Not in this file" line), "What is in it" (the radio), "What a viewer ... can still find"; `docs/FIDELITY.md` rows naming a `FEAT_*` and its cost | `src/features.ts`, `docs/SIZE.md` "Every switch" (costs); `ids.mjs` fails on a row whose on/off no longer matches |
-| Ledger totals: 100 kept, 41 simplified, 18 cut; signature 22/7/0, supporting 34/15/0, subtle 17/5/14, none 27/14/4; by area 77/25/13, 11/4/2, 12/12/3; seven signature simplified | `docs/FIDELITY.md` Totals and its bullets; `README.md` "Feature by feature" | `node .tmp/T17/ids.mjs` |
-| 7 review rounds, 94 findings (16+18+11+8+17+16+8) | `README.md` "The run" | `docs/RUN_LOG.md` Reviews table, Findings column |
-| One stranger's-eyes pass, 14 findings | `README.md` "The run" | `docs/RUN_LOG.md` Progress, 2026-12-07 00:45 row, and the second pass's row when logged |
-| First frame: Chromium 1.4 s, Firefox 6.6 s, WebKit 7.0 s | `README.md` "Not checked" (start-up) | the run log's last `npm run smoke` row (13:08: 1,385, 6,562, 6,997 ms), or phase 2's own smoke run |
-| Pair similarities 98.2, 99.1, 98.7, 98.8 | `README.md` pairs table | `docs/compare/README.md`, T16 column (only if the pairs are re-rendered) |
-| +2 draws, 5,800 to 10,400 triangles in the phone views | `README.md` "Cost per frame" | `docs/SIZE.md` Frame cost |
-| 2,580 bytes taken out by the tools | `README.md` "How it was built" | `docs/SIZE.md` |
-| "The release file has not run on the phone" | `README.md` first "Not checked" bullet | the run log, if the operator runs it before the release |
+| Number (phase 1) | Phase 2 | Where it is written | Source |
+|---|---|---|---|
+| 65,404 bytes, 132 under the cap | **65,412 bytes, 124 under** | `README.md` opening | this task's gate and second build; `docs/SIZE.md` "The answer" |
+| Two builds give the same bytes | same, plus the copy's hash | `README.md` "Checked" | M1 above |
+| 16 picture switches turned on by the squeeze | unchanged | `README.md` "Cost per frame", "How it was built" | `docs/SIZE.md` "The answer" (no switch changed in round 8) |
+| Which switches are off | unchanged (25: 15 picture, 6 menu, 4 radio) | `README.md` Controls, What is in it, What a viewer can find; ledger rows | `src/features.ts`; `ids.mjs` checks 53 row states |
+| Ledger totals 100 / 41 / 18 and the rest | unchanged | `docs/FIDELITY.md` Totals; `README.md` "Feature by feature" | `node .tmp/T17/ids.mjs` |
+| 7 review rounds, 94 findings | **8 rounds, 106 findings** (16+18+11+8+17+16+8+12) | `README.md` "The run" | `docs/RUN_LOG.md` Reviews table, Findings column, summed by this task |
+| One stranger's pass, 14 findings | **two passes, 14 and 14** | `README.md` "The run" | `docs/RUN_LOG.md` Progress, 00:45 and 14:10 rows |
+| First frame 1.4 / 6.6 / 7.0 s | **about 1.4 / 6.3 to 6.4 / 6.7 s** | `README.md` "Not checked" (start-up) | this task's smoke of the release copy (1,421, 6,317, 6,746 ms) and the run log's 14:10 row (1,428, 6,372, 6,727 ms) |
+| Pair similarities 98.2, 99.1, 98.7, 98.8 | unchanged (pairs not re-rendered) | `README.md` pairs table | `docs/compare/README.md`, T16 column |
+| +2 draws, 5,800 to 10,400 triangles | unchanged | `README.md` "Cost per frame" | `docs/SIZE.md` Frame cost |
+| 2,580 bytes taken out by the tools | unchanged | `README.md` "How it was built" | `docs/SIZE.md` |
+| "The release file has not run on the phone" | unchanged, and round 8's two shader fixes added to it | `README.md` first "Not checked" bullet | the run log (no phone run after 08:38) |
 
-Numbers that are measurements of earlier files and stay as they are, each labelled with its file in
-the README: the R6 table (65,356 bytes; main thread on 65,420), R7's 6.2 ms (65,420), the phone's
-readings (65,388 and the lab build).
+**Every number in the README, with its source** (acceptance: "every number in the README is found
+in `docs/SIZE.md`, `docs/PERF.md` or a plan's Outcomes"; the run log and this task's own runs are
+named where they are the source):
+
+| README number | Source |
+|---|---|
+| 65,536-byte cap | `architecture.md` R1 |
+| 65,412 bytes, 124 room; sha256 `b14ed43e...` | this task's gate and builds (M1); `docs/SIZE.md` "The answer" |
+| The 124 not spent, and why | `docs/SIZE.md` "The answer" |
+| `DecompressionStream` since about 2023 | `architecture.md` §1.3 (`[N: html]`) |
+| Port 5210 on 127.0.0.1 | `AGENTS.md` Commands (`npm run serve`); `docs/PERF.md` (the phone test) |
+| 60 frames a second on touch; Medium; High on desktop | `architecture.md` R5; this task's phone smoke |
+| Drift back after 5 s | `plans/T12-camera.md` §3, CAM-07 |
+| Six viewpoints; 6.4 km grid; six seeds in three engines | `plans/T12-camera.md` (CAM-05); `architecture.md` §1.1; `plans/T02-city-plan.md` Outcomes |
+| Frame rate 30 / 60 / Display, 30 and 60 on a phone | `plans/T13-app-shell.md` fidelity table ("new" row) |
+| Stations 88.8, 93.3, 97.1 | `docs/original/behaviour.md` AUD-10; `src/features.ts` (`FEAT_STATIONS5` off) |
+| 159 features; 100 / 41 / 18; seven signature simplified; 115 picture, 77 / 25 / 13 | `docs/FIDELITY.md` (`ids.mjs`) |
+| 26 pairs; similarities 98.2, 99.1, 98.7, 98.8 | `docs/compare/README.md` (T16 column) |
+| Eleven unseen details | `docs/SIZE.md` "R4 kept" (the unranked switches) and `docs/compare/README.md` ranking |
+| 140 lit beams | `plans/T09-beams.md` Progress (maintenance pass) and fidelity row |
+| 1,500 m ceiling; 1.8 m stand-off; overlap at about 11 s | `docs/RUN_LOG.md` 14:10 row and "Decisions made for the operator" |
+| 1,594 against 1,000; 1.5 to 1.6 times; six seeds | `docs/RUN_LOG.md` 10:50 row; `architecture.md` D-31 |
+| 65,356 bytes; 37,500 / 2,106,429 (1.8%); 41 / 60 draws; 0.227 / 1.507 ms (15%); 159 / 336 ms (47%); 2.650 / 2.035 ms; 165 Hz | `docs/PERF.md` R6 table and Counts |
+| 0.443 / 0.460 ms (96%) on 65,420 bytes | `docs/PERF.md` "Re-run in M5"; `plans/T14-performance.md` Outcomes |
+| 1.4 to 4 / 42 to 178 audio nodes a second | `docs/PERF.md` R6 (d) and Audio |
+| 16 features; +2 draws, 5,800 to 10,400 triangles | `docs/SIZE.md` "The answer" and Frame cost; `plans/T16-squeeze.md` Outcomes |
+| 60.0 frames a second, 0.5% long, 2.5 s, a minute; 65,388 bytes; 81.5 and 87.8 F; ten minutes; the quote | `docs/PERF.md` "What the operator's phone showed" |
+| 2560 x 1440, p95 6.2 ms, budget 18, dev page | `docs/PERF.md` R7; `architecture.md` R7 |
+| 2,580 bytes | `docs/SIZE.md` "The answer"; `plans/T16-squeeze.md` Outcomes |
+| Design approved 2026-12-06; 18 tasks | `docs/RUN_LOG.md` Design approval; `plans/README.md` |
+| 8 rounds, 106 findings; two stranger's passes, 14 and 14 | `docs/RUN_LOG.md` Reviews table and Progress |
+| 16 fixed views (verify) | `AGENTS.md` Commands; the gate's `VERIFY OK` |
+| 28 programs | this task's `browser-test.mjs` run |
+| 60.3 frames a second at 165 ticks; 30.0 saver | this task's phone smoke |
+| 94 input checks | this task's `npm run input` |
+| First frame 1.4 / 6.3 to 6.4 / 6.7 s; design's 1 s; phone 2.5 s | this task's smoke and the run log's 14:10 row; `architecture.md` §5.6; `docs/PERF.md` |
+| 17,208 bytes | `architecture.md` (opening) |
+| Commit `9e8f90c` | `docs/original/README.md` |
+
+The R6 table, R7's 6.2 ms and the phone's readings are measurements of earlier files (65,356,
+65,420, 65,388 and the lab build) and stay as they are, each labelled with its file in the README.
 
 ## 9. Surprises and discoveries
 
@@ -205,6 +281,21 @@ readings (65,388 and the lab build).
 - With `FEAT_STATIONS5` off, the billboards of the two stations off the air are replaced by
   stand-in adverts (`src/holo/atlas.ts`), so HOLO-16 lost something to the radio's rung; no plan
   says so.
+- **Phase 2: where the four stand now.** 1 is corrected in `docs/SIZE.md` and in
+  `docs/compare/README.md`'s method line (25 off, 15 picture). 4 is annotated in `docs/SIZE.md`.
+  2 is corrected in `plans/T09-beams.md`'s fidelity row and in `docs/compare/README.md`
+  "Differences that remain", but two lines of `docs/compare/README.md` still carry the old text:
+  the `sun` pair's row ("until T09's CCR 1") and BEAM-03's row in its findings table ("once CCR 1
+  lands"). 3 is unchanged in T15's table (the ledger is right; T15's is a copy).
+- **The shader GPU proof runs in Chromium only.** `tools/glslmin/browser-test.mjs` launches
+  Chromium on the GPU and nothing else (its header and output), but `AGENTS.md` ("The squeeze")
+  and the phase 1 README said the macros were "proven in Chromium on D3D11, Firefox and WebKit".
+  What Firefox and WebKit show is that the release file's shaders compile and link there with no
+  shader log (`npm run smoke`); no pixel comparison runs in them. The README now says exactly that.
+- `npm run input` drives a DEV bundle of the sources (`scripts/input.mjs`), not the packed file; the
+  README says so. (Corrected by the orchestrator, 2026-12-07: that is true of the camera scenarios
+  only, `target = 'harness'`. The page scenarios in `tests/app/` open the packed file,
+  `PACKED` in `tests/app/lib.mjs`. The README line now says which is which.)
 
 ## 10. Decision log
 
@@ -224,6 +315,13 @@ readings (65,388 and the lab build).
   `simplified` by the rule above (SKY-09, GND-03, STR-08, BEAM-01, AUD-10, AUD-11, AUD-12), all
   present in the release, which is what R3 asks ("present"). The documents say so plainly; whether
   "kept" in section 5 means "present" is the orchestrator's call, put to it in the phase 1 report.
+- 2026-12-07 **The orchestrator's decision on it** (recorded in the run log's "Decisions made for
+  the operator"): section 5's "every `signature` feature must be kept" is read as the design's R3
+  words it, *present*. All 29 are present; the seven simplified ones stay listed as simplified.
+  The task does not stop on it.
+- 2026-12-07 (phase 2) **The README states checks at their real reach.** Where a check ran on a
+  development page or bundle rather than the packed file (the saver's 30, `npm run input`, R7), or
+  in Chromium only (the shader proof), the README says so beside the claim.
 - 2026-12-07 **How to open it on a phone.** The README says what the record shows (the operator
   opened it from `npm run serve` on the build computer) and that opening it from a phone's file
   manager was not tried, rather than repeating the design's promise. No tailnet detail is written.
@@ -237,4 +335,42 @@ None.
 
 ## 12. Outcomes and retrospective
 
-Not finished.
+Done, 2026-12-07.
+
+**Against Purpose.** The build can be handed over. `docs/release/synthwave-city-64k.html` is the
+gated build byte for byte: 65,412 bytes, 124 under the cap, sha256
+`b14ed43e97fd3983c0ef27a64bcb2e1375e4accd488de79db9c457c9c6f5d59e`, the same from the gate's build,
+a second build and the copy, and the same as the orchestrator's gate run. It opens from `file://`
+in Chromium on the GPU, Firefox and WebKit with no error and no request. `README.md` says what it
+is, how to open it, the controls the page actually offers, what is in it, how it compares with the
+original, how it was built and what was and was not checked. `docs/FIDELITY.md` has all 159 ids of
+the inventory: 100 kept, 41 simplified, 18 cut; no `signature` or `supporting` feature cut; seven
+`signature` features simplified and present (the orchestrator's reading of section 5, Decision
+log). `THIRD-PARTY-NOTICES.md` says nothing third-party ships and lists the development tools.
+
+**Bytes.** Budget 0; this task changed no source file. The file is what review round 8 left.
+
+**Frame cost.** Not changed by this task. The README quotes `docs/PERF.md` (measured on 65,356 and
+65,420 bytes, before the squeeze) and `docs/SIZE.md`'s added draws and triangles, labelled as such.
+
+**Fidelity.** The ledger is the fidelity table of the whole build (`docs/FIDELITY.md`).
+
+**Not verified.**
+
+- The release file on the operator's phone, or on any phone: not run (the README's first limit).
+- Pixel equality of the macro-written shaders in Firefox and WebKit: the GPU proof is Chromium only;
+  those two engines showed compile, link and a picture with no shader log.
+- The camera's controls on the packed file by scenario: `npm run input` drives them on a DEV
+  harness (the page's scenarios do drive the packed file; orchestrator's correction). The
+  orchestrator held each movement key in the packed file (`.tmp/R8b/keys.mjs`): each moved the
+  picture.
+- Timings: the smoke first-frame times are from runs on a machine not known to be idle.
+- That the README is readable in five minutes and trustworthy: the operator's human check.
+- Opening the file from a phone's file manager, Safari, an iPhone, the sound by ear: as the README
+  lists.
+
+**Retrospective.** Splitting the task in two kept the documents off the critical path while the
+last review ran, and the id script made the refresh cheap: it recounts the ledger and checks every
+switch a row names against `src/features.ts`, so a switch change after phase 1 would have failed it.
+The phase 2 runs caught two claims that went further than their checks (the shader proof's engines,
+the input runner's target); both came from wording carried over from the record, not from a run.
