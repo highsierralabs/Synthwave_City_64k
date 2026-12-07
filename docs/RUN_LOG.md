@@ -151,6 +151,9 @@ say in. One line each, with where the reasoning is.
 | 2026-12-06 | Firefox and WebKit are smoke-tested from Playwright's cached builds; nothing was installed for it | `architecture.md` §2.3, §6.1 |
 | 2026-12-06 | `npm run verify` shoots a differing pair a second time and fails only if the difference repeats: a one-level flicker of up to six pixels between loads of the same page was seen about once in twenty comparisons, cause not found. The sabotage test still fails | `plans/T00-foundation.md` Decision log, M5 |
 | 2026-12-06 | The canvas is drawn at the scene's resolution and the browser scales it to the screen, instead of a final full-resolution pass | `plans/T00-foundation.md` section 4.1; `plans/T03-post.md` |
+| 2026-12-06 | The city plan's budget raised 4,200 to 4,500 and the audio's 5,500 to 6,500 (provisional); the audio is still the first thing after menu extras to give bytes back | `architecture.md` D-15, D-16 |
+| 2026-12-06 | Scene and bloom targets stay half float on every tier (the cheaper format banded in the sky and darkened the bloom); bloom keeps seven levels | `architecture.md` D-17, D-18 |
+| 2026-12-06 | The audio's own target of half the original's render time was missed (about equal); not loosened, handed to the performance task. The agreed measure R6 (d) is met | `plans/T11-audio.md`, `plans/T14-performance.md` |
 | 2026-12-06 | Plans T01 to T13 were set `ready` against the contracts as built, with each executor amending its plan's Interfaces as its first step, instead of the orchestrator rewriting twelve plans by hand | this log, "Progress" |
 
 ## Incidents
@@ -176,6 +179,10 @@ Units of work as they were checked and committed by the orchestrator. Times are 
 | 2026-12-06 17:25 | The original's full frame-cost baseline filed | `ccad267` | read against the measuring agent's report |
 | 2026-12-06 17:39 | T00 foundation: all six milestones | `123284c` | the orchestrator ran `npm run gate` (GATE OK: 91 tests, hashes on the GPU, verify, plans-check), `npm run smoke` (three engines), `npm run size` (core 3,840 of 5,200), `check:task -- T00`, and opened a probe picture (towers with lit windows, the sun, their reflection in the mirror floor) |
 | 2026-12-06 17:41 | Pushed; wave 1 started: T01, T02, T03, T11, one Opus executor each | `91c8ef9` | gate green over the pushed tree |
+| 2026-12-06 18:05 | T02 city plan: done. R2 holds for six seeds | `2ea3ed9` | the orchestrator ran `check:task -- T02` (77 tests) and the golden generator (unchanged, same hash) |
+| 2026-12-06 18:10 | T03 post: built; its checks on the real sky and ground wait for them | `5a46196` | `check:task -- T03`; a probe picture through post opened (sun glow, vignette, reflections) |
+| 2026-12-06 18:13 | T01 reference tools: done | `157906f` | `check:task -- T01` (18 tests); a compare pair opened (the original above, this build still black); no server left listening |
+| 2026-12-06 18:50 | T11 audio: built and checked; closed by the orchestrator with its budget raised to 6,500 and its audio-thread load handed to T14 | see the next commit | `check:task -- T11` (14 tests); `tests/audio/browser/live.mjs` ALL PASS, including the playback-audio line before the audio context |
 
 ## Resumptions
 

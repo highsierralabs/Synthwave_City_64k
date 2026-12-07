@@ -316,6 +316,42 @@ per-frame CPU budget for the whole program is in §5; a layer's share of it is c
 - Dynamic indexing of a vector (`p[i]`) draws an ANGLE warning in every program; use swizzles
   [N: html].
 
+## The plan, post and the tools (learned in wave 1)
+
+- **Read the plan's arrays after `boot()`, every time.** Each export of `src/plan/index.ts` is a
+  module-level binding that `buildPlan` reassigns: do not cache one at module load [O: T02].
+- `buildPlan(seed)` leaves the shared random stream on its last fork. Anything that draws from
+  `src/rand.ts` afterwards (a layer's seeds, the tour, the music) seeds or sets its own stream
+  first [O: T02].
+- Site values are rounded to 32-bit floats; the original kept 64-bit on the CPU, so a CPU
+  calculation ported from it can differ in the last place. And browsers differ from each other in
+  the last bit of 64-bit maths (the original does too): never branch on exact float equality
+  [O: T02].
+- **`npm run size -- <module>` undercounts a module whose readers are still stubs** (unused
+  exports are dropped): the plan measured 3,880 alone and 4,458 with every export read [O: T02].
+  The size stub of a module is built from the `export` lines of its `index.ts`, so export from
+  there, not by re-export from another file.
+- **What a layer writes:** linear HDR, finite. Post turns NaN and infinity black per texel before
+  bloom, clamps negatives to 0 and caps at 4096. Bloom starts at luminance 0.82 and is full at
+  1.12, judged per scene pixel. Alpha is ignored everywhere [O: T03].
+- The mirror target is `R11F_G11F_B10F` on Medium and High: no alpha, no negatives, truncated on
+  write. Texture units 0 and 5 are post's; unit 5 still holds the scene into the next frame, so a
+  layer never samples `T5` [O: T03].
+- **`npm run compare -- --view street --layers sky,ground,<yours>,post`** writes the original above
+  this build to `shots/compare/` with a similarity number that is a guide only (thin features
+  barely move it). Layer names are this build's (`sky ground buildings street air beams holo
+  post`). A view exactly as listed reads the stored reference picture; any `--layers`, `--q`,
+  `--mood`, `--t` or `--size` renders the original live from a scratch copy and needs
+  `npm run ref:setup` once (already done on this machine; the copy is in `.tmp/ref/`). It serves
+  the original's harness on 127.0.0.1, ports 5231 to 5239, for the length of the command. Views
+  are in `tools/ref/views.json` with explicit cameras; `tools/ref/README.md` has the rest
+  [O: T01].
+- The original seeds its film grain from the frame counter, so its pictures differed between
+  runs until the reference tool pinned it; this build's grain comes from the time uniform, which
+  a frozen frame holds still [O: T01, T03].
+- Playwright's WebKit build here has **no Web Audio at all** (`AudioContext` is undefined), so no
+  audio check runs in it; Firefox's `OfflineAudioContext` has no `suspend()` [O: T11].
+
 ## Web Audio
 
 - Create or resume the `AudioContext` inside a gesture handler. One made earlier starts

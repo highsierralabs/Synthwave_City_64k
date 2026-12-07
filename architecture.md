@@ -427,11 +427,11 @@ packed bytes as `npm run size` measures them (the build repeated with that modul
 | T00 core, contracts, `common.glsl` | 5,200 | 7,248 | | T08 air | 5,800 | 15,285 |
 | T02 plan | 4,500 | 4,662 | | T09 beams | 3,000 | 5,624 |
 | T03 post | 2,400 | 2,978 plus a library | | T10 holo | 5,400 | 19,377 |
-| T04 sky | 3,200 | 6,088 | | T11 audio | 5,500 | about 21,000 |
+| T04 sky | 3,200 | 6,088 | | T11 audio | 6,500 | about 21,000 |
 | T05 ground | 5,000 | 9,090 | | T12 camera | 4,300 | 11,390 |
 | T06 buildings | 8,500 | 13,726 | | T13 app | 2,900 | 4,461 plus 5,300 of page |
 | T07 street | 6,800 | 16,241 | | T14 governor | 500 | n/a |
-| | | | | **Sum** | **63,000** | reserve about 1,600 |
+| | | | | **Sum** | **64,000** | reserve about 600 on paper; see D-16 |
 
 The picture's budgets are 40 to 60% of the original's packed size, which comment stripping,
 renaming and the loss of library glue are expected to cover with little cut [I]; holograms,
@@ -519,7 +519,7 @@ gives R6's rows (c) and (d) their figures [O]:
 | Triangles submitted per frame | 630,000 (30%) | 2,106,429 |
 | Draw calls per frame | 50 | 60 |
 | GPU time per frame on this desktop | 1.0 ms (45%) | 2.2 ms |
-| Full-screen post passes | at most 13, starting at half size | 15, starting at full size |
+| Full-screen post passes | 14: thirteen at half size or smaller, then the final one | 15, two of them at full size |
 | Main-thread time per frame | under 0.25 ms (45%); under 1.5 ms with the CPU slowed six times; no allocation | 0.555 ms; 3.97 ms at six times; 11.5 KB allocated |
 | Building the visible lists | under 0.1 ms of that | n/a |
 | Uniform calls per frame | one block upload per pass, a handful of samplers | 193 |
@@ -677,6 +677,9 @@ nothing else runs while one of them is editing.
 | D-13 | 2026-12-06: the iPhone silent-switch line is part of R9, not an optional feature | The operator's condition when approving design 1: "Web audio is off when the iPhone is set to Silent. So for Safari it needs be treated as playback audio." It is one statement and is never on a cut ladder |
 | D-14 | 2026-12-06, after approval: the baseline's CPU, audio, overdraw and start-up figures are in §5.3 and `docs/original/perf-baseline.md`; R6 (c) is measured against 0.555 ms a frame and (d) station by station against 42 to 180 nodes a second; GPU time is compared with vsync on | The measuring run finished after the design was approved. No agreed row changed: R6 was written as ratios against this baseline |
 | D-15 | 2026-12-06: the plan's budget is 4,500, not 4,200 | T02 measured 4,458 with every export read; R2 fixes the data and the collision code is kept. The reserve pays; the core came in 1,360 under |
+| D-16 | 2026-12-06: the audio budget is 6,500, provisionally | T11 measured 6,482 (5,840 with its four switches off). After wave 1 the file is 16,010 bytes with the core 1,360 and post 550 under their budgets, so the paper reserve understates the room. R4 decides at the squeeze: the radio's switches go before any picture feature |
+| D-17 | 2026-12-06: scene and bloom targets stay half float on every tier; the mirror is the 32-bit float format | T03 measured it: the 32-bit format steps by more than a level in the blue of every mood's sky ramp, and both renderers truncate when writing it, which darkened the bloom by 1.6 levels on average; on the mirror the difference was 0.15 levels |
+| D-18 | 2026-12-06: bloom keeps the original's seven levels on every tier, and its first step reads 36 scene texels per half-size pixel | T03: six levels differed from seven by 4.5 levels where the rule allowed 1.5; keying each bilinear tap lost the bloom of thin lines, the exact 36-texel form matches the original's sums. T14 weighs the fill cost on a phone |
 | D-12 | Review rounds are done by Codex (`gpt-6.2-astra`); browser testing by a Claude agent that wrote none of the code | The operator's standing direction for these builds; Codex cannot drive a browser on this machine |
 
 ## 10. Open risks

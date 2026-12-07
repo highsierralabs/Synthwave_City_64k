@@ -39,6 +39,23 @@ the phone, whose readings decide the final tuning.
   timer queries (Chromium on this desktop has them), audio nodes created per second, and frame
   intervals. `docs/original/perf-baseline.md` holds the original's numbers from the same tool.
 
+### Handed over by earlier tasks
+
+Open cost items found while building, for this task to measure and settle:
+
+- **The visible lists' cost with the real mix of sets** (T00): one set of 16,789 boxes cost 0.07
+  to 0.10 ms a frame with the CPU slowed six times; with eight or so cell-listed sets it is
+  expected to pass the 0.1 ms budget [I].
+- **Bloom's first step** (T03, design D-18): 36 texel fetches per half-size pixel, about 17
+  texture reads per scene pixel for the whole chain against the original's 12.7, though with no
+  full-size intermediate target. Whether that is a net win on a phone is not known.
+- **The audio thread** (T11): node creation is 2 to 3% of the original's, but the thread's load
+  is about the same (0.09 to 0.10 of its time against 0.08 to 0.13), because 30 oscillators run
+  even when silent. Lever named by the executor: one bank of four pad voices instead of two.
+- **Mipmapping the mirror every frame** (T03, T05): affordable on a phone or not.
+- **Uniform tier branches in the sky and ground shaders** (T04, T05): register pressure on a
+  phone; the plans allow splitting by define.
+
 ## 3. Scope
 
 Owned: `src/gov.ts`, `tests/gov/**`, `dev/lab/**`, `docs/PERF.md`. This task is also a **serial
