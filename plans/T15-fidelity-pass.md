@@ -45,6 +45,14 @@ at beside the original and settle (fix, or enter in the ledger with the reason):
   (`shots/STRANGER/t16_ghost_00.png`, `_06`, `_11`): a puddle, or a reflection that should not
   be there? The lamp post is straight where the original's bends (posts are switched off for the
   cap at the moment).
+- **Street** (review round 2's executor): car bodies are drawn two-sided (`state(TWO_SIDED)` in
+  `src/street/index.ts`), so from inside a bus the inner faces show
+  (`shots/R2B/pair-car7-ours.png`); the original culls them.
+- **Buildings** (the stranger's test, explained by review round 2's executor): flying up to a shop
+  front shows a flat dark wall where the original shows the room behind the glass
+  (`shots/R2B/pair-wall*`): `FEAT_BLD_SHOP_ROOMS` and `FEAT_BLD_ROOMS` are off for the cap. The
+  tester took it for flying inside a building. These two are the first picture switches worth
+  buying back.
 - **Air** (review round 1's executor): in the hero-ship views the original's freighter hull is a
   lighter purple than this build's.
 - **Holograms** (T10; the stranger's test): at viewpoint 6 (Plaza) the tester saw a light column
