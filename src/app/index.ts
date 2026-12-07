@@ -23,6 +23,7 @@ import { cpuMs, frameMs, frames, onLost, onTier, scale, setMood, setTier, tier }
 import { FEAT_CRT, FEAT_KEYS, FEAT_LOGO, FEAT_PHOTO, FEAT_SEED, FEAT_STATS, FEAT_VIEWS } from '../features';
 import { audioHidden, audioMute, audioStart, audioStation } from '../audio/index';
 import { cameraInput, cameraMode, cameraSpeed } from '../camera/index';
+import { govWait } from '../gov/rule';
 import { K_MARK, K_TIER, ON_AIR, parse, parseSeed, record, stepDown } from './settings';
 
 declare global {
@@ -154,6 +155,9 @@ function go(): void {
   // (review round 3, finding 6).
   el('o').inert = flag('R', true);
   cameraInput(true);
+  // The governor counts frames only while the city is flown, and not in the first 120 after each
+  // ENTER or Resume (review round 4: the menu alone slowed WebKit's frames and stepped the tier down).
+  govWait(-90);
   unfocus();
   hint();
 }
@@ -172,6 +176,7 @@ function openMenu(): void {
   el('o').inert = flag('R', false);
   if (FEAT_PHOTO) flag('P', false);
   cameraInput(false);
+  govWait(-1 / 0);
   enterButton.focus();
 }
 
@@ -240,10 +245,14 @@ export function appPage(): HTMLCanvasElement {
     'body{overflow:hidden;background:#06021c;color:#f3e9ff;text-align:center;-webkit-user-select:none}' +
     'canvas,o,w,h' + (FEAT_LOGO ? ',o:before' : '') + '{position:fixed;inset:0}canvas{width:100%;height:100%}' +
     'o{display:grid;align-content:safe center;justify-items:center;gap:1.4rem;padding:4vh 5vw;overflow:auto;' +
-    'background:linear-gradient(#06021cd0,#06021c40 40%,#06021ce8);transition:.6s}' +
+    'background:linear-gradient(#06021cd0,#06021c40 40%,#06021ce8);transition:opacity .6s}' +
     // The title's ornament (FEAT_LOGO): scanlines over the overlay, stripes and two glows on the title.
     (FEAT_LOGO ? 'o:before{content:"";z-index:1;pointer-events:none;background:repeating-linear-gradient(#0000 0 2px,#0003 0 3px)}' : '') +
-    '.R o,:not(.R)>w' + (FEAT_PHOTO ? ',.P w' : '') + '{opacity:0;visibility:hidden}' +
+    // Hiding fades for 0.6 s with visibility kept to the end (the hidden state's transition); showing
+    // makes it visible at once (the overlay's own transition is the opacity only), so the focus that
+    // openMenu gives Resume is not refused by an overlay still hidden at the start of its fade
+    // (review round 4, finding 6). The HUD hides in 0.6 s too.
+    '.R o,:not(.R)>w' + (FEAT_PHOTO ? ',.P w' : '') + '{opacity:0;visibility:hidden;transition:.6s}' +
     'e,f,k,j,z,c,t,l,h,button' + (FEAT_KEYS ? ',x,y' : '') + '{font-size:.8rem;letter-spacing:.2em;text-transform:uppercase}' +
     'e{letter-spacing:.6em;color:#19f0ff}f{color:#ffc9f3}' +
     'h1{background:' + (FEAT_LOGO ? 'repeating-linear-gradient(#0000 0 .085em,#06021c90 0 .105em) 0 62%/100% 46% no-repeat,' : '') +
@@ -352,33 +361,32 @@ export function appBoot(): void {
   if (stored[S_CAP]! >= touchFirst) S[S_CAP] = stored[S_CAP]!;
   mark = t;
   save();
-  // Saving on hide only from here, once every stored field is restored: before, a hidden page (or
-  // the no-WebGL2 page) wrote its defaults over the user's choices (review round 2, finding 6).
-  // Only on hiding: a tab coming back saved its stale settings over a newer tab's (review round 3,
-  // finding 4).
-  addEventListener('visibilitychange', () => {
-    const hidden = document.hidden;
-    audioHidden(hidden);
-    if (hidden) save();
-  });
+  // No save on hiding: every change of a stored field saves at once (choose, city, onTier, appBoot,
+  // appReady), and a save on hiding wrote a stale tab's settings over a newer tab's (review round 2,
+  // finding 6; round 3, finding 4; round 4, finding 2).
+  addEventListener('visibilitychange', () => audioHidden(document.hidden));
   onTier((x) => {
     keep = x;
     sync();
     save();
   });
-  onLost(() => flag('L', (stopped = true)));
+  // Not entered any more: Esc (appAction) must not enter the city behind the notice (review round 4,
+  // finding 5).
+  onLost(() => {
+    entered = 0;
+    flag('L', (stopped = true));
+  });
   canvas.addEventListener('webglcontextrestored', () => location.reload());
 }
 
 /** Called after run(), then once a frame until four frames are drawn: clears the mark, shows the
  *  menu with ENTER focused, and enters at once with ?autostart=1 (no gesture, so no sound). */
 export function appReady(): void {
-  if (frames < 4) {
-    // Not once stopped: after a context loss the loop has stopped and the fourth frame never comes
-    // (review round 2, finding 9); after a failure shown the menu must not replace it (round 3, 1).
-    if (!stopped) requestAnimationFrame(appReady);
-    return;
-  }
+  // Nothing once stopped: after a context loss the loop has stopped and the fourth frame never comes
+  // (review round 2, finding 9); after a failure shown the menu must not replace it (round 3, 1),
+  // even when the failure came after the fourth frame was drawn (round 4, finding 4).
+  if (stopped) return;
+  if (frames < 4) return void requestAnimationFrame(appReady);
   mark = -1;
   save();
   // A program that would not link (gl.ts ready() keeps its log in window.__E): the start-up failure

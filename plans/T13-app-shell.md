@@ -371,6 +371,45 @@ turned back on in one pass. Nothing outside this folder is written.
   After the fixes every check passes on `.tmp/R3/fix3.html` (65,428) and `fix3-allon.html`
   (70,930). `.tmp/R3/cross.mjs` ran 6, 2 and 1 in Chromium, Firefox and WebKit, desktop and phone
   emulation (448 x 998, ratio 3, touch): CROSS OK; pictures `shots/R3/cross-*`.
+- [x] 2026-12-07 Review round 4 (orchestrator's executor; findings 5, 4, 6, 2 here, 3 in T00's
+  engine, 1 and 7 in T12's camera, the orchestrator's G with T14, P in T07). New scenario
+  `tests/app/e-review4.input.mjs`, run first on the page before the fixes (`.tmp/R4/pre.html`,
+  release switches, 65,356; `pre-allon.html`, 71,122) with `.tmp/R4/run-one.mjs`: 5 "Q L" after
+  Esc behind the notice with one audio context made (?autostart=1, Esc, loss, Esc) and "Q L R"
+  (lost while running, Esc twice); 4 `["Q", "...could not be started..."]`, the menu over the
+  failure, with a microtask thrown at the end of the fourth drawn frame; 3 7,146 draw calls in the
+  second after the failure message (the final pass throwing every frame); 6 focus BODY at once
+  after Esc (BUTTON[m] on a phone), Enter did not resume, Tab from there went nowhere in the menu;
+  also in Firefox and WebKit, desktop and phone (`.tmp/R4/focus.mjs`, 12 of 12 failing: the
+  overlay's computed visibility was `hidden` at that moment); 2 the hidden unchanged tab stored
+  "0,2,0,1,0,..." over the other's "0,2,30,1,1,..."; G 1280 px and tier 2 at the menu went to
+  896 px and stored tier 1 after 14 s of 45 ms frames, tier 0 after ENTER (also WebKit with no
+  injected load, `.tmp/R4/wkmenu.mjs`: 896 px within 5 s at the menu, about 45 ticks a second,
+  stored tier 1 after ENTER); all on, 1 "SecurityError ... gamepad is disallowed" served from
+  127.0.0.1 with `Permissions-Policy: gamepad=()`, and 7 166 getGamepads calls in the second after
+  the last pad went. After the fixes every check passes on the release (`npm run input` INPUT OK,
+  83 ok) and all on (`.tmp/R4/fin-allon.html`, 71,178); `focus.mjs` FOCUS OK in the three
+  engines; `.tmp/R4/fade.mjs` shows the overlay still fading both ways (300 ms into hiding opacity
+  about 0.2 and visible, 300 ms into showing about 0.8 and visible) in the three engines.
+  The fixes:
+  - 5: `onLost` sets `entered = 0`, so Esc (`appAction`) has nothing to resume behind the notice.
+    Lost while running, the HUD stays until Esc or the touch menu button closes it; neither can
+    enter again (checked on a phone: the touch menu button then a tap where ENTER was).
+  - 4: `appReady` returns first thing once `stopped`, before the four-frame test.
+  - 6: the overlay's own transition is `opacity .6s`; the hidden state (`.R o`, and the HUD's)
+    carries `transition:.6s`. Showing makes the overlay visible at once, so `openMenu`'s focus
+    lands; hiding keeps it visible to the end of the fade, as before.
+  - 2: no save on `visibilitychange`. Every write of a stored field already saves: `choose`
+    (mood, detail, frame rate, sound, radio, screen), `city`, `onTier` (the governor's tier step),
+    `appBoot` (tier, cap, mark), `appReady` (the mark cleared). Nothing else writes those slots in
+    the product (`S[S_CRT]` from `?crt=` is DEV only).
+  - G: `go()` calls `govWait(-90)` (the governor counts again, 120 frames ignored), `openMenu()`
+    `govWait(-1 / 0)`; the rule starts held (T14's Progress).
+  Bytes, whole file at level max: 65,356 before, 65,404 after (+48), room 132. Each item taken
+  back out of the finished tree (`.tmp/R4/shares.mjs`; zopfli moves single numbers by 8 to 16,
+  so these overlap and do not add up): G 8, the CSS of 6 8, 5 8, 4 8, R4-3's engine change 16,
+  P 16, 2 0 (removing the save gained nothing measurable). Gamepad 0 (FEAT_GAMEPAD off: no
+  `getGamepads` in the shipped script).
 - [ ] Left for others: `npm run gate` with default switches (needs `src/features.ts`, T16 / the
   orchestrator); first frame within 1 s here and 3 s at CPU 4x (T00's start-up work; not met by
   Firefox and WebKit, 1,146 ms in Chromium; the 4x run not made); the human checks of section 6.
@@ -520,8 +559,24 @@ turned back on in one pass. Nothing outside this folder is written.
   - 4: save on `visibilitychange` only when hidden.
   - 11: the stats timer also skips while P is on (`FEAT_PHOTO &&`), inside `FEAT_STATS`: 0 bytes at
     the release.
-
-## 11. Contract change requests
+- 2026-12-07 Review round 4.
+  - 2: **the save on hiding is gone**, not narrowed. It only ever wrote what an earlier save had
+    already written, except when another tab had written since, which is the finding; every path
+    that changes a stored field saves at once (Progress lists them). A tab that changes something
+    still writes its whole record, so its other fields win over another tab's: that is the
+    record's shape (one string), not this finding, and is left.
+  - 5: **`entered = 0` on a loss**, not a check of `stopped` in `appAction`: `appFail` (the
+    window's onerror) also sets `stopped` after the menu, and a stray error there must not take
+    Esc-to-resume away. Not done: closing the HUD or stopping the radio on a loss (the radio plays
+    under the menu too; the HUD's buttons cannot enter again).
+  - 6: **CSS, not a deferred focus.** A focus after a timer or a frame depends on when each engine
+    starts the transition's clock; making the overlay visible at the start of showing is exact.
+    The HUD's hiding transition goes from 0.5 to 0.6 s (it shares the rule): not visible.
+  - G: **the app tells the governor** (`govWait` in `src/gov/rule.ts`, T14's) at the two places
+    that already switch the camera's input, ENTER/Resume and the menu. The camera could not do it
+    (design 3.3: camera imports only engine and plan). The app imports `../gov/rule` directly,
+    because `npm run size`'s stub of gov is made from `src/gov.ts`'s own `export` lines and does
+    not follow a re-export: under `size -- gov` the 10 or so bytes of `govWait` count to the app.
 
 - (Withdrawn: smoke waiting for the first frame. T00 made that change while this task ran.)
 - **To T12, `src/camera/rig.ts`:** `KeyH` in `KEYS` only with `FEAT_STATS`, as `KeyP` is with
