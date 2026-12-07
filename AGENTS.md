@@ -69,7 +69,9 @@ the software rasteriser and must be identical there (printed `same*`). There is 
 tolerance. The reason: on this GPU one page redrawing the same frame switches between two states
 over time (same `F`, `P` and `S`; a last-bit difference that post's grain hash turns into up to
 12 levels in thousands of pixels; the software rasteriser always gives one picture). The driver's
-cause was not found [O: T00 maintenance]. A whole-app `verify` takes about 80 s.
+cause was not found [O: T00 maintenance]. A whole-app `verify` takes about 80 s. **`npm run build`
+takes about 110 s since the squeeze** (it packs every terser set at the packer's full strength and
+keeps the smallest file), and the gate with it [O: T16].
 
 T01 creates these [I]:
 
@@ -429,7 +431,8 @@ per-frame CPU budget for the whole program is in §5; a layer's share of it is c
   holds the cap reads about 1 whatever the display, and one stall adds at most about 0.13. Above
   1.25 the scale steps down 0.1, at the tier's floor the tier; under 1.05, after a calm spell of
   300 intervals since the last step or resize, it steps up 0.1, never at the top of the range; a
-  step up that fails (a step down within 300 intervals of it) doubles the next calm spell. It
+  step up that fails (a step down within 300 intervals of it) doubles the next calm spell, up to
+  3,000 intervals (50 s at a 60 cap). It
   never steps a tier up. Its waits are counted in intervals of the cap, not frames: nothing moves
   until the app calls `govWait` (held while the title or menu shows; 120 intervals ignored after
   each ENTER or Resume: 2 s at a 60 cap, 4 s uncapped), nor for 30 after a step, a resize or the
@@ -466,6 +469,28 @@ per-frame CPU budget for the whole program is in §5; a layer's share of it is c
   be a sibling's. Bundle into your own `.tmp/T##/` [O: T09].
 - No command that waits on standard input (`python -`, `cat > /dev/null && ...`, a heredoc into
   an interpreter): it hangs in the background [O: T03, T07, T10].
+
+## The squeeze (learned in T16)
+
+- **Only a full-strength pack decides between two variants.** The quick size (zlib 9) ranked the
+  terser sets wrongly by 144 bytes; the build now packs each set and keeps the smallest [O: T16].
+- **A whole-file figure moves by up to about 100 bytes between near-identical inputs.** Choose a
+  set of switches by building that set, never by adding up single costs (`docs/SIZE.md`) [O: T16].
+- **The bytes were in the tools, not the modules**: 2,580 bytes came out with no module edited.
+  Putting like text side by side (every shader hoisted into one `let` at the top of the program,
+  `common.glsl` first) gained about 500; the shader minifier merging declarations, writing whole
+  numbers as ints and writing frequent words through `#define` macros gained about 970; source
+  golf after that gained nothing [O: T16].
+- **The shipped shaders now open with `#define` macros for frequent words, keywords included**
+  (`tools/glslmin/squeeze.mjs`). A macro name expands after a dot too, so no macro and no source
+  `#define` may be named like a swizzle letter; the minifier guards it and a test holds it. The
+  GPU proof (`node tools/glslmin/browser-test.mjs`, 28 programs) runs with the macros, as the
+  build does. Proven in Chromium on D3D11, Firefox and WebKit here; **not yet on the phone's
+  Mali compiler** [O: T16; the last part is a gap].
+- First frame on this desktop after the squeeze, with 16 more picture switches on: Chromium
+  1.4 s, Firefox 6.6 s, WebKit 7.0 s (before: 1.2, 6.0, 6.2) [O: T16, the orchestrator's smoke].
+- Removing the favicon is not free: without a `<link rel=icon>` a browser asks a static host for
+  `/favicon.ico`, a request R1 forbids. It stays [I: T16].
 
 ## Web Audio
 
