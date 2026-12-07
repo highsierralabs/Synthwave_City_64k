@@ -390,6 +390,14 @@ handover at 240–320 m shows a pop or a double that tuning does not remove, mov
   0 pixels differ, while 1 to 9% of the street entries go (desktop street 128 of 7,342, foot 198 of
   2,214). Evidence and bytes in `plans/T00-foundation.md` Progress, 2026-12-07.
 
+- [x] 2026-12-07 (orchestrator, review round 3, finding 7) The lane pad is back at 12 m. At 6 m a
+  lamp halo, which has a least size in pixels, can reach past the pad at low resolution and long
+  range (the reviewer's case: about 9 m of half-width at 500 m in a 160-pixel-wide scene; by the
+  same rule about 7.5 m at 880 m in a 336-pixel-wide one, which the governor's lowest scale on a
+  phone could reach). No picture differed at 6 m at desktop or phone size, so this is a margin,
+  not an observed fault; the performance task may set the pad from the halo's size at the lowest
+  resolution it allows. The cost is 1 to 9 percent more list entries.
+
 ## 9. Surprises and discoveries
 
 - 2026-12-06 The original's car model is cheap to port exactly: the lane table and the alley table
