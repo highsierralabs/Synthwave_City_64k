@@ -32,10 +32,11 @@ function nearRadius(w: number, h: number): void {
 export function init(): void {
   buildRecords(S[S_SEED]!, boxes, boxCount, boxCell, buildingCount, sites, siteCount);
   // Boxes stay inside their cell's block; a spire may top the cell's rounded, capped height byte by
-  // up to 60 m. A light's sprite reaches a few metres round its site.
+  // up to 60 m. A light's sprite reaches a few metres round its site, and a megatower's beacon sits
+  // on that spire (seeds 7, 42, 2026: up to 35 m above the capped height + 12), so 60 + 12.
   squareSet = addSet(squareRecs, TPR_SQUARE, squareCells, 0, 0, 60);
   roundSet = addSet(roundRecs, TPR_ROUND, roundCells, 0, 0, 60);
-  const lightSet = addSet(lightRecs, TPR_LIGHT, lightCells, 0, 12, 12);
+  const lightSet = addSet(lightRecs, TPR_LIGHT, lightCells, 0, 12, 72);
   const full = prog(towerSrc);
   const far = prog(towerSrc, '#define FAR\n');
   const mirror = prog(towerSrc, '#define FAR\n#define MIRROR\n');

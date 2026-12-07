@@ -331,6 +331,16 @@ Stop every browser the scripts start and check none is left before reporting.
   packed against unminified and culled against whole, 0 differing pixels.
 - [x] 2026-12-06 Frame cost, from shot output (§12). `npm run check:task -- T06`: PASS
   (typecheck 0 errors in T06, tests ok, imports 0 violations, plan 0 problems).
+- [x] 2026-12-07 review round 1, finding 10 (`.tmp/review/r1-findings.md`), confirmed and fixed:
+  the light set's `top` was 12 m above the cell's capped height (255 x 4 = 1,020 m), but a
+  megatower's beacon sits 0.8 m over its spire tip, up to 1,067 m. `node .tmp/R1/spires.mjs`
+  over ten seeds: 5 of 10 have a beacon above capped + 12 (seed 7 by 10.2 m, 42 by 35.4, 873145
+  by 20.2, 2147483648 by 13.7, 2026 by 29.7); no box top is above capped + 60. Reachable: free
+  flight climbs to 1,500 m. Pose 1836,1035,5876,0,0.55 at seed 7 (FOV 62): before, 0 of 694 lights
+  listed and no beacon; after, 1 listed and the red beacon on the spire as in the original
+  (`shots/R1/beacon-stack.png`: original, before, after). The light set's `top` is now 72 (the
+  towers' 60 plus the sprite's 12) in `src/buildings/index.ts`. Bytes (`npm run size --
+  buildings`, back to back): -6 marginal, +8 file.
 
 ## 9. Surprises and discoveries
 
