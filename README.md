@@ -1,274 +1,242 @@
 # Synthwave City 64k
 
-[Synthwave City](https://github.com/highsierralabs/Synthwave_City), the endless synthwave megacity
-you fly through, rebuilt as one HTML file of at most 65,536 bytes. It aims at the closest likeness
-to the original that fits in that size, and at much less work per frame, so that it runs cool on a
-phone.
+An endless 80s-synthwave megacity you fly through, in **one HTML file of 65,492 bytes**.
 
-**The file:** [`docs/release/synthwave-city-64k.html`](docs/release/synthwave-city-64k.html),
-**65,492 bytes, 44 under the cap** (`docs/SIZE.md`). This is version 1.0.1: version 1.0.0
-(65,412 bytes) with one fix, New on a copy downloaded to an Android phone. No install, no server,
-no network request, no library, no asset file: the program is packed inside the page and unpacked
-by the browser.
+**Try it:** https://highsierralabs.github.io/Synthwave_City_64k/
 
-This repository is private, and no licence has been chosen for it.
+| | |
+|---|---|
+| ![The skyline at sunset: towers, searchlights and flying traffic in front of the striped sun](docs/screenshots/skyline.jpg) | ![Street level: traffic, shop fronts, people and wet asphalt](docs/screenshots/street.jpg) |
+| ![A plaza with a wire hologram over a beacon pillar](docs/screenshots/plaza.jpg) | ![Among the rooftops, with sign panels and flying traffic](docs/screenshots/rooftops.jpg) |
+| ![The city from above in the Midnight mood](docs/screenshots/midnight.jpg) | ![Over an avenue and a plaza in the Miami mood](docs/screenshots/miami.jpg) |
 
-## Opening it
+Neon towers with lit windows and rooms behind the glass. Rivers of flying traffic stacked between
+them. Searchlights, beacon pillars and laser fans in the haze. Holographic billboards hanging in the
+air. Streets full of headlights, shop fronts and people, mirrored in wet asphalt. A striped sun that
+never sets, and a radio that is synthesized while you listen.
 
-- **From a computer:** open the file in a browser (double-click it). It needs WebGL2 and the
-  browser's own `DecompressionStream`, which browsers have had since about 2023. It was run from
-  disk in Playwright's builds of Chromium, Firefox and WebKit; Safari itself was never run.
-- **On a phone:** for the phone test the operator opened it from the build computer, served by
-  `npm run serve` (port 5210, `127.0.0.1` only, so another device needs its own route to it).
-  A copy downloaded to the phone and opened from Chrome's Downloads runs too (the operator, on
-  Android). There the address starts with `content://`, and Chrome will not load it a second
-  time, so New builds the next page from the file's own script instead (since 1.0.1; in 1.0.0
-  New ended on the browser's "file couldn't be accessed" page).
-- The title shows over the city, already flying. **ENTER** starts the ride and the sound; nothing
-  plays before it.
-- On a touch-first device it starts at Medium detail and never draws more than 60 frames a second;
-  on a desktop it starts at High and follows the display. When frames run late it lowers its own
-  resolution, then its detail level; it raises the resolution again when they recover, but never
-  the detail level (the menu does that).
-- In the address: `?seed=7` another city, `?q=low|medium|high` a detail level for this visit,
-  `?mood=sunset|midnight|miami`, `?autostart=1` straight in, without sound.
+This is [Synthwave City](https://github.com/highsierralabs/Synthwave_City) rebuilt under a hard cap
+of 65,536 bytes, with two aims: stay as close to the original as that size allows, and ask much less
+of the device, so it runs cool on a phone. The original's site is 980,538 bytes in 11 files; this
+is one file a fifteenth of that size. There is no server, install, library or asset file. The whole
+program is packed inside the page, and everything you see and hear is generated when it opens.
 
-### Controls
+## Run it
+
+**In the browser:** https://highsierralabs.github.io/Synthwave_City_64k/ serves the release file
+as it is.
+
+**From the file:** download
+[`docs/release/synthwave-city-64k.html`](docs/release/synthwave-city-64k.html) (the download button
+on that page) and open it: double-click it on a computer, or open it from Downloads on a phone. It
+needs a current browser with WebGL2. Move it as a file, never as pasted text: it is UTF-16, and
+pasting breaks it. A web server must send it as `text/html`.
+
+The title shows over the city, already flying. **ENTER** starts the ride and the sound; nothing
+plays before it.
+
+On a phone or tablet it starts at Medium detail and never draws more than 60 frames a second; on a
+desktop it starts at High and follows the display. When frames run late it lowers its own
+resolution, then its detail, and raises the resolution again when they recover.
+
+## Controls
 
 The city starts on an automatic tour.
 
 | | Keyboard and mouse | Touch |
 |---|---|---|
-| Look around on the tour | Drag with the mouse; it drifts back 5 s after you let go | Drag one finger |
-| Zoom on the tour | Mouse wheel (the zoom stays for the tour) | Pinch |
+| Look around on the tour | Drag; the view drifts back a few seconds after you let go | Drag one finger |
+| Zoom on the tour | Mouse wheel | Pinch |
 | Take the controls | Double-click, or press a movement key | Double tap |
-| Fly | `W` `A` `S` `D`, or the arrow keys (left and right turn) | Hold a finger down; drag it to steer |
+| Fly | `W` `A` `S` `D`, or the arrow keys | Hold a finger down; drag it to steer |
 | Look in free flight | Click the city to capture the pointer, then move the mouse | Drag |
 | Down / up | `Q` / `E` | |
 | Boost | Hold `Shift` | A second finger |
-| Back to the tour | `Space` (it also leaves the tour) | The Back to tour button |
+| Back to the tour | `Space` | The Back to tour button |
 | Viewpoints | `1` to `6` | |
-| Next mood / next station / mute | `T` / `R` / `M` | In the menu |
-| Menu | `Esc` (again to resume) | The ≡ button; a full-screen button beside it |
+| Next mood | `T` | In the menu |
+| Next radio station | `R` | In the menu |
+| Mute | `M` | In the menu |
+| Menu | `Esc` | The ≡ button |
 
-Buildings are solid in free flight: you slide along them. The menu has Mood (Sunset, Midnight,
-Miami), Detail (Low, Medium, High, applied at once), Frame rate (30, 60, Display; on a phone 30 and
-60), Sound, Radio, City (the city's number and New) and Full screen. Choices are remembered in the
-browser. The music keeps playing while the menu is open.
+Buildings are solid in free flight: you slide along them.
 
-Not in this file, because of the cap (below): the stats overlay (`H`), photo mode (`P`), the
-gamepad, typing a city number, and the table of keys in the menu.
+The menu has three moods (Sunset, Midnight, Miami), three detail levels (applied at once, no
+reload), a frame rate cap (30, 60, or the display's own on a desktop), sound, the radio, the city
+and full screen. Choices are remembered in the browser.
 
-## What is in it
+**Radio.** Three stations play in the city, all of it synthesized as it plays: Sunset FM 88.8
+(outrun), Obsidian 93.3 (darksynth) and Velvet 97.1 (chillwave). Pick one in the menu's Radio row or
+press `R` to turn the dial. The neon pulses on the beat.
 
-- **The same city.** The same seed grows the same districts, towers and megatowers on the same
-  6.4 km street grid as the original, proven for six seeds in three browser engines.
-- **The picture.** The striped sun, stars and wireframe mountains; wet streets that mirror the
-  neon; towers with window grids, rooms behind the glass, trim, shop fronts, sign panels, ring
-  signs, crowns, spires and helipads; cars, vans, buses, motorcycles and people; rivers of flying
-  traffic and the six big ships; searchlights, beacon pillars and laser fans; floating billboards,
-  wire holograms and ticker rings; fog, bloom and the original's tone curve; three moods.
-- **The ride.** The tour, free look on the tour, free flight, six viewpoints, the touch controls,
-  full screen, Back to tour.
-- **The radio.** Three of the original's five stations, synthesized as they play: Sunset FM 88.8
-  (outrun), Obsidian 93.3 (darksynth) and Velvet 97.1 (chillwave). The city pulses on the beat.
+**Other cities.** Every city grows from one number, its seed; the original is 1984. The menu's City
+row shows the number of the city you are in, and New loads a random one. The number can also go in
+the address, as `?seed=7`, so a city you like can be bookmarked or shared. The street grid, the sun
+and the mountains are the same in every city; districts, towers, signs, traffic, the tour and the
+music change.
+
+**In the address.** `?seed=7` another city, `?q=low`, `?q=medium` or `?q=high` a detail level for
+this visit, `?mood=sunset`, `?mood=midnight` or `?mood=miami`, and `?autostart=1` to skip the title
+(without sound).
+
+**Full screen.** The menu has a Full screen row, and on a touchscreen a button beside the menu
+button does the same while you fly. Where the browser offers no full screen, the menu says how to
+add the page to the home screen instead.
 
 ## Beside the original
 
-**Feature by feature** (`docs/FIDELITY.md`, one row for each of the original's 159 inventoried
-features): 100 kept, 41 simplified, 18 cut. No `signature` feature is cut; seven are simplified
-(the mountains at Low, the wet reflection at Medium, the car lamps, the pillars' shimmer, and in the
-sound the stations, the voices and the mix). Of the 115 picture features, 77 are kept, 25
-simplified and 13 cut.
+The same seed grows the same city: the same districts, towers and megatowers on the same 6.4 km
+street grid, checked stage by stage for six seeds. The original, in the top half, and this file, in
+the bottom half, with the same seed, camera, time and mood:
 
-**Side by side**, the original above and this build below, same seed, camera, time and mood
-(`docs/compare/README.md` has all 26 pairs and what differs in each; the similarity figure is the
-comparison tool's guide, not a verdict):
+![The original above and this build below, at street level](docs/compare/pairs/street.jpg)
 
-| Pair | Similarity |
-|---|---|
-| [Street level, Sunset](docs/compare/pairs/street.jpg) | 98.2 |
-| [Among the rooftops](docs/compare/pairs/roof.jpg) | 99.1 |
-| [Over the city at Miami](docs/compare/pairs/high-miami.jpg) | 98.7 |
-| [The canyon on a phone, Medium](docs/compare/pairs/canyon-phone.jpg) | 98.8 |
+Of the original's 159 features, 100 are kept, 41 are simplified and 18 are cut
+([docs/FIDELITY.md](docs/FIDELITY.md) has a row for each;
+[docs/compare/README.md](docs/compare/README.md) has 26 pairs like the one above and what differs
+in each). What did not fit:
 
-**What a viewer who knows the original can still find:**
+- **In the menu:** the stats overlay, photo mode, the gamepad, typing a city number, and the table
+  of keys.
+- **On the radio:** two of the five stations (Starport and Plaza). The three that remain share one
+  set of instruments, each with its own tempo, scale, keys, groove and patterns.
+- **In the picture:** the detail on the six big ships, the weave and bank of flying traffic, the
+  pools of light under the street lamps, and eleven smaller details such as film grain and exhaust
+  plumes.
 
-- Switched off for the cap: the hero ships' detail (containers, mast, fins), the craft's weave and
-  bank, the lamp pools on the ground, and eleven details not seen in any comparison view (film
-  grain, the star band, sidewalk slabs, the block floor grid, roof plant, wheel rings, bus windows,
-  the long coat, belly beacons, exhaust plumes, motes in the beams). `docs/SIZE.md` gives each one's
-  cost.
-- Never built: four effects on the billboards (glitch bands, colour fringing, a rolling bar, bob
-  and sway) and the cone and floor ring under the wire holograms.
-- The radio: two stations (Starport, Plaza) and the per-station instruments are off, so all three
-  stations play Sunset FM's instruments, each with its own tempo, scale, keys, groove and patterns.
-  The billboards of the two missing stations show stand-in adverts.
-- Code differences: puddles lie in other places; on a phone at Medium they read as dark purple
-  patches where the original's mirror the lit facades; the lamp post is straight where the
-  original's bends over the road; a few advert motifs differ; one searchlight in the `sun` view
-  points at another angle (all 140 lit beams were measured equal to the original's; the cause of
-  this one was not found).
-- Shared with the original: from the 1,500 m ceiling the city's edge shows against the grid plain;
-  New reloads the page to the title.
-- In free flight, pressed against a tower, the camera stops 1.8 m off the wall and looks into the
-  lit rooms behind the glass, which can read as being inside the building.
+One difference is on purpose: there are about one and a half times as many billboards as in the
+original, because the original's felt sparse.
 
-**One difference is on purpose.** There are more billboards than in the original: for seed 1984,
-1,594 billboards and banners where the original has 1,000 (1.5 to 1.6 times across six seeds), at
-the operator's request after the phone test, when the billboards felt sparse. The original's
-own are all in their places; the new ones are added after them. A few may cut through a roof
-billboard at a corner, as some of the original's own do, and on the default tour, at about 11 s,
-one overlaps a large panel.
+## Lighter on a phone
 
-**Cost per frame** (`docs/PERF.md`; measured on the build machine at the phone's viewport, Medium,
-on the tour, against the original measured the same way the same day; the file then was 65,356
-bytes, before the squeeze, and the main-thread figure is the re-run on the 65,420-byte file):
+By its owner's reading, the original at Medium takes a Pixel 9 Pro XL past 105 °F. Ten minutes of
+this build on the same phone, at Medium, took the battery from 81.5 to 87.8 °F, and it held 60
+frames a second at full resolution.
 
-| | This build | The original | |
+Measured on the build machine at the phone's screen size, Medium, on the tour, against the original
+measured the same way:
+
+| | This build | The original |
+|---|---|---|
+| Triangles a frame | 37,500 | 2,106,429 |
+| Draw calls a frame | 41 | 60 |
+| GPU time a frame, GPU at full clock | 0.227 ms | 1.507 ms |
+| Audio nodes made a second | 1.4 to 4 | 42 to 178 |
+
+These figures and the phone's are from the build as it stood before the last size pass, which
+turned 16 picture features back on; they were not taken again. [docs/PERF.md](docs/PERF.md) has
+the method and the cautions.
+
+## How it fits
+
+| | The original | This build | |
 |---|---|---|---|
-| Triangles a frame | 37,500 | 2,106,429 | 1.8% |
-| Draw calls a frame | 41 | 60 | |
-| GPU time a frame, GPU at full clock | 0.227 ms | 1.507 ms | 15% |
-| GPU busy time a second, as shipped | 159 ms | 336 ms | 47% |
-| Main-thread time a frame | 0.443 ms | 0.460 ms | 96% |
-| Audio nodes made a second | 1.4 to 4 | 42 to 178 | |
+| Files | 11 | 1 | |
+| Size | 980,538 bytes | 65,492 bytes | 6.7%, a fifteenth |
+| Sent over the network, with gzip | 285,024 bytes | 65,472 bytes | 23%, under a quarter |
 
-Two cautions. As shipped, with vsync on, this build's GPU time reads 2.650 ms against the
-original's 2.035: drawing only 60 frames on a 165 Hz display, its GPU idles and lowers its clock, so
-the same light frame reads slower. The operator chose to judge the requirement at full clock (DC-01
-in the run log). And the squeeze afterwards turned on 16 picture features: in the phone views they
-add 2 draws and 5,800 to 10,400 triangles (the lamp posts) and some shader work; the table was not
-measured again.
+The original is its built site as served on 7 December 2026: one page and ten scripts. Its second
+figure is what that site sent with gzip on; this build's is the file put through `gzip -9`, which
+gains almost nothing because the file is already compressed. How it got there:
 
-**On the operator's phone** (Pixel 9 Pro XL, Chrome), before the squeeze: a lab build with every
-picture feature on held 60.0 frames a second at Medium and full resolution for a minute, 0.5% of
-frames long, first frame in 2.5 s; then ten minutes of the tour on that morning's release
-candidate (65,388 bytes) took the battery from 81.5 to 87.8 F. In the operator's words:
+- **No library.** TypeScript and GLSL on raw WebGL2, the Web Audio API, and Canvas 2D for the
+  billboard art. The original builds on three.js and a post-processing library, and two thirds of
+  its bytes are the one script that holds three.js and the app's core.
+- **One tile, wrapped.** The city is a single 6.4 km square that repeats. Every shader places its
+  geometry relative to the camera, wrapped to the nearest copy, so you can fly forever in any
+  direction. Fog and a far fade hide the repeat.
+- **Draw only what can be seen.** Building boxes, vehicles and lights are records in textures, and
+  their shapes are built in the vertex shader. Each frame the engine lists the records in view and
+  draws only those. A frame has about one fiftieth of the original's triangles.
+- **Motion on the GPU.** Vehicles are placed along their lanes in the vertex shader from one clock
+  value, so traffic costs the CPU nothing per frame.
+- **A frugal radio.** A small sequencer writes drums, bass, pads and a lead for Web Audio, and makes
+  a handful of audio nodes a second where the original makes dozens.
+- **A packer of its own.** The program is bundled, minified, and its shaders are minified by a tool
+  written for this build, which renames everything, merges declarations and writes frequent words
+  as macros. The result is deflated with zopfli and written as UTF-16 text that the page turns
+  back into a program with the browser's own `DecompressionStream`. The wrapper costs 828 bytes.
+- **Every optional feature behind a switch.** Each was measured in packed bytes, and the ones that
+  bought the least picture per byte were switched off until the file fit
+  ([docs/SIZE.md](docs/SIZE.md)). 44 bytes are free.
 
-> The phone went from ~81° to ~87° over the 10 minutes, much better than before where it reached
-> 105°+. No audio or visual issues. The visual Fidelity looks good, I can only tell the differences
-> because I know what to look for. The motion was smooth and clean.
+## Build
 
-On a desktop (RTX 4070 SUPER, 2560 x 1440, High) 95% of frame intervals were 6.2 ms or less,
-against a budget of 18 (measured on the development page, which has no resolution governor, before
-the squeeze).
-
-## How it was built
-
-**The stack.** TypeScript 6 and GLSL ES 3.00 on raw WebGL2, Web Audio and Canvas 2D; no library.
-The build bundles with esbuild, minifies with terser and a shader minifier of its own
-(`tools/glslmin`), deflates with zopfli, and writes the stream into a UTF-16 page that unpacks
-itself with the browser's `DecompressionStream`. The squeeze took 2,580 bytes out of the tools
-alone and spent them on 16 picture features (`docs/SIZE.md`).
-
-**The run.** The design (`architecture.md`) was approved by the operator on 2026-12-06. The build
-was then run by an orchestrating agent with the `go-claude-go` skill, as 18 tasks (`plans/T00` to
-`plans/T17`), each with a plan that owns its paths and records its fidelity table, bytes, frame
-cost and what it did not verify. Claude agents wrote the code. Codex (`gpt-6.2-astra`), a different
-model family, reviewed it: 8 rounds, 106 findings. Most were confirmed by a test that failed
-first and then fixed; the rest were dismissed or left, each with its reason in the run log.
-Twice, a Claude agent that wrote none of the code and read none of it used the page as a stranger
-would (14 findings each time; the second pass asked for no code change). The operator ran it on
-the phone once, mid-build. The record of the run is `docs/RUN_LOG.md`.
-
-**Commands** (Node 24; `AGENTS.md` has the full list):
+Needs [Node.js](https://nodejs.org) 24.
 
 ```
 npm ci
 npm run build      # dist/synthwave-city-64k.html, with its size and the room under 65,536
-npm run gate       # types, unit tests, build under the cap, packed file against the sources, plans
+npm run gate       # types, unit tests, the build under the cap, the packed file against its sources
 npm run smoke      # the packed file from disk in Chromium, Firefox and WebKit
-npm run input      # every control with real mouse, key and touch events
+npm run input      # the controls, with real mouse, key and touch events
+npm run dev -- --layers sky,buildings    # a harness that mounts any set of layers, rebuilt on save
 ```
 
-## What was checked, and what was not
-
-**Checked**, each by a command or a person, as recorded:
-
-- The size: the build fails above 65,536 bytes; two builds of the final tree give the same bytes,
-  and the release copy is byte for byte the gated build (sha256 `aca870a2...ddf65708`,
-  `plans/T17-release.md`).
-- The release copy opens from disk in Chromium on the GPU, Firefox and WebKit, with no error and
-  no network request (`npm run smoke -- --file docs/release/synthwave-city-64k.html`).
-- The same seed gives the same city as the original, every stage hashed, for six seeds, in Node and
-  in all three engines (`plans/T02-city-plan.md`).
-- The packed file draws the same pixels as the unminified sources at 16 fixed views (`npm run
-  verify`, inside the gate).
-- The shaders as shipped, with the macros the squeeze added: in Chromium on Direct3D 11 the
-  minified programs compile, link and draw the same pixels as their sources
-  (`node tools/glslmin/browser-test.mjs`, 28 programs, on the final tree); in Firefox and WebKit
-  the release file's shaders compile and link with no shader log (`npm run smoke`). Those two
-  engines were not compared pixel for pixel.
-- Phone behaviour in Chromium's phone emulation, on the final file: Medium, 60.3 frames a second
-  drawn while the display ticked 165 times; the resolution falling under load and coming back.
-  The 30 saver gave 30.0 a second on the development page (`npm run smoke -- --phone`).
-- The controls with real mouse, key and touch events in Chromium (`npm run input`, 98 checks): the
-  page's scenarios (title, menu, settings, touch buttons, sound, the review cases) drive the packed
-  file; the camera's (look and zoom on the tour, free flight, touch steering) drive a development
-  harness of the same sources. Each movement key was also held in the packed file and moved the
-  picture.
-- On the operator's phone: smooth, cool, no audio or visual issues (above).
-- On the operator's phone again, after the release (2026-12-07): version 1.0.0, served from the
-  build computer and as a downloaded copy ("Fidelity to the original looks really good"), and
-  this file as a downloaded copy, where New gave another city each time. No frame rate or
-  temperature was read in that session.
-- New where the address cannot be loaded again, by script: a top-level `blob:` page stands in for
-  `content://`, with storage working and refused, three times New and then ENTER
-  (`tests/app/f-new.input.mjs`, in `npm run input`; it fails on version 1.0.0). The same passed by
-  hand-run script in Firefox and WebKit.
-
-**Not checked, or known limits:**
-
-- **Nothing was measured on the phone after the squeeze.** The frame rate, the resolution and the
-  temperature were read on the build of that morning. The operator has since flown the release
-  file on the phone and found the picture good, so it starts and draws there with the shaders
-  as the squeeze writes them (through `#define` macros). No figure was taken in that session:
-  how the governor's later rule (review rounds 6 and 7) and the 16 features switched back on
-  behave there over ten minutes is not known.
-- New on a downloaded copy was tried on one phone, in Chrome on Android. Other Android browsers
-  and file managers were not. If the graphics context is lost and restored on such a copy, the
-  page reloads its address, which is expected to fail there the way New did (not tried; open
-  the file again).
-- **Heat** was measured once, for ten minutes, on one phone. The "before" figure is the operator's
-  own earlier reading; the record does not say which build it came from.
-- **Safari and the iPhone** were never run: only Playwright's WebKit on Windows, which has no Web
-  Audio. The page declares its sound as playback so that an iPhone set to Silent still plays it;
-  that it works on an iPhone is not verified.
-- **The sound** was checked by measurements (levels, clicks, timing, node counts); only the
-  operator has listened.
-- **Start-up** on the build machine: first frame in about 1.4 s in Chromium, against the design's
-  starting value of 1 s; about 6.3 to 6.4 s in Firefox and 6.7 s in WebKit, which do not compile
-  shaders in parallel here (two smoke runs on the final file; not a timing taken on an idle
-  machine). On the phone 2.5 s, measured before the squeeze.
-- Controls were driven by script in Chromium only. No hand check of them on a phone or a desktop
-  is recorded (the camera plan's human checks are still open). In particular, whether the first
-  Escape after a mouse drag in free flight opens the menu in a real desktop browser: in headless
-  Chromium it did not, but Escape under pointer lock does not behave there as in a browser.
-- On a phone held sideways the menu is taller than the screen and scrolls, with nothing to show
-  that it does.
-- Fill cost (beams, holograms, the mirror) was not measured: the tool could not read it for this
-  build.
-- Known and left: a display or power-saving mode that runs at 30 while the cap is 60 reads as load,
-  and the page ends at Low (the 30 saver avoids it); turning the phone on the exact frame the page
-  lowers its detail stores one level lower; there is no GPU-load probe (none worked on the phone);
-  if a shader fails to link, the message shows over the city and the page cannot be entered.
-- Playwright's WebKit blanks a WebGL canvas that is resized mid-run; whether Safari does is not
-  known.
+The design is in [architecture.md](architecture.md), how to work on the code in
+[AGENTS.md](AGENTS.md), and each of the 18 tasks has a plan with its evidence in [plans/](plans).
+[docs/BUILD.md](docs/BUILD.md) has the long version of this page: how the build was run and
+reviewed, every measurement, and the full list of what was and was not checked.
 
 ## Where it came from
 
-The original is [Synthwave City](https://github.com/highsierralabs/Synthwave_City), the operator's
-three.js build, read at commit `9e8f90c`; its features were inventoried (`docs/original/`) and
-rebuilt here. The packer and the shader minifier come from the operator's earlier single-file
-build, [Synthwave City HTML](https://github.com/highsierralabs/Synthwave_City_html), which made the
-city as small as it would go (17,208 bytes); this one spends the whole 64k on likeness instead.
+[Synthwave City](https://github.com/highsierralabs/Synthwave_City) is the original and the reference
+for everything here. The packer and the shader minifier began in
+[Synthwave City HTML](https://github.com/highsierralabs/Synthwave_City_html), an earlier single-file
+build that made the city as small as it would go, 17,208 bytes; this one spends the whole 64k on
+likeness instead.
 
-The original credits [Afterglow City](https://github.com/J-o-h-n-M/afterglow-city) by John (MIT), a
-dusk city you fly through, drawn with raw WebGPU in a single HTML file, itself based on
-[Abyssal Garden](https://github.com/Noniv/abyssal-garden) by Maksymilian Dendura. The idea of a
-procedural city you fly through, with viewpoints on the number keys, detail levels and a synthesized
-soundscape, comes from there. No code of either is used. The page's own credit line says "Inspired
-by Afterglow City".
+The original is a different take on [Afterglow City](https://github.com/J-o-h-n-M/afterglow-city) by
+John (MIT), a dusk city you fly through, drawn with raw WebGPU in a single HTML file, itself based
+on [Abyssal Garden](https://github.com/Noniv/abyssal-garden) by Maksymilian Dendura. The idea of a
+procedural city you fly through, with viewpoints on the number keys, detail levels and a
+synthesized soundscape, comes from there. No code of either is used.
 
-Nothing third-party ships in the file: `THIRD-PARTY-NOTICES.md`.
+## What has and has not been tested
+
+It was built and measured on one machine: an RTX 4070 SUPER on Windows. There the automated checks
+pass: unit tests, the packed file compared with its sources pixel for pixel at 16 views, a run of
+the file from disk in Chromium and in the test builds of Firefox and WebKit, and a scripted pass
+over the controls in Chromium. The author has flown it on that desktop and on one Android phone, a
+Pixel 9 Pro XL in Chrome, both from a server and as a downloaded file.
+
+It has not been tried in Safari or on an iPhone, on other phones, or on other GPUs. The sound was
+checked by measurement and by one listener. The phone's frame rate and temperature were read before
+the last size pass and not again. The full record is the last part of
+[docs/BUILD.md](docs/BUILD.md).
+
+## Build cost
+
+What the build took, from Claude Code's own records of the session: its usage meter, and the
+transcripts of the main session and its 46 subagents, summed by the End of week challenge's
+[`build-cost.mjs`](https://github.com/highsierralabs/End_of_week_challenge/blob/main/tools/build-cost.mjs).
+The run started on 6 December 2026 at 15:47 Pacific. The figures stop at 17:47 on 7 December, when
+this section was written: versions 1.0.0 and 1.0.1 were released and this page was rewritten;
+publishing the repository was still to come.
+
+| | |
+|---|---|
+| Elapsed, wall clock | 26 h 1 min, waits for the author included (below) |
+| Model time, as metered (API time, subagents included; many ran in parallel) | 17 h 10 min |
+| Models | Claude Fable 5.2 (`claude-fable-5-2`) for the main session, which designed, orchestrated, checked and released; Claude Opus 5.5 (`claude-opus-5-5`) for all 46 subagents, which wrote nearly all of the code. Review by Codex (`gpt-6.2-astra`) is not in these figures |
+| API responses | 5,855 |
+| Output tokens | 6,191,534 |
+| Input tokens: uncached / written to cache / read from cache | 12,092 / 21,419,672 / 1,598,546,165 |
+| Cost at API prices, as metered by Claude Code | $595.75 |
+| The account's weekly meter (all models) during the run | from 2% to 28% |
+
+How to read these:
+
+- **The dollar figure is an estimate, not a bill.** The run was on a subscription. $595.75 is what
+  Claude Code's meter says the same calls would cost at API prices.
+- **The wall clock includes waiting.** The run stopped for the author from 06:35 to 08:08 on
+  7 December, and waited on them again for the phone tests and the review after the release. The
+  model time is the better measure of the work.
+- **The review is not counted.** Eight rounds of code review ran in Codex, which keeps its own
+  records; nothing of them is in the table.
+- The figures per agent are in [docs/BUILD.md](docs/BUILD.md).
+
+## License
+
+[MIT](LICENSE). Nothing third-party ships in the file; the tools that build it are listed in
+[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

@@ -39,4 +39,4 @@ With their own dependencies the lockfile holds 104 packages: 82 MIT, 12 MPL-2.0,
 2 BSD-3-Clause, 1 ISC and 1 BSD-2-Clause, by each package's declared licence. The browsers
 Playwright drives come from its own cache on the build machine and are not part of the repository.
 
-This repository has no licence of its own yet: that is the operator's decision.
+This repository's own licence is MIT (`LICENSE`).

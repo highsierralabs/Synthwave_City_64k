@@ -3,7 +3,8 @@ id: T17-release
 title: Release
 status: done
 depends_on: [T16]
-owns: [README.md, THIRD-PARTY-NOTICES.md, docs/FIDELITY.md, docs/release/**, plans/T17-release.md]
+owns: [README.md, LICENSE, THIRD-PARTY-NOTICES.md, docs/BUILD.md, docs/FIDELITY.md, docs/release/**,
+       docs/screenshots/**, .github/workflows/pages.yml, plans/T17-release.md]
 reads: [architecture.md, AGENTS.md, docs/**, plans/**]
 budget: 0
 updated: 2026-12-07
@@ -267,6 +268,27 @@ The R6 table, R7's 6.2 ms and the phone's readings are measurements of earlier f
   session after the release, and the first "not checked" item rewritten (the release file has
   run on the phone; nothing was measured there). `docs/FIDELITY.md`: APP-10 says how New works
   where the address takes no query. Tag `synthwave-city-64k-v1.0.1`.
+
+- [x] 2026-12-07 18:17 (orchestrator, on the operator's words in the session) **The repository is made
+  fit to show and goes public.** The operator: the README "reads like a build log and not a page
+  showcasing the build. The readme should be similar to the Synthwave_City readme. The build
+  details should be moved off the readme", and "serve it on my GitHub.io so people can try it
+  before downloading it"; then the build cost "at the end of the readme", as the End of week
+  challenge does, and a comparison of size with the original.
+  - `README.md` rewritten on the model of the original's; the text it replaces is
+    `docs/BUILD.md`, with the cost per agent added. Six pictures in `docs/screenshots/`
+    (`scripts/shot.mjs --layers all` at the views `sun`, `street`, `plaza`, `roof`, `high` at
+    Midnight and `low` at Miami, 1600 x 900, the development harness of the release sources;
+    saved as JPEG at quality 86).
+  - Size beside the original: its live site downloaded on 2026-12-07, 11 files, 980,538 bytes,
+    285,024 as sent with gzip; this file 65,492, and 65,472 through `gzip -9`.
+  - Build cost: the End of week challenge's `tools/build-cost.mjs` over this session's
+    transcripts and the usage meter's snapshot, read at 17:47.
+  - `LICENSE` (MIT, the operator's choice) and `.github/workflows/pages.yml` (the 17 kB build's
+    workflow, with its pinned actions: the release file as `index.html`, nothing rebuilt).
+  - Not verified: the README's statements about the original's scripts beyond what was read in
+    the downloaded files (three.js is in its main script, the post-processing library in the
+    `post` script); that the run was on a subscription is inferred from the weekly meter.
 
 ## 9. Surprises and discoveries
 
