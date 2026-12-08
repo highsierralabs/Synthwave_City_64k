@@ -1,6 +1,6 @@
 # Synthwave City 64k
 
-An endless 80s-synthwave megacity you fly through, in **one HTML file of 65,492 bytes**.
+An endless 80s-synthwave megacity you fly through, in **one HTML file of 65,268 bytes**.
 
 **Try it:** https://highsierralabs.github.io/Synthwave_City_64k/
 
@@ -104,8 +104,9 @@ in each). What did not fit:
   pools of light under the street lamps, and eleven smaller details such as film grain and exhaust
   plumes.
 
-One difference is on purpose: there are about one and a half times as many billboards as in the
-original, because the original's felt sparse.
+Two differences are on purpose. There are about one and a half times as many billboards as in the
+original, because the original's felt sparse. And one billboard in each city is not the original's:
+an Easter egg, on a single panel, for whoever finds it.
 
 ## Lighter on a phone
 
@@ -132,8 +133,8 @@ the method and the cautions.
 | | The original | This build | |
 |---|---|---|---|
 | Files | 11 | 1 | |
-| Size | 980,538 bytes | 65,492 bytes | 6.7%, a fifteenth |
-| Sent over the network, with gzip | 285,024 bytes | 65,393 bytes | 23%, under a quarter |
+| Size | 980,538 bytes | 65,268 bytes | 6.7%, a fifteenth |
+| Sent over the network, with gzip | 285,024 bytes | 65,193 bytes | 23%, under a quarter |
 
 Both are the sites as served on 7 December 2026; the original's is one page and ten scripts. The
 second row is what each site sent with gzip on, which gains this build almost nothing because the
@@ -155,10 +156,10 @@ file is already compressed. How it got there:
 - **A packer of its own.** The program is bundled, minified, and its shaders are minified by a tool
   written for this build, which renames everything, merges declarations and writes frequent words
   as macros. The result is deflated with zopfli and written as UTF-16 text that the page turns
-  back into a program with the browser's own `DecompressionStream`. The wrapper costs 828 bytes.
+  back into a program with the browser's own `DecompressionStream`. The wrapper costs 832 bytes.
 - **Every optional feature behind a switch.** Each was measured in packed bytes, and the ones that
   bought the least picture per byte were switched off until the file fit
-  ([docs/SIZE.md](docs/SIZE.md)). 44 bytes are free.
+  ([docs/SIZE.md](docs/SIZE.md)). 268 bytes are free.
 
 ## Build
 
@@ -212,7 +213,7 @@ transcripts of the main session and its 46 subagents, summed by the End of week 
 [`build-cost.mjs`](https://github.com/highsierralabs/End_of_week_challenge/blob/main/tools/build-cost.mjs).
 The run started on 6 December 2026 at 15:47 Pacific. The figures stop at 17:47 on 7 December, when
 this section was written: versions 1.0.0 and 1.0.1 were released and this page was rewritten;
-publishing the repository came after.
+publishing the repository and version 1.1.0 came after.
 
 | | |
 |---|---|

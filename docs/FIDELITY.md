@@ -35,6 +35,11 @@ panel on the default tour at about 11 s (the second stranger's pass; left, as th
 panels overlap too). It is not a defect and it is not
 counted as a difference below; it is in `HOLO-01`'s row.
 
+**A second one, since 2026-12-07: the Easter egg.** One billboard in each city shows an advert the
+original does not have, on a single panel, at the operator's request (design D-34). It took the
+cell of a stand-in advert, so no advert of the original's that this build showed is lost; it is in
+`HOLO-16`'s row. Released in version 1.1.0.
+
 ## Totals
 
 Counted from the rows below by `node .tmp/T17/ids.mjs` (see `plans/T17-release.md`).
@@ -225,7 +230,7 @@ and the browser scales it to the screen, instead of a final full-size pass.
 | HOLO-13 | Wire stage | supporting | simplified | The inner glow kept (`FEAT_HOLO_STAGE` on); the cone of light and the floor rings never built (D-26; cost estimated only), so the plaza's bright floor ring is missing | `plaza`, `low` |
 | HOLO-14 | Ticker rings round megatowers | supporting | simplified | `FEAT_HOLO_TICKERS` on; main pass only, not mirrored in the wet street | `mega` |
 | HOLO-15 | The ad atlas | none | simplified | Generated from a grammar (D-10) instead of the original's 51 kB of hand-drawn routines: every cell holds the original's advert, plainer in type; the ten bespoke motifs are each behind a `FEAT_MOTIF_*` switch, all on. Some motifs differ (MIRA 9 shows rings where the original has a waveform) | `plaza`, `edge` |
-| HOLO-16 | Radio-station billboards | supporting | simplified | One heavy wordmark style; WebKit fills the gradient wordmarks in one colour. Only the three stations on the air have billboards: the cells of the two that are switched off (AUD-10) hold stand-in adverts (`src/holo/atlas.ts`) | `edge` |
+| HOLO-16 | Radio-station billboards | supporting | simplified | One heavy wordmark style; WebKit fills the gradient wordmarks in one colour. Only the three stations on the air have billboards: the cells of the two that are switched off (AUD-10) hold stand-in adverts (`src/holo/atlas.ts`): KIRO NOODLE BAR, and since 2026-12-07 the Easter egg, which is on one panel of the city only (D-34) | `edge` |
 
 ## Sound (T11)
 

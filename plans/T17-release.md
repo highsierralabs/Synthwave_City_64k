@@ -7,7 +7,7 @@ owns: [README.md, LICENSE, THIRD-PARTY-NOTICES.md, docs/BUILD.md, docs/FIDELITY.
        docs/screenshots/**, .github/workflows/pages.yml, plans/T17-release.md]
 reads: [architecture.md, AGENTS.md, docs/**, plans/**]
 budget: 0
-updated: 2026-12-07
+updated: 2026-12-08
 ---
 
 # T17: release
@@ -297,6 +297,26 @@ The R6 table, R7's 6.2 ms and the phone's readings are measurements of earlier f
   `gzip -9`). In Chromium on the GPU (`.tmp/NEW/live.mjs`): the menu after 1.6 s, New goes to
   `?seed=<number>` and shows that city, ENTER starts it, no error, and the only requests are
   the page itself. Not tried on the live page: Firefox, WebKit, the phone.
+- [x] 2026-12-08 00:10 (orchestrator, on the operator's "Go ahead and release it") **Version 1.1.0:
+  the Easter egg.** `docs/release/synthwave-city-64k.html` is the gated build of the tree with
+  T10's Easter egg (`plans/T10-holograms.md`, Progress; design D-34): 65,268 bytes, 268 under the
+  cap, 224 fewer than 1.0.1, sha256
+  `1debfdf6b662480d43761f8757a2bb589be80d07b52e2cc7f95ccc2259a55e54`
+  (three builds alike: two on 2026-12-07 and the gate's own at the release; copied from `dist/`
+  and compared with `cmp`).
+  - Checked on that file by the orchestrator: `npm run gate` GATE OK (at the release, on the
+    final tree); `npm run smoke` SMOKE OK (first frame Chromium 1.5 s, Firefox 6.5 s, WebKit
+    6.7 s); `npm run smoke -- --phone` SMOKE OK; `npm run input` INPUT OK (98 checks).
+  - `README.md`: the size in two places, the room (268 bytes), the wrapper (832 bytes: the
+    container's share of this file), "Two differences are on purpose" (the second is the egg,
+    without saying what it shows or where), and the Build cost section says 1.1.0 came after its
+    figures. `docs/BUILD.md`: what the two stand-in adverts are. `docs/FIDELITY.md`: the
+    paragraph on the egg and `HOLO-16`'s row.
+  - Tag `synthwave-city-64k-v1.1.0`.
+  - **Not done.** The six pictures in `docs/screenshots/` are of 1.0.1's sources: every wide
+    billboard's advert changed in 1.1.0 (fifteen in the round robin, and nine moved up a cell),
+    so a wide billboard in a picture can show another advert than the file does at that view.
+    They were not taken again. The phone has not run this file.
 
 ## 9. Surprises and discoveries
 

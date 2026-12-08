@@ -56,7 +56,9 @@ comparison tool's guide, not a verdict):
   and sway) and the cone and floor ring under the wire holograms.
 - The radio: two stations (Starport, Plaza) and the per-station instruments are off, so all three
   stations play Sunset FM's instruments, each with its own tempo, scale, keys, groove and patterns.
-  The billboards of the two missing stations show stand-in adverts.
+  The billboards of the two missing stations show stand-in adverts: KIRO NOODLE BAR and, since
+  version 1.1.0, the Easter egg, which is on one panel of each city only (before 1.1.0 the second
+  was a wide NOVA COLA).
 - Code differences: puddles lie in other places; on a phone at Medium they read as dark purple
   patches where the original's mirror the lit facades; the lamp post is straight where the
   original's bends over the road; a few advert motifs differ; one searchlight in the `sun` view
