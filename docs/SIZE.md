@@ -9,6 +9,18 @@ number built from one tree is firm.
 
 ## The answer
 
+- **Version 1.1.0 (orchestrator, 2026-12-08): 65,268 bytes, 268 bytes of room** (deflate
+  64,436 + container 832; terser set D; minified 144,191 characters; sha256
+  `1debfdf6b662480d43761f8757a2bb589be80d07b52e2cc7f95ccc2259a55e54`, three builds alike). The
+  change since 1.0.1 is the Easter egg (`plans/T10-holograms.md`, Progress), measured one build
+  after another: the egg alone, 16 bytes (65,508); the stand-in adverts chosen when the program is
+  built instead of when the atlas is drawn, 80 back (65,428); the chequered floor, the lasers and
+  the fluted columns, which only the two switched-off stations' billboards use, built only with
+  `FEAT_STATIONS5`, 160 back (65,268). The switches are unchanged and the room is not spent.
+  Three rows of the table below were measured again on this tree, each a whole-file build with
+  the product pipeline: `FEAT_MOTIF_CHECKER` off and `FEAT_MOTIF_LASERS` off each give 65,268
+  (they save nothing now), and `FEAT_STATIONS5` on gives 65,606 (338 more, 70 over the cap; it
+  was 186). Every other row is as T16 measured it at 65,404 bytes.
 - **Version 1.0.1 (orchestrator, 2026-12-07): 65,492 bytes, 44 bytes of room** (deflate
   64,664 + container 828; terser set D; minified 144,825 characters; sha256
   `aca870a239b0165f02275e2f93147989a7cb92cbff0da260282302b8ddf65708`, two builds alike). The one change since
@@ -290,8 +302,8 @@ cheap unranked ones included (`FEAT_GND_FLOOR` 8, `FEAT_COAT` 8, `FEAT_SKY_BAND`
 | holograms (T10) | `FEAT_MOTIF_GRID` | on | saves 40 | picture |  |
 | holograms (T10) | `FEAT_MOTIF_SKYLINE` | on | saves 104 | picture |  |
 | holograms (T10) | `FEAT_MOTIF_BULBS` | on | saves 56 | picture |  |
-| holograms (T10) | `FEAT_MOTIF_CHECKER` | on | saves 80 | picture |  |
-| holograms (T10) | `FEAT_MOTIF_LASERS` | on | saves 32 | picture |  |
+| holograms (T10) | `FEAT_MOTIF_CHECKER` | on | saves 0 | picture | since 1.1.0 built only with `FEAT_STATIONS5` (was 80) |
+| holograms (T10) | `FEAT_MOTIF_LASERS` | on | saves 0 | picture | since 1.1.0 built only with `FEAT_STATIONS5` (was 32) |
 | holograms (T10) | `FEAT_MOTIF_BARS` | on | saves 48 | picture |  |
 | holograms (T10) | `FEAT_MOTIF_HALFTONE` | on | saves -16 | picture |  |
 | holograms (T10) | `FEAT_MOTIF_MOON` | on | saves 24 | picture |  |
@@ -299,7 +311,7 @@ cheap unranked ones included (`FEAT_GND_FLOOR` 8, `FEAT_COAT` 8, `FEAT_SKY_BAND`
 | audio (T11) | `FEAT_AMBIENCE` | off | costs 176 | radio |  |
 | audio (T11) | `FEAT_SWING` | off | costs 8 | radio |  |
 | audio (T11) | `FEAT_VARIANTS` | off | costs 256 | radio |  |
-| audio (T11) | `FEAT_STATIONS5` | off | costs 186 | radio |  |
+| audio (T11) | `FEAT_STATIONS5` | off | costs 338 | radio | measured at 1.1.0 (was 186): it brings back two billboards, three motifs, and takes the Easter egg off |
 | camera (T12) | `FEAT_GAMEPAD` | off | costs 194 | menu extra |  |
 | camera (T12) | `FEAT_PHOTO` | off | costs 16 | menu extra |  |
 | camera (T12) | `FEAT_LOOK` | on | saves 346 | camera |  |

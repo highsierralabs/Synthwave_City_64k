@@ -6,7 +6,7 @@ depends_on: [T14, T15]
 owns: [src/features.ts, docs/SIZE.md, plans/T16-squeeze.md]
 reads: [architecture.md, AGENTS.md, src/**, tools/**, scripts/**]
 budget: 0
-updated: 2026-12-07
+updated: 2026-12-08
 ---
 
 # T16: under the cap, with a ledger
@@ -160,6 +160,11 @@ or one logged change that can be reverted alone.
   `npm run input` INPUT OK (94 checks); glslmin GPU proof PASS (28 programs); two builds the same
   bytes (sha256 a7084c91...). Pairs and sheets rendered again into `docs/compare/` (19 MB), its
   README corrected. Phone views' frame cost in `docs/SIZE.md`.
+- [x] 2026-12-08 (orchestrator, after the release) The ledger for version 1.1.0 (`docs/SIZE.md`, "The
+  answer"): 65,268 bytes, room 268. Three rows measured again on that tree with whole-file
+  builds: `FEAT_MOTIF_CHECKER` and `FEAT_MOTIF_LASERS` save nothing while `FEAT_STATIONS5` is
+  off (their code is built only with it since the Easter egg), and `FEAT_STATIONS5` costs 338
+  (65,606, over the cap). `src/features.ts` is unchanged. The other rows were not measured again.
 
 - 2026-12-06 (orchestrator, at T13's landing; design §5.1) **Forty switches turned off so the
   committed tree passes the gate.** With the real page in, the file was 70,778 bytes with every
