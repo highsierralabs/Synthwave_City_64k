@@ -289,6 +289,14 @@ The R6 table, R7's 6.2 ms and the phone's readings are measurements of earlier f
   - Not verified: the README's statements about the original's scripts beyond what was read in
     the downloaded files (three.js is in its main script, the post-processing library in the
     `post` script); that the run was on a subscription is inferred from the weekly meter.
+- [x] 2026-12-07 18:19 (orchestrator) **The live page serves the release file.**
+  `https://highsierralabs.github.io/Synthwave_City_64k/` and `/synthwave-city-64k.html` each
+  return 65,492 bytes with the release file's sha256 (`aca870a2...f65708`); the header says
+  `text/html; charset=utf-8` and the browser still reads the page as UTF-16LE (the byte order
+  mark wins); 65,393 bytes are sent with gzip (the README's figure, was 65,472 from a local
+  `gzip -9`). In Chromium on the GPU (`.tmp/NEW/live.mjs`): the menu after 1.6 s, New goes to
+  `?seed=<number>` and shows that city, ENTER starts it, no error, and the only requests are
+  the page itself. Not tried on the live page: Firefox, WebKit, the phone.
 
 ## 9. Surprises and discoveries
 

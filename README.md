@@ -133,11 +133,11 @@ the method and the cautions.
 |---|---|---|---|
 | Files | 11 | 1 | |
 | Size | 980,538 bytes | 65,492 bytes | 6.7%, a fifteenth |
-| Sent over the network, with gzip | 285,024 bytes | 65,472 bytes | 23%, under a quarter |
+| Sent over the network, with gzip | 285,024 bytes | 65,393 bytes | 23%, under a quarter |
 
-The original is its built site as served on 7 December 2026: one page and ten scripts. Its second
-figure is what that site sent with gzip on; this build's is the file put through `gzip -9`, which
-gains almost nothing because the file is already compressed. How it got there:
+Both are the sites as served on 7 December 2026; the original's is one page and ten scripts. The
+second row is what each site sent with gzip on, which gains this build almost nothing because the
+file is already compressed. How it got there:
 
 - **No library.** TypeScript and GLSL on raw WebGL2, the Web Audio API, and Canvas 2D for the
   billboard art. The original builds on three.js and a post-processing library, and two thirds of
@@ -212,7 +212,7 @@ transcripts of the main session and its 46 subagents, summed by the End of week 
 [`build-cost.mjs`](https://github.com/highsierralabs/End_of_week_challenge/blob/main/tools/build-cost.mjs).
 The run started on 6 December 2026 at 15:47 Pacific. The figures stop at 17:47 on 7 December, when
 this section was written: versions 1.0.0 and 1.0.1 were released and this page was rewritten;
-publishing the repository was still to come.
+publishing the repository came after.
 
 | | |
 |---|---|
