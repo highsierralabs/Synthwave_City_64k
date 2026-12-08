@@ -44,19 +44,31 @@ describe('atlas copy', () => {
   it('is capitals, digits and punctuation only (AGENTS.md, Canvas 2D), with station fields filled from the contracts', () => {
     const st = STATION_TABLE.split('|').map((s) => s.split(','));
     ads.forEach((ad, i) => {
-      for (const part of ad.split('~')) {
-        const lines = part.replace(/%(\d)(\d)/g, (_, d: string, f: string) => st[+d]![+f]!).split('|');
-        // Adverts lead with a header; '@' lines name motifs, not words.
-        for (const l of i < 24 ? lines.slice(1) : lines) if (l[0] != '@') expect(l.slice(1), l).toMatch(/^[A-Z0-9 .,/%:+-]*$/);
-      }
+      const lines = ad.replace(/%(\d)(\d)/g, (_, d: string, f: string) => st[+d]![+f]!).split('|');
+      // Adverts lead with a header; '@' lines name motifs, not words.
+      for (const l of i < 24 ? lines.slice(1) : lines) if (l[0] != '@') expect(l.slice(1), l).toMatch(/^[A-Z0-9 .,/%:+-]*$/);
     });
   });
 
-  it('gives each of the five stations a wide billboard, and every station advert but the first three a stand-in', () => {
+  // Every switch is on in the unit tests, so all five stations are on air here; the stand-ins that
+  // take two of these cells when FEAT_STATIONS5 is off are in egg.test.ts.
+  it('gives each of the five stations a wide billboard, the fourth and fifth in cells 5 and 6', () => {
     for (let d = 0; d < 5; d++) {
-      const wide = ads.slice(0, WIDE_ADS).filter((a) => a.split('~')[0]!.includes(`%${d}1`));
+      const wide = ads.slice(0, WIDE_ADS).filter((a) => a.includes(`%${d}1`));
       expect(wide.length, `station ${d}`).toBe(1);
-      expect(wide[0]!.includes('~'), `station ${d} stand-in`).toBe(d >= 3);
     }
+    // The cells the released build gives them: the station cameras of plans/T10-holograms.md face
+    // panels that show these two cells.
+    expect(ads[5]).toContain('%31');
+    expect(ads[6]).toContain('%41');
+  });
+
+  it('has no empty record: an advert is a header and at least one line, a strip at least one item', () => {
+    ads.forEach((ad, i) => {
+      const lines = ad.split('|');
+      if (i < 24) expect(lines[0], `advert ${i}`).toMatch(/^[LRBN][0-2][A-Za-z]*$/);
+      expect(lines.length, `record ${i}`).toBeGreaterThanOrEqual(i < 24 ? 2 : 1);
+      for (const l of i < 24 ? lines.slice(1) : lines) expect(l.length, `record ${i}`).toBeGreaterThan(0);
+    });
   });
 });

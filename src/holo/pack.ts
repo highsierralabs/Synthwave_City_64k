@@ -8,11 +8,19 @@
 // density, so tiers change live and a lower tier keeps a subset of a higher one. Record layouts are
 // in panel.glsl, ticker.glsl and wire.glsl.
 import { CELL, CELLS, K_HOLO_OBJECT, K_HOLO_PANEL, K_TICKER, SI_N } from '../contracts';
-import { FEAT_HOLO_TICKERS, FEAT_HOLO_WIRES } from '../features';
+import { FEAT_HOLO_TICKERS, FEAT_HOLO_WIRES, FEAT_STATIONS5 } from '../features';
 import { hashInts, hashUnit } from '../rand';
 
 // FEAT_HOLO_TICKERS: HOLO-14, the ticker rings round the megatowers. FEAT_HOLO_WIRES: HOLO-12, the
 // wire holograms over the plazas (wire.ts, wire.glsl), with HOLO-13's inner glow.
+
+/** Wide adverts in the round robin. With three stations on air the sixteenth wide cell holds the
+ *  Easter egg (atlas.ts), which is on show once: on the first wide panel that is 80 m or wider, so
+ *  that every tier keeps it, and whose middle is 150 m up or more, clear of the plaza's wire solid.
+ *  It never wipes to another advert. A city with no such panel has no egg: seeds 1 to 1,500 all have
+ *  one (at 200 m two of them had none). With five stations on air there is no egg: the two more
+ *  billboards take the two cells and all sixteen are in the round robin. */
+const ROBIN = FEAT_STATIONS5 ? 16 : 15;
 
 /** The original's partner inks (pack.ts PARTNERS): three per palette index. */
 export const PARTNERS = '142023130041031214431102';
@@ -27,7 +35,7 @@ export const top = [0, 0, 0];
 /** Packs the plan's sites (SI_N floats each); `roofs` is the engine's cellTop. */
 export function pack(sites: Float32Array, siteCount: number, roofs: Float32Array): void {
   const ord = [0, 0, 0];
-  let wide = 0, tall = 0;
+  let wide = 0, tall = 0, egg = 0;
   for (let i = 0; i < siteCount; i++) {
     const o = i * SI_N, kind = sites[o]!, j = kind == K_HOLO_PANEL ? 0 : kind == K_TICKER && FEAT_HOLO_TICKERS ? 1 : kind == K_HOLO_OBJECT && FEAT_HOLO_WIRES ? 2 : -1;
     if (j < 0) continue;
@@ -48,9 +56,9 @@ export function pack(sites: Float32Array, siteCount: number, roofs: Float32Array
       r.push(Math.max(1, Math.round(p / (h * 16))), Math.max(1, Math.round(11 * 4096 / p)));
     } else {
       // Round robin per shape in site order, so every ad is on show; the second ad is another of the
-      // same shape. 55% of panels switch ads; an A-B-A cycle takes 20 to 40 s and divides the loop.
-      const t = w < h, g = t ? 8 : 16, a = t ? tall++ % 8 : wide++ % 16, off = t ? 16 : 0;
-      r.push((k >>> 8) % 100 < 55 ? Math.round(4096 / (20 + (k >>> 16) % 2000 / 100)) : 0, (k >>> 12) % 4, a + off, (a + 1 + k % (g - 1)) % g + off, 0, 0);
+      // same shape in the round robin. 55% of panels switch ads; an A-B-A cycle takes 20 to 40 s and divides the loop.
+      const t = w < h, g = t ? 8 : ROBIN, a = t ? tall++ % 8 : ROBIN > 15 || w < 80 || y < 150 || egg++ ? wide++ % ROBIN : 15, off = t ? 16 : 0;
+      r.push(a < ROBIN && (k >>> 8) % 100 < 55 ? Math.round(4096 / (20 + (k >>> 16) % 2000 / 100)) : 0, (k >>> 12) % 4, a + off, (a + 1 + k % (g - 1)) % g + off, 0, 0);
     }
   }
 }

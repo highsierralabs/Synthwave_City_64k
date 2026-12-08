@@ -6,7 +6,7 @@ depends_on: [T00, T02, T03]
 owns: [src/holo/**, tests/holo/**, plans/T10-holograms.md]
 reads: [architecture.md, AGENTS.md, src/contracts.ts, src/common.glsl, src/gl.ts, src/engine.ts, src/plan/index.ts, docs/original/moving.md]
 budget: 8450
-updated: 2026-12-06
+updated: 2026-12-08
 ---
 
 # T10: holographic billboards
@@ -213,7 +213,8 @@ shader).** Goal: evidence that a generator fits and reads as the same family of 
   invented copy (`moving.md` §5.2), trimmed to what the cells need: 13 wide brands (HYPERLINE,
   ZEPHYRA MOTORS, ORBIT AIRLINES, CLUB COSTA NEON, STRATA TOWERS, MIRA-9, MEGAMALL, KILOVOLT
   ENERGY, MAGNETA TAPES, OKU OPTICS, GRAVBALL FINALS, and NOVA COLA and KIRO NOODLE BAR to fill
-  the two cells freed if the radio drops to three stations), 7 tall (KIRO, HOTEL, ARCADE, NOVA
+  the two cells freed if the radio drops to three stations; since the Easter egg of 2026-12-07
+  the second freed cell is the egg's and NOVA COLA is a tall advert only: Progress), 7 tall (KIRO, HOTEL, ARCADE, NOVA
   COLA, OPEN 25 HRS, the glyph column, CLUB PARALLAX), their sublines and badges, and the four
   strips' items. Each ad's spec is one record in that string: motif letter, fallback motif letter,
   layout, ink pattern, then the words. Add no real brand, person or title; a new word is checked
@@ -602,6 +603,52 @@ What the pictures show (original above, this build below unless named):
   on unit 3 every frame, so the panels must bind the atlas again whatever `gl.ts` does; removing it
   would need the wires on another unit. Only the comment in `draw()` changed.
 
+- [x] 2026-12-07 21:05 (orchestrator, after the release, on the operator's word) **The Easter
+  egg: a billboard for Claude on a single panel of each city.** The operator: "I don't know if we
+  have the budget left in the file size, but I would like to add one Easter egg. A single
+  billboard for Claude. The billboard should only appear once in the city."
+  - **What is drawn.** A wide advert in the grammar: the burst motif on the left as a
+    twelve-pointed spark in the panel's first ink, the wordmark CLAUDE, the subline BUILT THIS
+    CITY (`L1b|WCLAUDE|sBUILT THIS CITY`). The words and the spark are the orchestrator's choice,
+    shown to the operator with a picture.
+  - **Where.** The atlas has no spare cell, so with three stations on air (the release) the egg
+    takes the last wide cell (15): the two stand-in adverts are now KIRO NOODLE BAR in cell 5 and
+    the egg in cell 15, and the nine adverts between them moved up one cell. The wide NOVA COLA
+    stand-in is gone; NOVA COLA keeps its tall advert and its ticker item. `pack.ts` runs the wide
+    round robin over cells 0 to 14 and gives cell 15 to one panel: the first wide panel in site
+    order that is 80 m or wider (keep key 0, so every tier draws it) with its middle 150 m up or
+    more (clear of a plaza's wire solid). That panel never wipes, and no panel has cell 15 as its
+    second advert. Seed 1984: the megaboard at (5360, 314, 80), 114 x 42 m, whose ink happens to
+    be orange. With five stations on air nothing changes from the release: sixteen adverts in the
+    round robin, the released cell order, no egg.
+  - **Bytes: the file is 65,268, 268 under the cap; the release was 65,492.** Measured one build
+    after another: the egg alone +16 (65,508). Then, from review round 9's finding 4 and round
+    10's finding 3, text and code that three stations never use stopped shipping: the stand-in is
+    chosen when the program is built, not when the atlas is drawn (the fourth and fifth stations'
+    billboard copy, the `~` split, the station count: 65,428), and the chequered floor, the
+    lasers and the fluted columns are built only with `FEAT_STATIONS5` (65,268). Not a pixel
+    moved in either configuration: the atlas's PNG hash at 2048 and at 1024 is the same before and
+    after those two steps, and with five stations it equals the released commit's.
+  - **Frame cost: none.** The same panels, records and draws; one panel shows another cell.
+  - **Proofs.** `tests/holo` 27 of 27 (`egg.test.ts` is new: it mocks `FEAT_STATIONS5` off,
+    since the unit tests otherwise run with every switch on; each assertion was seen failing: on
+    the unchanged code, with the second qualifying panel chosen, and with the rule at 180 and at
+    200 m). About 1,900 cities packed (seeds 1 to 1,500 and 400 others): each has exactly one egg.
+    `npm run gate`: GATE OK, 65,268 bytes. The packed pipeline against the sources at three
+    views of the egg, software rasteriser: identical pairs at all three (one of three runs gave
+    130 and 163 pixels one level apart at two views, the two-state picture AGENTS.md describes;
+    the runs before and after were identical). Pictures looked at: `shots/EGG/` (seed 1984 from
+    below, in front and close, on High, Medium and Low; seeds 7 and 42; the atlas).
+  - **Review.** Codex (`gpt-6.2-astra`), rounds 9, 10 and 11 (`docs/RUN_LOG.md`, Reviews): no
+    defect in the assignment; the findings were a seed with no panel at the first height rule of
+    200 m (now 150), five-station cells that had moved (put back), dead text and code (taken
+    out), and tests that could not fail (tightened).
+  - **Not verified.** The egg on the operator's phone (the 1024 atlas, the phone's fonts); a city
+    with no qualifying panel was not found, and such a city would have no egg; the smoke and
+    input runs of this tree are in the run log's row, not here.
+  - **Released** as version 1.1.0 on 2026-12-08, on the operator's "Go ahead and release it"
+    (`plans/T17-release.md`, Progress).
+
 ## 9. Surprises and discoveries
 
 - 2026-12-06 **The grammar itself, not the copy or the pictures, is most of the generator's
@@ -675,6 +722,16 @@ What the pictures show (original above, this build below unless named):
   `npm run smoke` SMOKE OK in Chromium, Firefox and WebKit; the plaza pair beside the original
   re-rendered with the similarity unchanged at 98.0. The lesson (a `true` in an options bag ships as `1`, which an API that
   takes an enumeration there refuses) is carried to `AGENTS.md`.
+
+- 2026-12-07 **The release shipped text and code for the two stations that are off.** The
+  stand-in mechanism chose between a station's billboard and its stand-in when the atlas was
+  drawn, so both copies shipped; and the chequered floor, the lasers and the fluted columns, used
+  by those two billboards only, shipped behind switches that were on: 240 bytes, out of which
+  the egg's 16 were paid. The squeeze's switch-by-switch measurements could not see it: each of
+  those switches did save bytes when turned off. Found by the reviewer, not by the author.
+- 2026-12-07 **A height rule that held for about 600 sampled seeds failed at seed 646.** The first
+  rule (200 m) was checked on seeds drawn by a formula; the reviewer tried consecutive ones.
+  Seeds 1 to 1,500 have two cities with no large panel at 200 m and none without one at 150 m.
 
 ## 10. Decision log
 
@@ -844,6 +901,23 @@ What the pictures show (original above, this build below unless named):
   frame with a wire solid in view (T14 measures both); the two defects reported in T01's
   overdraw runner go to T01 in the maintenance pass. Design D-26.
 
+- D22 2026-12-07 **The egg takes a stand-in's cell and one panel, not a seventeenth cell.** The
+  atlas is full; a taller texture would change every shader's atlas arithmetic. A cell that is
+  in nobody's round robin costs one comparison in the packer.
+- D23 2026-12-07 **Which panel: the first wide one 80 m or wider and 150 m up.** 80 m is the
+  packer's own line for "kept on every tier", so the egg is there on a phone. The first such
+  panel of seed 1984 stands behind a plaza's wire solid and its beam at 66 m; from 150 m up a
+  panel's lower edge clears the solid. A fallback for a city with no such panel was not built
+  (a second pass, shipped bytes): none was found in about 1,900 seeds.
+- D24 2026-12-07 **The burst is a twelve-pointed spark with three stations on air** (`poly` with
+  12 points and 0.36 in place of 16 and 0.62). As shipped the egg is the burst's only user; with
+  five stations it is the original's burst again, on the fourth station's billboard.
+- D25 2026-12-07 **New words, by the operator's exception to the invented-words rule:** CLAUDE,
+  BUILT THIS CITY. No logo is drawn.
+- D26 2026-12-07 **Two empty `case` labels stay in the minified atlas** (round 11, finding 3:
+  `case"x":case"z":break;`). Reordering the cases would remove them; with 268 bytes of room it
+  was not worth another gate and review.
+
 ## 11. Contract change requests
 
 1. **Switch names for `src/features.ts`** (T16 owns it; additive). Until granted, these are local
@@ -893,6 +967,11 @@ What the pictures show (original above, this build below unless named):
    in `tools/ref/measure/glwrap.js` (T01's plan, section 8).
 
 ## 12. Outcomes and retrospective
+
+**After the release, 2026-12-07: the Easter egg.** One advert on one panel of each city, at no
+frame cost, with the file 224 bytes smaller than the release (65,268; Progress has the
+measurements). Fidelity: a second deliberate difference from the original (`docs/FIDELITY.md`);
+the wide NOVA COLA stand-in is no longer on show. Not verified: a phone.
 
 **Third executor, 2026-12-06: wire holograms built, stopped at the ruling's 900-byte line; plan
 left `in-progress`, waiting on the orchestrator's decision about the wires' bytes.**

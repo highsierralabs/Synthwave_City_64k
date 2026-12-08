@@ -16,7 +16,7 @@
 // Layout (the original's, layout.ts): 16 wide cells 512 x 256 at y 0..1024 (4 a row), 8 tall cells
 // 256 x 512 at y 1024..1536, 4 strips 2048 x 128 at y 1536..2048, all in a 2048 space scaled to
 // the canvas. Every cell keeps a 10-unit black border so mip levels do not bleed.
-import { STATION_TABLE, STATIONS } from '../contracts';
+import { STATION_TABLE } from '../contracts';
 // Switches (src/features.ts). Each single-use rule motif draws nothing when its switch is off; the
 // advert keeps its other motifs and its words: GRID perspective grid floor (ZEPHYRA), SKYLINE
 // skyline with lit windows (STRATA TOWERS), BULBS marquee bulbs (ARCADE), CHECKER chequered floor
@@ -24,6 +24,9 @@ import { STATION_TABLE, STATIONS } from '../contracts';
 // FM tall, CLUB PARALLAX), HALFTONE halftone (KILOVOLT, GRAVBALL), MOON crescent moon (VELVET,
 // HOTEL), SPEED speed lines (HYPERLINE, OBSIDIAN; the car's fallback). FEAT_HOLO_SUBLINES: the
 // copy's taglines, small lines and the tails of sublines that do not name the product.
+// The chequered floor, the lasers and the fluted columns belong to the billboards of the two
+// stations FEAT_STATIONS5 adds and to nothing else, so they are built only with it: with three
+// stations on air no advert names them, and code nothing calls would ship.
 import {
   FEAT_HOLO_SUBLINES, FEAT_MOTIF_BARS, FEAT_MOTIF_BOLT, FEAT_MOTIF_BOWL, FEAT_MOTIF_BULBS, FEAT_MOTIF_CAN,
   FEAT_MOTIF_CAR, FEAT_MOTIF_CASSETTE, FEAT_MOTIF_CHECKER, FEAT_MOTIF_EYE, FEAT_MOTIF_GRID, FEAT_MOTIF_HALFTONE,
@@ -104,7 +107,7 @@ const BESPOKE = [
   // O faceted shard (Obsidian's station billboard)
   '.aM40 2L72 28 62 92 28 98 12 40Z|WM40 2L44 52 72 28M44 52L62 92M44 52L12 40M44 52L28 98M40 2L12 40|aM78 70L90 60 94 84ZM4 70L14 80 6 90Z',
   // I fluted columns at the cell's sides (Plaza's station billboard)
-  '!aM2 8H12V92H2ZM88 8H98V92H88Z|kM5 12V88M9 12V88M91 12V88M95 12V88|aM0 4H14V9H0ZM86 4H100V9H86ZM0 91H14V96H0ZM86 91H100V96H86Z|WM7 4C30 -6 70 -6 93 4',
+  !FEAT_STATIONS5 ? '.' : '!aM2 8H12V92H2ZM88 8H98V92H88Z|kM5 12V88M9 12V88M91 12V88M95 12V88|aM0 4H14V9H0ZM86 4H100V9H86ZM0 91H14V96H0ZM86 91H100V96H86Z|WM7 4C30 -6 70 -6 93 4',
 ];
 
 /** Draws motif `m` (a letter) in the rectangle x, y, w, h. */
@@ -164,9 +167,11 @@ function motif(m: string, x: number, y: number, w: number, h: number): void {
         }
       }
       break;
-    case 'b': // burst
+    case 'b': // burst. With three stations on air it is a twelve-pointed spark: as the release is
+      // switched the Easter egg is then its one user (it is also the fallback of the can and the
+      // bolt, should their switches go off)
       paint(ink(2));
-      poly(cx, cy, r, 16, 0.62);
+      poly(cx, cy, r, FEAT_STATIONS5 ? 16 : 12, FEAT_STATIONS5 ? 0.62 : 0.36);
       c.fill();
       break;
     case 't': // nested triangles
@@ -220,7 +225,7 @@ function motif(m: string, x: number, y: number, w: number, h: number): void {
       }
       break;
     case 'x': // perspective chequered floor
-      if (FEAT_MOTIF_CHECKER) {
+      if (FEAT_MOTIF_CHECKER && FEAT_STATIONS5) {
         for (let j = 0; j < 6; j++) {
           const y0 = y + h * (0.6 + 0.4 * (j / 6) ** 1.6), y1 = y + h * (0.6 + 0.4 * ((j + 1) / 6) ** 1.6);
           const k0 = (y0 - y) / h * 2 - 1, k1 = (y1 - y) / h * 2 - 1;
@@ -235,7 +240,7 @@ function motif(m: string, x: number, y: number, w: number, h: number): void {
       }
       break;
     case 'z': // lasers converging on the centre
-      if (FEAT_MOTIF_LASERS) {
+      if (FEAT_MOTIF_LASERS && FEAT_STATIONS5) {
         for (let i = 0; i < 16; i++) {
           paint(ink(i & 1));
           c.beginPath();
@@ -361,17 +366,20 @@ function column(lines: string[], x: number, y: number, w: number, h: number): vo
 // The adverts, one record each, '^' between them: a header (layout L motif left, R motif right,
 // B motif as backdrop, N none; the ink pattern 0..2; the side motifs) and then its lines, '|'
 // between them, each led by its style (STYLES). %df is field f of station d in STATION_TABLE
-// (0 frequency, 1 name, 2 genre). A station advert carries a stand-in after '~' for when its
-// station is not on air. Strips: items led by their ink (0 1 2) or a separator (> chevrons,
-// u d up and down arrows, * diamond, # glyphs). Invented words only.
+// (0 frequency, 1 name, 2 genre). With five stations on air (FEAT_STATIONS5) wide cells 5 and 6 are
+// the billboards of the fourth and fifth. With three, two stand-in adverts fill the sixteen: KIRO in
+// cell 5, and in the last wide cell the one Easter egg the operator asked for (2026-12-07), which
+// pack.ts puts on a single panel of the city. The choice is made when the program is built, so the
+// copy of an advert that is never drawn does not ship. Strips: items led by their ink (0 1 2) or a
+// separator (> chevrons, u d up and down arrows, x diamond, g glyphs). Invented words only, but for
+// the egg.
 export const ADS =
   'L1Ol|W%11|F%10|D%10|w%12' + (T ? ' ALL NIGHT' : '') + '|BLIVE' +
   '^B2l|WHYPERLINE|-|sMAGLEV EXPRESS' + (T ? '|wDOWNTOWN IN 4 MIN' : '') +
   '^L0rm|W%21|F%20|s%22' + (T ? ' / LATE HOURS' : '') + '|BON AIR' +
   '^L0s|W%01|F%00|BON AIR' + (T ? '|sALL NIGHT SYNTH' : '') +
   '^N2|WZEPHYRA|sMOTORS|@gC' + (T ? '|wVECTOR GT / TWIN TURBO' : '') +
-  '^L1zb|W%31|F%30|s%32' + (T ? ' NONSTOP' : '') + '|D%30~L0N|WNOVA COLA|sICE COLD' + (T ? '|wSINCE 2088' : '') + '|BNEW' +
-  '^B0xI|W%41|F%40|s%42' + (T ? ' / OPEN TIL CLOSE' : '') + '~R1K|WKIRO|sNOODLE BAR' + (T ? '|wOPEN 25 HRS' : '') + '|BHOT' +
+  (FEAT_STATIONS5 ? '^L1zb|W%31|F%30|s%32' + (T ? ' NONSTOP' : '') + '|D%30^B0xI|W%41|F%40|s%42' + (T ? ' / OPEN TIL CLOSE' : '') : '^R1K|WKIRO|sNOODLE BAR' + (T ? '|wOPEN 25 HRS' : '') + '|BHOT') +
   '^L2P|WORBIT|sAIRLINES' + (T ? '|wFLY THE NEON SKY|-|wGATE 88 / NOW BOARDING' : '|-') +
   '^L0sH|WCOSTA|ONEON|sBEACH CLUB' + (T ? ' / SUBLEVEL 3' : '') +
   '^N1|WLIVE ABOVE IT ALL|sSTRATA TOWERS|BLEVEL 400|@k' +
@@ -381,6 +389,7 @@ export const ADS =
   '^L2M|WMAGNETA|sCHROME C-90|-' + (T ? '|wRECORD THE NIGHT' : '') +
   '^L1E|WOKU|sOPTICS' + (T ? '|wSEE IN NEON' : '') + '|G' +
   '^B0h|sGRAVBALL FINALS|WCRIMSON VS COBALT|BLIVE' + (T ? '|wTONIGHT / CHANNEL 404' : '') +
+  (FEAT_STATIONS5 ? '' : '^L1b|WCLAUDE|sBUILT THIS CITY') +
   '^N0|VK|VI|VR|VO|@K|sNOODLE BAR' +
   '^N2|@m|VH|VO|VT|VE|VL|BVACANCY' +
   '^B1q|VA|VR|VC|VA|VD|VE' + (T ? '|sOPEN ALL NIGHT' : '') +
@@ -428,11 +437,8 @@ export function drawAtlas(size: number): HTMLCanvasElement {
   c.textBaseline = 'middle';
   c.lineJoin = 'round';
   const st = STATION_TABLE.split('|').map((s) => s.split(','));
-  const on = FEAT_STATIONS5 ? STATIONS : 3;
   ADS.split('^').forEach((ad, i) => {
-    let [spec, standIn] = ad.split('~');
-    if (standIn && +spec!.match(/%(\d)/)![1]! >= on) spec = standIn;
-    const lines = spec!.replace(/%(\d)(\d)/g, (_, d: string, f: string) => st[+d]![+f]!).split('|');
+    const lines = ad.replace(/%(\d)(\d)/g, (_, d: string, f: string) => st[+d]![+f]!).split('|');
     const [x, y, w, h] = adRect(i);
     c.save();
     c.beginPath();
