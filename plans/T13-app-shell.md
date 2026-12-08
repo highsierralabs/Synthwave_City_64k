@@ -484,6 +484,27 @@ turned back on in one pass. Nothing outside this folder is written.
   style selectors are gone). With it, zebra crossings, stop bars and colour fringing fit; without
   it the same switch set builds to 65,508 against 65,404 (`docs/SIZE.md`, M3). The input scenarios
   and the phone smoke pass on the final file. Not seen on a real phone.
+- [x] 2026-12-07 (orchestrator, after the release, on the operator's report from the phone) **New
+  works on a copy downloaded on Android (version 1.0.1).** The operator opened the release file
+  from Chrome's Downloads; New ended on "Your file couldn't be accessed", ERR_FILE_NOT_FOUND. Over
+  http New worked. Three routes, in order:
+  - A: on such an address reload it, the number in storage and the tab's name (65,444 bytes).
+    Passed here on a `blob:` frame; **the phone gave the same error page**: Chrome on Android
+    loads a `content://` address again neither with a query nor by `location.reload()`.
+  - B (shipped): `city()` replaces the page with a `blob:` page built from the file's own script
+    text (`document.scripts[0].text`, kept by `appPage` before it writes the page) with
+    `;name=<number>` added at its end, wherever `location.protocol` sorts before `f` (content:,
+    blob:, data:); `appPage` reads the number from `?seed=`, then storage, then the tab's name.
+    65,492 bytes (80 more than 1.0.0). **The operator, on the phone, from Downloads:
+    "candidate-b-blob.html works, when I tap new the world refreshes with a new seed."**
+  - C: the top page hosts the city in a `srcdoc` frame and New reloads the frame: 65,542 bytes,
+    6 over the cap; not run, not pursued.
+  Checks on B: `tests/app/f-new.input.mjs` (new: a top-level `blob:` page, storage working and
+  refused, New three times, then ENTER; it fails on the 1.0.0 file, where New throws and the
+  number stays); the same by `.tmp/NEW/new-top.mjs` in Firefox and WebKit; `npm run gate`,
+  `npm run smoke`, `npm run smoke -- --phone` and `npm run input` (98 checks) on the final tree.
+  Not verified: other Android browsers; a restored graphics context on such a copy (the handler
+  still calls `location.reload()`, which is expected to fail there as New did).
 
 ## 9. Surprises and discoveries
 
@@ -536,6 +557,11 @@ turned back on in one pass. Nothing outside this folder is written.
 - **WebKit's labels wrapped** (FRAME RATE 87 px, FULL SCREEN 94 px against an 86 px column at a 13
   px root; Chromium and Firefox 79 and 84) and the ≡ sat 3 to 4 px under centre in all three
   engines (the button's padding) [O: `.tmp/T13/labels.mjs`]. Both pre-existing (`f-*` pictures).
+- **A page cannot load a `content://` address a second time in Chrome on Android** (a query added
+  or a plain reload: ERR_FILE_NOT_FOUND), but it can move to a `blob:` page it made [O: the
+  operator's phone, 2026-12-07]. Stand-ins on a desktop mislead: Chromium blocks a page from
+  reloading a top-level `data:` address, and a `blob:` address dies with the page that made it,
+  so a blob page cannot reload itself; a `blob:` frame of a living page can [O: `.tmp/NEW/`].
 
 ## 10. Decision log
 
@@ -683,6 +709,12 @@ turned back on in one pass. Nothing outside this folder is written.
     finding 5 chose so that a stray error does not take Esc-to-resume away (`onLost` clears
     `entered`; `appFail` does not). Measured against the reviewer's `body.classList.contains('L')`:
     65,462 against 65,492.
+- 2026-12-07 (after the release) New on an address that sorts before `f` builds a `blob:` page
+  from the file's own script, and does not reload. Why not the frame route: 6 bytes over the cap
+  and a frame around the city from the first load on such a copy. Why the number goes in the
+  tab's name as well as storage: whether a `content://` page has storage was not established.
+  Why the test for the address is `location.protocol < 'f'`: http, https and file keep `?seed=`
+  exactly as before; everything that sorts earlier cannot carry a query.
 
 ## 12. Outcomes and retrospective
 

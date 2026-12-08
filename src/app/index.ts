@@ -56,6 +56,9 @@ const VIEWS = 'sunset avenue|downtown canyon|rooftop|panorama|megatower|plaza'.s
 const KEY = 'sc64';
 
 let params: URLSearchParams;
+/** The text of the file's one script (the packed program and its unpacker), kept before the page is
+ *  written over it: New builds the next page from it where the address cannot be loaded again. */
+let source: string;
 let stored: Float64Array;
 /** The tier to remember (the user's or the governor's; not a ?q= of this load) and the step-down mark. */
 let keep = NaN;
@@ -144,7 +147,15 @@ function city(n: number): void {
   } else if (n != S[S_SEED]) {
     S[S_SEED] = n;
     save();
-    location.replace('?seed=' + n);
+    // Only an http, https or file address can carry ?seed=. A downloaded copy on Android opens from
+    // content://, which Chrome there will not load again from the page, with a query or without (the
+    // operator's phone, 2026-12-07: ?seed= and location.reload() both gave ERR_FILE_NOT_FOUND). content:,
+    // blob: and data: all sort before 'f': there the next page is this file's own script again as a
+    // blob: page, with the number left in the tab's name by a statement added to its end (the last
+    // one wins), in case storage is refused too.
+    location.replace(location.protocol < 'f'
+      ? URL.createObjectURL(new Blob(['\ufeff<body><script>' + source + ';name=' + n + '</script>'], { type: 'text/html' }))
+      : '?seed=' + n);
   }
 }
 
@@ -198,6 +209,7 @@ function press(v: string): void {
  *  boot sets for the device and appBoot then applies). Shows "Booting the grid". Returns the canvas. */
 export function appPage(): HTMLCanvasElement {
   params = new URLSearchParams(location.search);
+  source = document.scripts[0]!.text;
   let text = '';
   try {
     text = localStorage[KEY];
@@ -207,7 +219,7 @@ export function appPage(): HTMLCanvasElement {
   for (const i of FEAT_CRT ? [S_MOOD, S_SOUND, S_STATION, S_CRT] : [S_MOOD, S_SOUND, S_STATION]) if (stored[i] == stored[i]) S[i] = stored[i]!;
   const m = ROWS[0]!.indexOf(params.get('mood')!) - 1;
   if (m >= 0) S[S_MOOD] = m;
-  S[S_SEED] = parseSeed(params.get('seed')) || stored[S_SEED] || 1984;
+  S[S_SEED] = parseSeed(params.get('seed')) || stored[S_SEED] || parseSeed(window.name) || 1984;
   const motion = matchMedia('(prefers-reduced-motion:reduce)');
   (motion.onchange = () => (S[S_MOTION] = +motion.matches))();
   // The same test as the engine's: touch-first is a coarse pointer and no fine one.
