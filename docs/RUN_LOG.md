@@ -363,3 +363,12 @@ Units of work as they were checked and committed by the orchestrator. Times are 
 - Still waiting on the operator: whether the billboards are the right amount and the one overlap; the matching change in the original Synthwave City; a row for this build in the workspace's `CLAUDE.md`; a licence and going public.
 - The tailnet mapping for port 5210 and the preview server were removed when the review ended.
 - Gate at 1.0.1: GATE OK; 65,492 bytes, room 44.
+
+**After the closeout: public (2026-12-07 18:19, DC-02).**
+
+- The repository was made public with `gh repo edit --visibility public` after the push of `f28e1d7`; Pages was turned on with the workflow as its source and the deploy run finished green (build 7 s, deploy 9 s).
+- The live page, https://highsierralabs.github.io/Synthwave_City_64k/, returns the release file byte for byte (65,492 bytes, sha256 `aca870a239b0165f02275e2f93147989a7cb92cbff0da260282302b8ddf65708`). In Chromium on the GPU it reached the menu, New loaded another city at `?seed=`, ENTER started it, with no error and no request but the page. Not tried there: Firefox, WebKit, a phone.
+- The billboard question is closed by the operator ("Billboards look good"). The row in the workspace's `CLAUDE.md` is written, on their word.
+- Still open: the matching "more billboards" change in the original Synthwave City; Safari and an iPhone; measurements on the phone after the squeeze. `main` is not protected against force-push or deletion on GitHub, as the operator's other public repositories are: offered, not done.
+- Build cost as the README gives it (read at 17:47): 26 h 1 min wall clock, 17 h 10 min of model time, 5,855 API responses, 595.75 USD at API prices by the meter, the weekly meter from 2% to 28%. The transcripts of the 46 subagents are in the token counts; the meter's time is far more than the main session's 601 responses could take, so it counts them too (inferred).
+
