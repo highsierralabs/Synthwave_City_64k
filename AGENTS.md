@@ -714,8 +714,11 @@ original".
   and a subject of 72 characters or fewer.
 - **Only the orchestrator commits and pushes.** During the first build it commits each finished
   unit on its own; after the release, only when the operator asks.
-- The remote is private (`highsierralabs/Synthwave_City_64k`), pushed at milestones. Nothing is
-  public. The tree is still kept fit to publish: no user-home paths, machine or tailnet names,
+- **The repository is public since 2026-12-07** (`highsierralabs/Synthwave_City_64k`, MIT), and **a
+  push to `main` publishes**: `.github/workflows/pages.yml` copies
+  `docs/release/synthwave-city-64k.html` to the site's index and deploys it to
+  https://highsierralabs.github.io/Synthwave_City_64k/. Nothing is rebuilt there: the site changes
+  only when the committed release file does. No user-home paths, machine or tailnet names,
   addresses or credentials in tracked files. The `pre-push` hook scans for them.
 - No AI attribution or co-author trailers, whatever a tool suggests.
 - Hooks live in `.githooks/`; a fresh clone switches them on with

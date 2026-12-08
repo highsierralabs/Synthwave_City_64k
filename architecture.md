@@ -7,7 +7,9 @@ demoscene build (`Synthwave_City_html`, 17,208 bytes, as small as the experience
 one spends the whole 64k on **fidelity to the original**, and is designed from the first line to
 **cost far less per frame**, because the original makes the operator's phone run hot.
 
-Status: approved by the operator, 2026-12-06, tag `synthwave-city-64k-design-1`.
+Status: approved by the operator, 2026-12-06, tag `synthwave-city-64k-design-1`; revised on the
+operator's word on 2026-12-07 (DC-02: the repository is public, MIT, with a hosted copy), tag
+`synthwave-city-64k-design-2`.
 
 This file is the design. How to work on the build is in [AGENTS.md](AGENTS.md). `§n` means section
 n of this file. Numbers are starting values unless §7 fixes them.
@@ -68,8 +70,9 @@ first, then the radio, the picture last.
 - Tuning for Safari or an iPhone. The file is smoke-tested in Playwright's WebKit and Firefox
   builds; no Apple device is available.
 - Browsers without `DecompressionStream` (older than about May 2023 [N: html]).
-- Anything public. The repository is private; going public, a licence and a hosted copy are the
-  operator's decisions after the build.
+- Anything public during the build. (After it, on 2026-12-07, the operator took all three
+  decisions this line left to them: the repository is public, the licence is MIT, and GitHub Pages
+  serves the release file. DC-02.)
 
 ## 2. Tech stack
 
@@ -614,7 +617,8 @@ push. Until T00 has built it: `node scripts/plans-check.mjs --unowned`.
 
 ## 7. What is agreed
 
-Approved by the operator on 2026-12-06 (tag `synthwave-city-64k-design-1`). The rows below change
+Approved by the operator on 2026-12-06 (tag `synthwave-city-64k-design-1`); A5 and A10 revised on
+their word on 2026-12-07 (DC-02, tag `synthwave-city-64k-design-2`). The rows below change
 only with the operator's approval. Everything else in this file is a starting value: the build may change it and records
 why in the decision log (§9).
 
@@ -624,12 +628,12 @@ why in the decision log (§9).
 | A2 | Requirements R1 to R10 as written, including the hard cap of 65,536 bytes for the one file | §1.2 |
 | A3 | The order in which bytes are taken: menu extras, then the radio, the picture last | R4, answers |
 | A4 | On a phone: Medium by default, never more than 60 frames a second, automatic resolution, a 30 fps saver in the menu | R5, answers |
-| A5 | The non-goals stay non-goals: no pixel or note-for-note identity with the original, no gameplay, no WebGPU, no server, no Safari tuning, nothing public | §1.3 |
+| A5 | The non-goals stay non-goals: no pixel or note-for-note identity with the original, no gameplay, no WebGPU, no server, no Safari tuning. (As approved it ended "nothing public"; DC-02 ended that) | §1.3 |
 | A6 | TypeScript and GLSL on raw WebGL2 and Web Audio, in the browser, with no runtime dependency and no asset file | §2.1 |
 | A7 | The original's world: one wrapped 6.4 km tile on its street grid, with the original's plan algorithm | §3.6 |
 | A8 | The module map of §3.2 and the rule that a layer never imports another layer | §3.2, §3.3 |
 | A9 | One phone checkpoint with the operator, mid-build, when the full city first runs | §6.3, answers |
-| A10 | Delivery: a private GitHub repository, `highsierralabs/Synthwave_City_64k`, pushed at milestones. Nothing public, no licence file | answers |
+| A10 | Delivery: the GitHub repository `highsierralabs/Synthwave_City_64k`. Since 2026-12-07 it is public under the MIT licence, and GitHub Pages serves the committed release file at https://highsierralabs.github.io/Synthwave_City_64k/ (DC-02). As approved on 2026-12-06: private, pushed at milestones, nothing public, no licence file | answers; the operator, 2026-12-07 |
 
 ## 8. Task decomposition
 
@@ -706,6 +710,7 @@ nothing else runs while one of them is editing.
 | D-30 | 2026-12-07: with no frame cap the governor aims at 30 frames a second (it aimed at 60); its waits are counted in intervals of the target, not frames; a failed step up doubles the wait before the next | Review round 6: aiming at 60 walked a healthy 30 Hz display down to Low; frame-counted waits made the slowest device wait longest; a scale that failed was retried every 334 frames. Doing nothing when uncapped was the other choice and would have left a weak desktop at High with no help. A rotation on the exact frame a tier step is due can still store one tier lower: the engine fix cost 24 bytes and was not taken |
 | D-31 | 2026-12-07, on the operator's word after the phone test: this build has more billboards than the original. The original's own stay bit for bit where the original puts them; more are added after the original's last site has been drawn (as built: they continue the sites' random stream once the original's draws are all made, which the golden digests of every stage prove changes nothing of the original's) | "We need a few more billboards in the city. The Billboards feel a little sparse. Whether that fits in with the hard cap I'll leave up to you." A deliberate difference from the original, entered in the fidelity ledger as one; adding after the original's sites keeps R2's proof and the reference pairs |
 | D-32 | 2026-12-07: inside the picture, switched-off features are turned back on in the order the fidelity pass ranked them from the pairs (what a viewer misses most), not by inventory class; the extra billboards are 1.6 times the original's street and avenue panels in view, with no keep-apart test | R4's order (menu extras, the radio, the picture last) is unchanged; §5.1's "`subtle` first" was a starting rule for cutting, and the pictures show the one `supporting` feature that is off (the hero ships' detail) is missed less than the shop fronts, hull detail and room interiors. The keep-apart test for the extra billboards cost 46 bytes more and the original's own panels overlap a roof billboard up to 7 times a seed |
+| D-33 | 2026-12-07, after the release, on the operator's word (DC-02): the repository goes public under MIT, with a README that shows the build (the build detail moved to `docs/BUILD.md`), and `.github/workflows/pages.yml` serves `docs/release/synthwave-city-64k.html` byte for byte as the site's index. Nothing is rebuilt on the server, so the hosted file is the checked file. A push to `main` now publishes | The operator, in the session; `docs/RUN_LOG.md`, Design changes |
 | D-12 | Review rounds are done by Codex (`gpt-6.2-astra`); browser testing by a Claude agent that wrote none of the code | The operator's standing direction for these builds; Codex cannot drive a browser on this machine |
 
 ## 10. Open risks

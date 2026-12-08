@@ -17,8 +17,8 @@ task branches are pushed.
 | Tag scheme | `synthwave-city-64k-design-<n>` for the approved design and each approved revision of it; `synthwave-city-64k-vX.Y.Z` for releases. Annotated, never moved |
 | Line endings | LF-normalized (`* text=auto eol=lf`) |
 | Gate command | `npm run gate` (type check, lint, unit tests, the build with its 65,536-byte cap, and `node scripts/plans-check.mjs --unowned`). Before the foundation task has built the gate: `node scripts/plans-check.mjs --unowned` alone |
-| Who pushes, and when | The orchestrator, to the private remote `highsierralabs/Synthwave_City_64k`, at milestones and at the release, as the operator approved in the opening answers on 2026-12-06. After the release: only when the operator asks |
-| A push publishes | Treated as yes, so the tree stays fit to publish. Nothing is public: the remote is private |
+| Who pushes, and when | The orchestrating agent, only when the operator asks. The remote, `highsierralabs/Synthwave_City_64k`, is public since 2026-12-07 (it was private during the build, pushed at milestones as the operator approved in the opening answers) |
+| A push publishes | Yes. The repository is public, and a push to `main` runs `.github/workflows/pages.yml`, which deploys the committed release file to https://highsierralabs.github.io/Synthwave_City_64k/ |
 | Gate-then-amend | Off |
 | Parallel work | Shared tree. Each plan's `owns` list is its set of paths; the orchestrator holds RUN's |
 
