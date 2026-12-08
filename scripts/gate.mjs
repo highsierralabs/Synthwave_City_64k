@@ -11,6 +11,9 @@
 // Stops at the first failing step. `npm run gate -- --keep-going` runs every step even after a
 // failure (for instance the build over the cap, so verify still runs) and still fails at the end,
 // naming each failed step.
+// A step that passes prints only its summary lines, and any line that qualifies the pass: verify's
+// `same*` lines (a pair that was identical only on the software rasteriser) are kept, so a GATE OK
+// that leaned on that fallback says so.
 import { spawnSync } from 'node:child_process';
 import { ROOT } from './lib/bundle.mjs';
 
@@ -30,7 +33,7 @@ const failed = [];
 for (const [name, cmd] of steps) {
   const r = spawnSync(cmd, { shell: true, cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
   const lines = (r.stdout + r.stderr).trim().split(/\r?\n/);
-  const show = r.status === 0 ? lines.filter((l) => /^(ok|FAIL|dist\/|CHECK|VERIFY|HASHES|UNITS|READY|TARGET|VIEW|OK|renderer)/.test(l)) : lines;
+  const show = r.status === 0 ? lines.filter((l) => /^(ok|FAIL|dist\/|CHECK|VERIFY|HASHES|UNITS|READY|TARGET|VIEW|OK|renderer|same\*)/.test(l)) : lines;
   console.log(`${r.status === 0 ? 'ok  ' : 'FAIL'}  ${name}\n${show.map((l) => '      ' + l).join('\n')}`);
   if (r.status !== 0) {
     failed.push(name);

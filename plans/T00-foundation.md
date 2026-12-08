@@ -10,7 +10,7 @@ owns: [package.json, package-lock.json, tsconfig.json, tsconfig.tests.json, vite
        plans/T00-foundation.md]
 reads: [architecture.md, AGENTS.md, docs/original/**]
 budget: 5200
-updated: 2026-12-07
+updated: 2026-12-08
 ---
 
 # T00: foundation
@@ -681,6 +681,20 @@ this folder is written.
     picture here. Views 1 (`away`, t 40), 6 (`roof`) and 10 (`edge`) of `verify` took one of two
     pictures from one tree (1 level in 58, 14 and 13 pixels), switching between runs; the other 13
     views and six street-level views repeated exactly.
+- [x] 2026-12-08 (after the release, on the operator's word; a small fix inside `scripts/gate.mjs`)
+  **The gate no longer hides `same*`.** On a step that passed, the gate printed only lines opening
+  with a fixed set of words, and `same*` was not among them: a `verify` pair that was identical
+  only on the software rasteriser, and the `same* N:` count at the end, were dropped while
+  `VERIFY OK` was kept. So a GATE OK did not say whether it had leaned on the fallback, and no
+  gate result in `docs/RUN_LOG.md` can say it either: for the gate runs recorded there it is
+  unknown, not "none". The filter now also keeps lines opening with `same*`. Proof: a probe that
+  reads the filter out of `scripts/gate.mjs` and applies it to lines shaped as `verify.mjs` prints
+  them failed before the change (both `same*` lines dropped) and passes after; the sample lines
+  are built from the format strings, not captured from a run. No shipped byte changes. Then
+  `npm run gate`'s script over the working tree (`node scripts/gate.mjs`, 2026-12-08): GATE OK,
+  nine steps, 65,268 bytes, change 0, the build's sha256 equal to the release file's; `verify`
+  printed its renderer line and VERIFY OK and no `same*` line, so that run did not lean on the
+  fallback. Not done: a run in which a `same*` line really occurs, seen through the gate.
 
 ## 9. Surprises and discoveries
 
