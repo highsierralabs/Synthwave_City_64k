@@ -500,6 +500,23 @@ per-frame CPU budget for the whole program is in §5; a layer's share of it is c
 - Removing the favicon is not free: without a `<link rel=icon>` a browser asks a static host for
   `/favicon.ico`, a request R1 forbids. It stays [I: T16].
 
+## After the release (version 1.0.1)
+
+- **A copy downloaded on Android opens from `content://`, and Chrome there will not load that
+  address again from the page**: `location.replace('?seed=7')` and `location.reload()` both end
+  on ERR_FILE_NOT_FOUND. A `blob:` page the page builds from its own script does load. So New
+  (`city()` in `src/app/index.ts`) takes that route wherever `location.protocol` sorts before
+  `f` (content:, blob:, data:) and the number travels in the tab's name [O: the operator's
+  phone, 2026-12-07]. The context-restored handler still reloads and is expected to fail there
+  [I].
+- No desktop browser opens `content://`. The stand-in is a top-level `blob:` page made by a
+  routed page (`tests/app/f-new.input.mjs`). Two stand-ins mislead: Chromium blocks a page from
+  reloading a top-level `data:` address, and a `blob:` address dies with the page that made it
+  [O].
+- A fix for a platform this machine cannot run is a guess until the operator's device has run
+  it: say so, and when a second guess would be needed, give the operator a probe page that tries
+  every route at once instead [O: two rounds lost].
+
 ## Web Audio
 
 - Create or resume the `AudioContext` inside a gesture handler. One made earlier starts
