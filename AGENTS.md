@@ -500,7 +500,7 @@ per-frame CPU budget for the whole program is in §5; a layer's share of it is c
 - Removing the favicon is not free: without a `<link rel=icon>` a browser asks a static host for
   `/favicon.ico`, a request R1 forbids. It stays [I: T16].
 
-## After the release (version 1.0.1)
+## After the release (versions 1.0.1 and 1.1.0)
 
 - **A copy downloaded on Android opens from `content://`, and Chrome there will not load that
   address again from the page**: `location.replace('?seed=7')` and `location.reload()` both end
@@ -516,6 +516,19 @@ per-frame CPU budget for the whole program is in §5; a layer's share of it is c
 - A fix for a platform this machine cannot run is a guess until the operator's device has run
   it: say so, and when a second guess would be needed, give the operator a probe page that tries
   every route at once instead [O: two rounds lost].
+- **A unit test of the release's own switch state mocks `src/features`** (`vi.mock`, with the
+  original's exports spread and the one switch overridden: `tests/holo/egg.test.ts`). Without it
+  a test sees every switch on, and code that only runs with a switch off is never run [O: the
+  Easter egg].
+- **Text for a switched-off feature ships unless the choice is made at build time.** The advert
+  copy carried the billboards of the two stations that are off, picked or not when the atlas was
+  drawn; choosing with `FEAT_STATIONS5 ? a : b` inside the string expression took them out and
+  paid for the Easter egg. Check with the atlas's PNG hash that not a pixel moved [O: the Easter
+  egg].
+- **Where the Easter egg is** (so a picture of it can be taken): the first wide panel in site
+  order that is 80 m or wider with its middle 150 m up or more. Seed 1984: (5360, 314, 80),
+  facing along x, beside the megatower near the tile's z = 0 edge; `--cam
+  5480,250,260,0.588,0.3,0,62` looks up at it from the south-east [O].
 
 ## Web Audio
 
@@ -535,7 +548,9 @@ per-frame CPU budget for the whole program is in §5; a layer's share of it is c
 
 - Draw once in `init`, upload once, never redraw.
 - Generic font stacks only; capitals and digits only; do not depend on a glyph being present.
-- Invented words only. No real brands, logos, people or song titles.
+- Invented words only. No real brands, logos, people or song titles. The one exception is the
+  operator's: the Easter egg, a billboard for Claude on a single panel of each city (D-34,
+  `src/holo/atlas.ts`, `src/holo/pack.ts`). It is a wordmark and a twelve-pointed burst, not a logo.
 
 ## Build tools (Node 24, `.mjs`)
 
