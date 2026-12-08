@@ -9,6 +9,12 @@ number built from one tree is firm.
 
 ## The answer
 
+- **Version 1.0.1 (orchestrator, 2026-12-07): 65,492 bytes, 44 bytes of room** (deflate
+  64,664 + container 828; terser set D; minified 144,825 characters; sha256
+  `aca870a239b0165f02275e2f93147989a7cb92cbff0da260282302b8ddf65708`, two builds alike). The one change since
+  1.0.0 is New where the address cannot be loaded again (`plans/T13-app-shell.md`, Progress): 80
+  bytes. The switches are unchanged. Two other routes were built: reloading the address (65,444;
+  refused by the phone) and hosting the city in a frame (65,542; over the cap, not pursued).
 - **The release, after review round 8 (orchestrator, 2026-12-07): 65,412 bytes, 124 bytes of
   room** (deflate 64,582 + container 830; terser set D; minified 144,653 characters; sha256
   `b14ed43e97fd3983c0ef27a64bcb2e1375e4accd488de79db9c457c9c6f5d59e`, two builds alike). Round 8's
