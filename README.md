@@ -134,11 +134,11 @@ the method and the cautions.
 |---|---|---|---|
 | Files | 11 | 1 | |
 | Size | 980,538 bytes | 65,268 bytes | 6.7%, a fifteenth |
-| Sent over the network, with gzip | 285,024 bytes | 65,193 bytes | 23%, under a quarter |
+| Sent over the network, with gzip | 285,024 bytes | 65,171 bytes | 23%, under a quarter |
 
-Both are the sites as served on 7 December 2026; the original's is one page and ten scripts. The
-second row is what each site sent with gzip on, which gains this build almost nothing because the
-file is already compressed. How it got there:
+Both are the sites as served, the original's on 7 December 2026 and this build's on 8 December;
+the original's is one page and ten scripts. The second row is what each site sent with gzip on,
+which gains this build almost nothing because the file is already compressed. How it got there:
 
 - **No library.** TypeScript and GLSL on raw WebGL2, the Web Audio API, and Canvas 2D for the
   billboard art. The original builds on three.js and a post-processing library, and two thirds of

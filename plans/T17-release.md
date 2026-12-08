@@ -317,6 +317,15 @@ The R6 table, R7's 6.2 ms and the phone's readings are measurements of earlier f
     billboard's advert changed in 1.1.0 (fifteen in the round robin, and nine moved up a cell),
     so a wide billboard in a picture can show another advert than the file does at that view.
     They were not taken again. The phone has not run this file.
+- [x] 2026-12-08 00:12 (orchestrator) **The live page serves 1.1.0.** After the push of `f261567`
+  and the tag, the Pages run finished green (build 7 s, deploy 10 s).
+  `https://highsierralabs.github.io/Synthwave_City_64k/` and `/synthwave-city-64k.html` each
+  return 65,268 bytes with the release file's sha256 (`1debfdf6...9a55e54`); 65,171 bytes are
+  sent with gzip, and they unpack to the same hash (the README's figure; a local `gzip -9` gave
+  65,193). In Chromium on the GPU (`.tmp/NEW/live.mjs`): the menu after 1.6 s, New goes to
+  `?seed=<number>` and shows that city, ENTER starts it, no error, and the only requests are
+  the page itself. Not tried on the live page: Firefox, WebKit, the phone; the egg was not
+  looked for there (the bytes are the checked file's).
 
 ## 9. Surprises and discoveries
 
