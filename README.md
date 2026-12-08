@@ -6,10 +6,10 @@ to the original that fits in that size, and at much less work per frame, so that
 phone.
 
 **The file:** [`docs/release/synthwave-city-64k.html`](docs/release/synthwave-city-64k.html),
-**65,412 bytes, 124 under the cap** (`docs/SIZE.md`). No install, no server, no network request, no
-library, no asset file: the program is packed inside the page and unpacked by the browser. The
-124 bytes left were not spent on another feature: the release file's shaders have not yet been
-compiled on a phone, and a fix there would need bytes.
+**65,492 bytes, 44 under the cap** (`docs/SIZE.md`). This is version 1.0.1: version 1.0.0
+(65,412 bytes) with one fix, New on a copy downloaded to an Android phone. No install, no server,
+no network request, no library, no asset file: the program is packed inside the page and unpacked
+by the browser.
 
 This repository is private, and no licence has been chosen for it.
 
@@ -20,7 +20,10 @@ This repository is private, and no licence has been chosen for it.
   disk in Playwright's builds of Chromium, Firefox and WebKit; Safari itself was never run.
 - **On a phone:** for the phone test the operator opened it from the build computer, served by
   `npm run serve` (port 5210, `127.0.0.1` only, so another device needs its own route to it).
-  Opening the file straight from a phone's file manager was not tried.
+  A copy downloaded to the phone and opened from Chrome's Downloads runs too (the operator, on
+  Android). There the address starts with `content://`, and Chrome will not load it a second
+  time, so New builds the next page from the file's own script instead (since 1.0.1; in 1.0.0
+  New ended on the browser's "file couldn't be accessed" page).
 - The title shows over the city, already flying. **ENTER** starts the ride and the sound; nothing
   plays before it.
 - On a touch-first device it starts at Medium detail and never draws more than 60 frames a second;
@@ -184,7 +187,7 @@ npm run input      # every control with real mouse, key and touch events
 **Checked**, each by a command or a person, as recorded:
 
 - The size: the build fails above 65,536 bytes; two builds of the final tree give the same bytes,
-  and the release copy is byte for byte the gated build (sha256 `b14ed43e...c6f5d59e`,
+  and the release copy is byte for byte the gated build (sha256 `aca870a2...ddf65708`,
   `plans/T17-release.md`).
 - The release copy opens from disk in Chromium on the GPU, Firefox and WebKit, with no error and
   no network request (`npm run smoke -- --file docs/release/synthwave-city-64k.html`).
@@ -200,20 +203,33 @@ npm run input      # every control with real mouse, key and touch events
 - Phone behaviour in Chromium's phone emulation, on the final file: Medium, 60.3 frames a second
   drawn while the display ticked 165 times; the resolution falling under load and coming back.
   The 30 saver gave 30.0 a second on the development page (`npm run smoke -- --phone`).
-- The controls with real mouse, key and touch events in Chromium (`npm run input`, 94 checks): the
+- The controls with real mouse, key and touch events in Chromium (`npm run input`, 98 checks): the
   page's scenarios (title, menu, settings, touch buttons, sound, the review cases) drive the packed
   file; the camera's (look and zoom on the tour, free flight, touch steering) drive a development
   harness of the same sources. Each movement key was also held in the packed file and moved the
   picture.
 - On the operator's phone: smooth, cool, no audio or visual issues (above).
+- On the operator's phone again, after the release (2026-12-07): version 1.0.0, served from the
+  build computer and as a downloaded copy ("Fidelity to the original looks really good"), and
+  this file as a downloaded copy, where New gave another city each time. No frame rate or
+  temperature was read in that session.
+- New where the address cannot be loaded again, by script: a top-level `blob:` page stands in for
+  `content://`, with storage working and refused, three times New and then ENTER
+  (`tests/app/f-new.input.mjs`, in `npm run input`; it fails on version 1.0.0). The same passed by
+  hand-run script in Firefox and WebKit.
 
 **Not checked, or known limits:**
 
-- **The release file has not run on the phone.** The phone ran the build of that morning, before
-  the squeeze, and the lab build with every picture feature on. Since the squeeze the shaders are
-  written through `#define` macros; they run in three desktop engines (above), but the phone's
-  Mali shader compiler has not seen them. The governor's rule as changed after the phone test
-  (review rounds 6 and 7) and review round 8's two shader fixes have not run on the phone either.
+- **Nothing was measured on the phone after the squeeze.** The frame rate, the resolution and the
+  temperature were read on the build of that morning. The operator has since flown the release
+  file on the phone and found the picture good, so it starts and draws there with the shaders
+  as the squeeze writes them (through `#define` macros). No figure was taken in that session:
+  how the governor's later rule (review rounds 6 and 7) and the 16 features switched back on
+  behave there over ten minutes is not known.
+- New on a downloaded copy was tried on one phone, in Chrome on Android. Other Android browsers
+  and file managers were not. If the graphics context is lost and restored on such a copy, the
+  page reloads its address, which is expected to fail there the way New did (not tried; open
+  the file again).
 - **Heat** was measured once, for ten minutes, on one phone. The "before" figure is the operator's
   own earlier reading; the record does not say which build it came from.
 - **Safari and the iPhone** were never run: only Playwright's WebKit on Windows, which has no Web

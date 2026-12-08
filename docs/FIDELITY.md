@@ -287,7 +287,7 @@ Not pictures. Checked by `npm run input` and `npm run smoke` on the packed file 
 | APP-07 | Detail level | none | kept | Changes live, with no reload (the original reloads) | `npm run input` |
 | APP-08 | Full screen | none | simplified | The standard API; no prefixed pair for old iPad Safari; the touch button shows one icon in both states since T16 (the squeeze's one page cut, 48 bytes, which paid for zebra crossings and stop bars) | `npm run input` |
 | APP-09 | Back to tour on touch | none | kept | | `npm run input` |
-| APP-10 | City row and seed | none | simplified | The row shows the city's number and New; `?seed=` works. The typed field is built and `FEAT_SEED` is off, costs 160 (a menu extra) | `npm run input` |
+| APP-10 | City row and seed | none | simplified | The row shows the city's number and New; `?seed=` works; where the address takes no query (a downloaded copy on Android) New builds the next page from the file's own script (1.0.1). The typed field is built and `FEAT_SEED` is off, costs 160 (a menu extra) | `npm run input` |
 | APP-11 | Radio row and R key | none | simplified | Three stations (AUD-10) | `npm run input` |
 | APP-12 | Stored settings | none | kept | One record; the unused volume dropped | unit tests |
 | APP-13 | Tier on first run and step-down | none | kept | The first tier is the engine's device default (the original's memory and core rule is gone, by design); a failed start lowers the next one | `npm run smoke -- --phone` |

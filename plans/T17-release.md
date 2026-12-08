@@ -258,6 +258,16 @@ named where they are the source):
 The R6 table, R7's 6.2 ms and the phone's readings are measurements of earlier files (65,356,
 65,420, 65,388 and the lab build) and stay as they are, each labelled with its file in the README.
 
+- [x] 2026-12-07 16:54 (orchestrator, on the operator's "Yes, v1.0.1") **Version 1.0.1.**
+  `docs/release/synthwave-city-64k.html` is the gated build of the tree with T13's fix to New:
+  65,492 bytes, 44 under the cap, sha256
+  `aca870a239b0165f02275e2f93147989a7cb92cbff0da260282302b8ddf65708`
+  (two builds alike; it is byte for byte the candidate the operator ran from Downloads on the
+  phone). `README.md`: the size, what 1.0.1 is, opening a downloaded copy on a phone, the phone
+  session after the release, and the first "not checked" item rewritten (the release file has
+  run on the phone; nothing was measured there). `docs/FIDELITY.md`: APP-10 says how New works
+  where the address takes no query. Tag `synthwave-city-64k-v1.0.1`.
+
 ## 9. Surprises and discoveries
 
 - **The record contradicts itself in four places** (phase 1; none is this task's to fix, all
